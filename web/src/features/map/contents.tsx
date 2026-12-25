@@ -97,7 +97,9 @@ function RegionEntry(props: {
         >
           <span class="size-2.5 shrink-0 rounded-full" style={{ background: props.tone.strong }} />
           <span class="truncate font-medium">{props.region.name}</span>
-          <span class="figures ml-auto text-[0.8125rem] text-faint">{props.region.places.length}</span>
+          <span class={['figures ml-auto text-[0.8125rem]', isSelected() ? 'text-muted' : 'text-faint']}>
+            {props.region.places.length}
+          </span>
         </button>
         <button
           type="button"

@@ -77,6 +77,7 @@ export class CitySkin implements Skin {
   readonly tilt = TILT
   readonly reach = 12
   readonly opens = 72
+  readonly titles = 1.42
   readonly fonts = ["600 13px 'Chakra Petch'", "700 20px 'Chakra Petch'"]
   private readonly scene = new Scene()
   private readonly shared = {

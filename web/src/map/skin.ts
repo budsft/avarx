@@ -35,6 +35,8 @@ export interface Skin {
   readonly reach: number
   /** From this radius in pixels, a file shows the names inside of it. */
   readonly opens: number
+  /** How much wider it writes the names of regions than all others. */
+  readonly titles: number
   build(model: MapModel, tones: Tone[]): void
   focus(focus: Focus | null): void
   /** Draws a frame. Says whether another one is needed even if nothing moves. */

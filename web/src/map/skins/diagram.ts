@@ -186,6 +186,7 @@ export class DiagramSkin implements Skin {
   readonly tilt = 0
   readonly reach = 0
   readonly opens = 44
+  readonly titles = 1.08
   readonly fonts = ["600 16px 'Hanken Grotesk Variable'", "500 12px 'JetBrains Mono Variable'"]
   private readonly scene = new Scene()
   private readonly shared = {

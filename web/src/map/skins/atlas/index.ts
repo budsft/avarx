@@ -73,6 +73,7 @@ export class AtlasSkin implements Skin {
   readonly tilt = TILT
   readonly reach = SHORE
   readonly opens = 54
+  readonly titles = 1.36
   readonly fonts = ["400 20px 'IM Fell English SC'", "500 13px 'Alegreya Sans'", "700 13px 'Alegreya Sans'"]
   private readonly scene = new Scene()
   private readonly shared = {

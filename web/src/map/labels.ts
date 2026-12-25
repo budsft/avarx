@@ -241,7 +241,9 @@ export class Labels {
       const above = camera.screen(top.x, top.y - (skin.height ? 0 : top.r), skin.height?.(top) ?? 0)
       const smooth = rise * rise * (3 - 2 * rise)
       entry.x += (above.x - at.x) * smooth
-      entry.y += (above.y - 26 - entry.size * 0.7 - at.y) * smooth
+      // The file may have its own name there.
+      const isNamedAbove = skin.height !== undefined || top.r * above.scale > 34
+      entry.y += (above.y - (isNamedAbove ? 26 : 8) - entry.size * 0.7 - at.y) * smooth
     }
     const isChosen = focus?.thing.kind === 'region' && focus.thing.region === region
     entry.look = isChosen ? (focus?.firm ? 'marked' : 'lit') : focus?.firm ? 'hushed' : 'plain'
@@ -251,7 +253,7 @@ export class Labels {
     const hidden = spot
       ? Math.hypot(spot.x - region.x, spot.y - region.y) * at.scale < spot.r * at.scale + entry.size * 2.4
       : false
-    entry.wanted = radius > 16 && radius < farthest && !hidden && this.fits(entry, 6)
+    entry.wanted = radius > 16 && radius < farthest && !hidden && this.fits(entry, 6, skin.titles)
   }
 
   private isWritten(x: number, y: number, size: number) {
@@ -264,14 +266,14 @@ export class Labels {
   }
 
   /** Whether there is room, and takes it. */
-  private fits(entry: Entry, gap: number): boolean {
+  private fits(entry: Entry, gap: number, stretch = 1): boolean {
     if (entry.measured !== entry.text) {
       // Measured once at a round size; widths grow with it.
       this.context.font = `600 100px ${getComputedStyle(this.canvas).fontFamily}`
       entry.wide = this.context.measureText(entry.text).width / 100
       entry.measured = entry.text
     }
-    const wide = entry.wide * entry.size * (entry.kind === 'region' ? 1.08 : 1) + gap * 2
+    const wide = entry.wide * entry.size * stretch + gap * 2
     const high = entry.size * 1.15 + (entry.more ? 12 : 0) + gap
     const [left, top] = [entry.x - wide / 2, entry.y - high / 2]
     const { taken } = this
