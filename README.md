@@ -42,7 +42,7 @@ Avarx only listens on your own machine until you change that. Copy `.env.example
 
 ## Development
 
-You need [Rust](https://rustup.rs) 1.100 or later and [Bun](https://bun.sh) 1.4.
+You need [Rust](https://rustup.rs) 1.100 or later and [Bun](https://bun.sh) 1.4 or later.
 
 ```bash
 (cd web && bun install && bun run build)
