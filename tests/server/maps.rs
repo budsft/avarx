@@ -231,6 +231,8 @@ async fn an_ai_finds_its_way_by_the_map() {
         overview.contains("- server: Server, 4 files.") && overview.contains("outside:sqlite"),
         "{overview}"
     );
+    // It must not sound as if nothing had changed in the code since.
+    assert!(overview.contains("only another scan tells"), "{overview}");
     let about = agent.call("map_read", json!({ "project": "bus", "about": "src/api.rs" })).await;
     assert!(about.contains("- calls web/app.ts#save POST /save"), "{about}");
     assert!(about.contains("- uses src/db.rs#Db::write"), "{about}");

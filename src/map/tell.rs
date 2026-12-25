@@ -6,7 +6,7 @@ use std::{collections::BTreeMap, fmt::Write};
 use sqlx::FromRow;
 
 use super::{State, stand_out::stands_out};
-use crate::{error::Result, projects::Project, state::App};
+use crate::{clock::written, error::Result, projects::Project, state::App};
 
 /// One part of the work, about 6,000 tokens. Programs cut off much longer
 /// answers, and an AI writes better about fifty files than about five hundred.
@@ -169,8 +169,15 @@ async fn neighbours(app: &App, project_id: i64, file_id: i64) -> Result<(String,
 /// stands out once the files are described.
 pub async fn overview(app: &App, project: &Project) -> Result<String> {
     let (files, described, changed) = progress(app, project.id).await?;
-    let mut text =
-        format!("{files} files, {described} described, {changed} of them changed since.\n\nRegions:\n");
+    let mut text = format!("{files} files, {described} described, {changed} of them changed since.\n");
+    text.push_str(&match project.scanned_at {
+        Some(at) => format!(
+            "This is how the code was at the scan of {}. What has changed since, only another scan tells.\n",
+            written(at)
+        ),
+        None => "Nobody has scanned it, so it only has what an AI has told.\n".into(),
+    });
+    text.push_str("\nRegions:\n");
     let regions: Vec<(String, String, String, i64)> = sqlx::query_as(
         "SELECT r.key, r.name, r.summary, COUNT(n.id) FROM regions r
            LEFT JOIN nodes n ON n.region_id = r.id

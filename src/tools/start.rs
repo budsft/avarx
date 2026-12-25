@@ -5,6 +5,7 @@ use serde::Deserialize;
 
 use super::Context;
 use crate::{
+    clock::written,
     error::Result,
     map,
     plans::{self, PlanState},
@@ -103,14 +104,16 @@ async fn found_in(context: &Context<'_>, project: &Project) -> Result<String> {
     let Context { app, caller, .. } = *context;
     let mut text = String::new();
     let (files, described, changed) = map::progress(app, project.id).await?;
+    let scan =
+        project.scanned_at.map_or("never scanned".into(), |at| format!("scanned {}", written(at)));
     text.push_str("Map: ");
     let _ = match (files, files - described, changed) {
         (0, ..) => writeln!(text, "none yet. The skill `vibemap` draws one."),
-        (_, 0, 0) => writeln!(text, "{files} files, all described. `map_read` shows your way."),
+        (_, 0, 0) => writeln!(text, "{files} files, all described, {scan}. `map_read` shows your way."),
         (_, missing, changed) => writeln!(
             text,
-            "{files} files, {missing} without a description and {changed} changed since. `map_read` \
-             shows your way."
+            "{files} files, {missing} without a description and {changed} changed since, {scan}. \
+             `map_read` shows your way."
         ),
     };
     let plans = plans::list(app, project).await?;

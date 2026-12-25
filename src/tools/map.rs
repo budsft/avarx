@@ -27,21 +27,22 @@ pub async fn scan(context: &Context<'_>, input: OfProject) -> Result<String> {
     let to = format!("{}/scan/{secret}", context.address);
     let image = &context.app.config.image;
     let mut text = format!(
-        "Run this in the project's folder. It sends paths, names and links, and no code. The address works \
-         once, in the next 30 minutes.\n\n  \
+        "Run this in the project's folder, as it is. It sends paths, names and links, and no code. The \
+         address works once, in the next 30 minutes.\n\n  \
          docker run --rm --network host -v .:/src:ro {image} scan /src --to {to}\n\n\
-         If it may not read the files, add `--user` with your own user and group number. Where the program \
-         `avarx` is installed, this does the same without Docker:\n\n  avarx scan --to {to}\n\n"
+         If it may not read the files, add `--user` with your own user and group number.\n"
     );
     if ["//localhost", "//127.0.0.1"].iter().any(|here| context.address.contains(here)) {
         text.push_str(
             "With Docker on macOS or Windows, write `host.docker.internal` in the address, in place of this \
-             computer.\n\n",
+             computer.\n",
         );
     }
-    text.push_str(
-        "If neither is possible, skip the scan. Look at the source files yourself, and `map_write` adds the \
-         files, and the names in `names` and `links`, that it does not know.\n",
+    let _ = write!(
+        text,
+        "\nWithout Docker, the program `avarx` can do it, if it is installed: `avarx scan --to {to}`. If \
+         neither is possible, skip the scan. Look at the source files yourself, and `map_write` adds the \
+         files, and the names in `names` and `links`, that it does not know.\n"
     );
     Ok(text)
 }
