@@ -1,0 +1,108 @@
+//! Everything an AI can do here. MCP and the web API offer the same tools, and
+//! both end in `call`. Answers are text, written to be read by an AI: short,
+//! and with what to do next.
+
+mod start;
+
+use std::sync::{Arc, LazyLock};
+
+use schemars::JsonSchema;
+use serde::de::DeserializeOwned;
+use serde_json::{Map, Value};
+
+use crate::{
+    auth::Caller,
+    error::{Error, Result},
+    projects::{self, Project, Whereabouts},
+    state::AppState,
+};
+
+/// Who calls a tool, and the address they know this Avarx by.
+pub struct Context<'a> {
+    pub app: &'a AppState,
+    pub caller: &'a Caller,
+    pub address: &'a str,
+}
+
+impl Context<'_> {
+    /// The project a tool was asked about.
+    async fn project(&self, slug: &str) -> Result<Project> {
+        let whereabouts = Whereabouts { project: Some(slug), ..Whereabouts::default() };
+        projects::recognise(self.app, self.caller, &whereabouts).await?.ok_or_else(|| {
+            Error::bad_request("no_project", "say which project; `start` tells you its short name")
+        })
+    }
+}
+
+pub struct Tool {
+    pub name: &'static str,
+    pub title: &'static str,
+    pub description: &'static str,
+    pub writes: bool,
+    /// JSON Schema of the arguments.
+    pub schema: Arc<Map<String, Value>>,
+}
+
+macro_rules! tools {
+    ($($name:literal, $title:literal, writes: $writes:literal, $function:path as $input:ty, $description:literal;)+) => {
+        pub static ALL: LazyLock<Vec<Tool>> = LazyLock::new(|| vec![$(Tool {
+            name: $name,
+            title: $title,
+            description: $description,
+            writes: $writes,
+            schema: Arc::new(schema::<$input>()),
+        }),+]);
+
+        pub async fn call(context: &Context<'_>, name: &str, arguments: Value) -> Result<String> {
+            match name {
+                $($name => $function(context, arguments_of::<$input>(arguments)?).await,)+
+                _ => Err(Error::not_found("unknown_tool", format!("there is no tool {name:?}"))),
+            }
+        }
+    };
+}
+
+tools! {
+    "start", "Start in a project", writes: false, start::start as start::Start,
+    "Call this first when you begin to work in a project, and before any other Avarx tool. Tells you \
+     which project this is, the rules its people want you to follow, the skills they wrote, and what \
+     is waiting: plans, routines, and parts of the map that are out of date.";
+}
+
+fn schema<T: JsonSchema>() -> Map<String, Value> {
+    let Value::Object(mut schema) = schemars::schema_for!(T).to_value() else { return Map::new() };
+    // The name of a Rust type means nothing to an AI.
+    schema.remove("$schema");
+    schema.remove("title");
+    schema.remove("description");
+    schema
+}
+
+fn arguments_of<T: DeserializeOwned>(arguments: Value) -> Result<T> {
+    let arguments = if arguments.is_null() { Value::Object(Map::new()) } else { arguments };
+    serde_json::from_value(arguments)
+        .map_err(|error| Error::bad_request("invalid_arguments", error.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_tool_is_described_for_an_ai() {
+        for tool in ALL.iter() {
+            assert!(tool.description.len() < 2000, "{} has a long description", tool.name);
+            assert_eq!(tool.schema["type"], "object", "{}", tool.name);
+            let Some(properties) = tool.schema.get("properties").and_then(Value::as_object) else {
+                continue;
+            };
+            for (name, property) in properties {
+                assert!(
+                    property.get("description").is_some(),
+                    "{}.{name} needs a description",
+                    tool.name
+                );
+            }
+        }
+    }
+}

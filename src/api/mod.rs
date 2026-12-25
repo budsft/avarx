@@ -1,0 +1,76 @@
+//! HTTP surface. `/api/*` serves the web app and needs a session cookie.
+//! `/mcp` and `/api/v1/*` serve AIs and need a token.
+
+pub mod account;
+mod events;
+pub(crate) mod extract;
+mod guard;
+mod projects;
+mod v1;
+
+use axum::{
+    Json, Router,
+    extract::{DefaultBodyLimit, State},
+    middleware,
+    routing::{delete, get, post},
+};
+use serde::Serialize;
+use tower_http::{catch_panic::CatchPanicLayer, compression::CompressionLayer};
+
+use crate::{
+    error::{Error, Result},
+    mcp,
+    state::AppState,
+    web,
+};
+
+const MAX_BODY: usize = 2 * 1024 * 1024;
+
+pub fn router(app: AppState) -> Router {
+    let ui = Router::new()
+        .route("/bootstrap", get(account::get_bootstrap))
+        .route("/setup", post(account::set_up))
+        .route("/login", post(account::log_in))
+        .route("/logout", post(account::log_out))
+        .route("/account/look", get(account::get_look).put(account::save_look))
+        .route("/account/password", post(account::change_password))
+        .route("/account/devices", get(account::devices).delete(account::end_other_devices))
+        .route("/account/devices/{id}", delete(account::end_device))
+        .route("/account/tokens", get(account::tokens).post(account::create_token))
+        .route("/account/tokens/{id}", delete(account::revoke_token))
+        .route("/activity", get(projects::activity))
+        .route("/projects", get(projects::list).post(projects::add))
+        .route("/projects/{project}", get(projects::find).put(projects::change).delete(projects::remove))
+        .route("/events", get(events::follow))
+        .fallback(unknown_route)
+        .layer(DefaultBodyLimit::max(MAX_BODY))
+        .layer(middleware::from_fn(guard::same_origin))
+        .layer(middleware::from_fn(guard::no_store));
+
+    Router::new()
+        .nest("/api/v1", v1::router())
+        .nest("/api", ui)
+        .merge(mcp::router(app.clone()))
+        .route("/llms.txt", get(v1::llms))
+        .route("/healthz", get(health))
+        .fallback(get(web::serve))
+        .with_state(app)
+        .layer(CompressionLayer::new())
+        .layer(middleware::from_fn(guard::security_headers))
+        .layer(middleware::from_fn(guard::log_request))
+        .layer(CatchPanicLayer::custom(guard::panicked))
+}
+
+pub(crate) async fn unknown_route() -> Error {
+    Error::not_found("unknown_route", "there is nothing at this address")
+}
+
+#[derive(Serialize)]
+struct Health {
+    status: &'static str,
+}
+
+async fn health(State(app): State<AppState>) -> Result<Json<Health>> {
+    app.db.ping().await?;
+    Ok(Json(Health { status: "ok" }))
+}

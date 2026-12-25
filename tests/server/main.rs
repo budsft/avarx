@@ -1,0 +1,7 @@
+//! The server through its real router, with a temporary database. All of it is
+//! one program, because each one would have to be linked on its own.
+
+mod account;
+mod agents;
+mod projects;
+mod support;
