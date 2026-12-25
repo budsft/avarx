@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test as base, expect, request, type APIRequestContext } from '@playwright/test'
 import type { CreatedToken } from '../src/api/types'
-import { root } from './paths'
+import { app, root } from './paths'
 
 export { expect }
 
@@ -94,6 +94,7 @@ async function startServer(data: string) {
       AVARX_BIND: '127.0.0.1:0',
       AVARX_DATA_DIR: data,
       AVARX_SETUP_CODE: 'TEST-CODE',
+      AVARX_WEB_DIR: app,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   })

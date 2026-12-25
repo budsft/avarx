@@ -12,6 +12,9 @@ pub struct Config {
     pub url: Option<String>,
     /// The image this Avarx runs from, if it does.
     pub image: Option<String>,
+    /// A folder with the built web app, in place of the one that belongs to
+    /// the program. The browser tests use a build of their own.
+    pub web_dir: Option<PathBuf>,
 }
 
 impl Default for Config {
@@ -22,6 +25,7 @@ impl Default for Config {
             setup_code: None,
             url: None,
             image: None,
+            web_dir: None,
         }
     }
 }
@@ -55,6 +59,7 @@ impl Config {
             setup_code: var("AVARX_SETUP_CODE"),
             url,
             image: var("AVARX_IMAGE"),
+            web_dir: var("AVARX_WEB_DIR").map(PathBuf::from),
         })
     }
 

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { root } from './paths'
+import { app, root } from './paths'
 
 const run = (command: string, args: string[], options: { cwd?: string; mode?: string } = {}) =>
   execFileSync(command, args, {
@@ -8,15 +8,13 @@ const run = (command: string, args: string[], options: { cwd?: string; mode?: st
     stdio: ['ignore', 'ignore', 'inherit'],
   })
 
-const buildApp = (mode: string) =>
-  run('bunx', ['vite', 'build', '--mode', mode, '--logLevel', 'error'], { cwd: `${root}web`, mode })
-
 /**
  * Builds the server, and the web app for development, so that Solid warns
- * about mistakes. The normal build is back afterwards.
+ * about mistakes.
  */
 export default function setup() {
-  buildApp('development')
+  const mode = 'development'
+  const options = ['--mode', mode, '--outDir', app, '--emptyOutDir', '--logLevel', 'error']
+  run('bunx', ['vite', 'build', ...options], { cwd: `${root}web`, mode })
   run('cargo', ['build', '--quiet', '--bin', 'avarx'])
-  return () => buildApp('production')
 }
