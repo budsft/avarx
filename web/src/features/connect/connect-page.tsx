@@ -13,12 +13,13 @@ import { Group } from '~/features/settings/parts'
 import { now } from '~/lib/clock'
 import { formatInstant, since } from '~/lib/dates'
 import { notify, notifyError } from '~/lib/notify'
-import { NO_SECRET, type Program, programs, setup } from './programs'
+import { alwaysRead, NO_SECRET, type Program, programs, ruleLoader, setup } from './programs'
 
 export function ConnectPage() {
   const [created, setCreated] = createSignal<CreatedToken | null>(null)
   const [program, setProgram] = createSignal<Program>('claude')
-  const text = () => setup(program(), created()?.address ?? location.origin, created()?.secret ?? NO_SECRET)
+  const address = () => created()?.address ?? location.origin
+  const secret = () => created()?.secret ?? NO_SECRET
   return (
     <>
       <Group
@@ -44,7 +45,7 @@ export function ConnectPage() {
         <p class="mb-2 mt-4 text-sm text-muted">
           {programs.find((option) => option.value === program())?.where}
         </p>
-        <Copyable text={text()} label="the setup" />
+        <Copyable text={setup(program(), address(), secret())} label="the setup" />
         <Show when={!created()}>
           <p class="mt-2 text-[0.8125rem] text-muted">Your token takes the place of {NO_SECRET}.</p>
         </Show>
@@ -54,6 +55,14 @@ export function ConnectPage() {
           Start your AI in the folder of a project and say <span class="font-medium">“vibemap this”</span>.
           The project then appears in Avarx, and you can watch the map fill in.
         </p>
+      </Group>
+      <Group
+        id="rules"
+        title="4. Begin with the rules"
+        description="Optional. Your AI also gets them when it asks Avarx for something in a project."
+      >
+        <p class="mb-2 text-sm text-muted">{alwaysRead[program()]}</p>
+        <Copyable text={ruleLoader(program(), address(), secret())} label="the rule loader" />
       </Group>
       <Group title="Connected" description="Every token you have created in this workspace.">
         <Async problem="The tokens could not be loaded" fallback={<Skeleton class="h-16" />}>

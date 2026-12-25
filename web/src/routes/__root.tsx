@@ -73,7 +73,7 @@ function SignedIn() {
     }
   })
   return (
-    <div class="flex min-h-dvh [--head:3.25rem] [--rail:5.25rem]">
+    <div class="flex min-h-dvh [--head:3.25rem] [--rail:5.25rem] max-md:[--head:5.5rem]">
       <a
         href="#content"
         class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2.5 focus:text-on-primary"

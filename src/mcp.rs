@@ -121,8 +121,10 @@ impl Handler {
         &self,
         context: &RequestContext<RoleServer>,
     ) -> Result<Vec<skills::Skill>, ErrorData> {
-        self.asking(context).await?;
-        Ok(skills::built_in())
+        let asking = self.asking(context).await?;
+        skills::offered(&self.app, &asking.agent)
+            .await
+            .map_err(|error| ErrorData::internal_error(error.to_string(), None))
     }
 }
 

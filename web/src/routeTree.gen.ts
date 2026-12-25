@@ -11,12 +11,26 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProjectRouteImport } from './routes/$project'
+import { Route as GuideRouteImport } from './routes/_guide'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ProjectIndexRouteImport } from './routes/$project.index'
+import { Route as ProjectRulesRouteImport } from './routes/$project.rules'
+import { Route as ProjectWikiRouteImport } from './routes/$project.wiki'
+import { Route as GuideRulesRouteImport } from './routes/_guide.rules'
+import { Route as GuideSuggestionsRouteImport } from './routes/_guide.suggestions'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsAccountRouteImport } from './routes/settings.account'
 import { Route as SettingsConnectRouteImport } from './routes/settings.connect'
 import { Route as SettingsLookRouteImport } from './routes/settings.look'
+import { Route as ProjectPlansIndexRouteImport } from './routes/$project.plans.index'
+import { Route as ProjectPlansPlanRouteImport } from './routes/$project.plans.$plan'
+import { Route as ProjectPlansNewRouteImport } from './routes/$project.plans.new'
+import { Route as ProjectWikiIndexRouteImport } from './routes/$project.wiki.index'
+import { Route as ProjectWikiPageRouteImport } from './routes/$project.wiki.$page'
+import { Route as ProjectWikiNewRouteImport } from './routes/$project.wiki.new'
+import { Route as GuideSkillsIndexRouteImport } from './routes/_guide.skills.index'
+import { Route as GuideSkillsSkillRouteImport } from './routes/_guide.skills.$skill'
+import { Route as GuideSkillsNewRouteImport } from './routes/_guide.skills.new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,6 +42,10 @@ const ProjectRoute = ProjectRouteImport.update({
   path: '/$project',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GuideRoute = GuideRouteImport.update({
+  id: '/_guide',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -37,6 +55,26 @@ const ProjectIndexRoute = ProjectIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => ProjectRoute,
+} as any)
+const ProjectRulesRoute = ProjectRulesRouteImport.update({
+  id: '/rules',
+  path: '/rules',
+  getParentRoute: () => ProjectRoute,
+} as any)
+const ProjectWikiRoute = ProjectWikiRouteImport.update({
+  id: '/wiki',
+  path: '/wiki',
+  getParentRoute: () => ProjectRoute,
+} as any)
+const GuideRulesRoute = GuideRulesRouteImport.update({
+  id: '/rules',
+  path: '/rules',
+  getParentRoute: () => GuideRoute,
+} as any)
+const GuideSuggestionsRoute = GuideSuggestionsRouteImport.update({
+  id: '/suggestions',
+  path: '/suggestions',
+  getParentRoute: () => GuideRoute,
 } as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: '/',
@@ -58,35 +96,119 @@ const SettingsLookRoute = SettingsLookRouteImport.update({
   path: '/look',
   getParentRoute: () => SettingsRoute,
 } as any)
+const ProjectPlansIndexRoute = ProjectPlansIndexRouteImport.update({
+  id: '/plans/',
+  path: '/plans/',
+  getParentRoute: () => ProjectRoute,
+} as any)
+const ProjectPlansPlanRoute = ProjectPlansPlanRouteImport.update({
+  id: '/plans/$plan',
+  path: '/plans/$plan',
+  getParentRoute: () => ProjectRoute,
+} as any)
+const ProjectPlansNewRoute = ProjectPlansNewRouteImport.update({
+  id: '/plans/new',
+  path: '/plans/new',
+  getParentRoute: () => ProjectRoute,
+} as any)
+const ProjectWikiIndexRoute = ProjectWikiIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ProjectWikiRoute,
+} as any)
+const ProjectWikiPageRoute = ProjectWikiPageRouteImport.update({
+  id: '/$page',
+  path: '/$page',
+  getParentRoute: () => ProjectWikiRoute,
+} as any)
+const ProjectWikiNewRoute = ProjectWikiNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => ProjectWikiRoute,
+} as any)
+const GuideSkillsIndexRoute = GuideSkillsIndexRouteImport.update({
+  id: '/skills/',
+  path: '/skills/',
+  getParentRoute: () => GuideRoute,
+} as any)
+const GuideSkillsSkillRoute = GuideSkillsSkillRouteImport.update({
+  id: '/skills/$skill',
+  path: '/skills/$skill',
+  getParentRoute: () => GuideRoute,
+} as any)
+const GuideSkillsNewRoute = GuideSkillsNewRouteImport.update({
+  id: '/skills/new',
+  path: '/skills/new',
+  getParentRoute: () => GuideRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$project': typeof ProjectRouteWithChildren
   '/settings': typeof SettingsRouteWithChildren
+  '/$project/rules': typeof ProjectRulesRoute
+  '/$project/wiki': typeof ProjectWikiRouteWithChildren
+  '/rules': typeof GuideRulesRoute
+  '/suggestions': typeof GuideSuggestionsRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/connect': typeof SettingsConnectRoute
   '/settings/look': typeof SettingsLookRoute
   '/$project/': typeof ProjectIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/$project/plans/$plan': typeof ProjectPlansPlanRoute
+  '/$project/plans/new': typeof ProjectPlansNewRoute
+  '/$project/wiki/$page': typeof ProjectWikiPageRoute
+  '/$project/wiki/new': typeof ProjectWikiNewRoute
+  '/skills/$skill': typeof GuideSkillsSkillRoute
+  '/skills/new': typeof GuideSkillsNewRoute
+  '/$project/plans/': typeof ProjectPlansIndexRoute
+  '/$project/wiki/': typeof ProjectWikiIndexRoute
+  '/skills/': typeof GuideSkillsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/$project/rules': typeof ProjectRulesRoute
+  '/rules': typeof GuideRulesRoute
+  '/suggestions': typeof GuideSuggestionsRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/connect': typeof SettingsConnectRoute
   '/settings/look': typeof SettingsLookRoute
   '/$project': typeof ProjectIndexRoute
   '/settings': typeof SettingsIndexRoute
+  '/$project/plans/$plan': typeof ProjectPlansPlanRoute
+  '/$project/plans/new': typeof ProjectPlansNewRoute
+  '/$project/wiki/$page': typeof ProjectWikiPageRoute
+  '/$project/wiki/new': typeof ProjectWikiNewRoute
+  '/skills/$skill': typeof GuideSkillsSkillRoute
+  '/skills/new': typeof GuideSkillsNewRoute
+  '/$project/plans': typeof ProjectPlansIndexRoute
+  '/$project/wiki': typeof ProjectWikiIndexRoute
+  '/skills': typeof GuideSkillsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$project': typeof ProjectRouteWithChildren
+  '/_guide': typeof GuideRouteWithChildren
   '/settings': typeof SettingsRouteWithChildren
+  '/$project/rules': typeof ProjectRulesRoute
+  '/$project/wiki': typeof ProjectWikiRouteWithChildren
+  '/_guide/rules': typeof GuideRulesRoute
+  '/_guide/suggestions': typeof GuideSuggestionsRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/connect': typeof SettingsConnectRoute
   '/settings/look': typeof SettingsLookRoute
   '/$project/': typeof ProjectIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/$project/plans/$plan': typeof ProjectPlansPlanRoute
+  '/$project/plans/new': typeof ProjectPlansNewRoute
+  '/$project/wiki/$page': typeof ProjectWikiPageRoute
+  '/$project/wiki/new': typeof ProjectWikiNewRoute
+  '/_guide/skills/$skill': typeof GuideSkillsSkillRoute
+  '/_guide/skills/new': typeof GuideSkillsNewRoute
+  '/$project/plans/': typeof ProjectPlansIndexRoute
+  '/$project/wiki/': typeof ProjectWikiIndexRoute
+  '/_guide/skills/': typeof GuideSkillsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -94,34 +216,74 @@ export interface FileRouteTypes {
     | '/'
     | '/$project'
     | '/settings'
+    | '/$project/rules'
+    | '/$project/wiki'
+    | '/rules'
+    | '/suggestions'
     | '/settings/account'
     | '/settings/connect'
     | '/settings/look'
     | '/$project/'
     | '/settings/'
+    | '/$project/plans/$plan'
+    | '/$project/plans/new'
+    | '/$project/wiki/$page'
+    | '/$project/wiki/new'
+    | '/skills/$skill'
+    | '/skills/new'
+    | '/$project/plans/'
+    | '/$project/wiki/'
+    | '/skills/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/$project/rules'
+    | '/rules'
+    | '/suggestions'
     | '/settings/account'
     | '/settings/connect'
     | '/settings/look'
     | '/$project'
     | '/settings'
+    | '/$project/plans/$plan'
+    | '/$project/plans/new'
+    | '/$project/wiki/$page'
+    | '/$project/wiki/new'
+    | '/skills/$skill'
+    | '/skills/new'
+    | '/$project/plans'
+    | '/$project/wiki'
+    | '/skills'
   id:
     | '__root__'
     | '/'
     | '/$project'
+    | '/_guide'
     | '/settings'
+    | '/$project/rules'
+    | '/$project/wiki'
+    | '/_guide/rules'
+    | '/_guide/suggestions'
     | '/settings/account'
     | '/settings/connect'
     | '/settings/look'
     | '/$project/'
     | '/settings/'
+    | '/$project/plans/$plan'
+    | '/$project/plans/new'
+    | '/$project/wiki/$page'
+    | '/$project/wiki/new'
+    | '/_guide/skills/$skill'
+    | '/_guide/skills/new'
+    | '/$project/plans/'
+    | '/$project/wiki/'
+    | '/_guide/skills/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ProjectRoute: typeof ProjectRouteWithChildren
+  GuideRoute: typeof GuideRouteWithChildren
   SettingsRoute: typeof SettingsRouteWithChildren
 }
 
@@ -141,6 +303,13 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof ProjectRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_guide': {
+      id: '/_guide'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof GuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
@@ -154,6 +323,34 @@ declare module '@tanstack/solid-router' {
       fullPath: '/$project/'
       preLoaderRoute: typeof ProjectIndexRouteImport
       parentRoute: typeof ProjectRoute
+    }
+    '/$project/rules': {
+      id: '/$project/rules'
+      path: '/rules'
+      fullPath: '/$project/rules'
+      preLoaderRoute: typeof ProjectRulesRouteImport
+      parentRoute: typeof ProjectRoute
+    }
+    '/$project/wiki': {
+      id: '/$project/wiki'
+      path: '/wiki'
+      fullPath: '/$project/wiki'
+      preLoaderRoute: typeof ProjectWikiRouteImport
+      parentRoute: typeof ProjectRoute
+    }
+    '/_guide/rules': {
+      id: '/_guide/rules'
+      path: '/rules'
+      fullPath: '/rules'
+      preLoaderRoute: typeof GuideRulesRouteImport
+      parentRoute: typeof GuideRoute
+    }
+    '/_guide/suggestions': {
+      id: '/_guide/suggestions'
+      path: '/suggestions'
+      fullPath: '/suggestions'
+      preLoaderRoute: typeof GuideSuggestionsRouteImport
+      parentRoute: typeof GuideRoute
     }
     '/settings/': {
       id: '/settings/'
@@ -183,19 +380,126 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof SettingsLookRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/$project/plans/': {
+      id: '/$project/plans/'
+      path: '/plans'
+      fullPath: '/$project/plans/'
+      preLoaderRoute: typeof ProjectPlansIndexRouteImport
+      parentRoute: typeof ProjectRoute
+    }
+    '/$project/plans/$plan': {
+      id: '/$project/plans/$plan'
+      path: '/plans/$plan'
+      fullPath: '/$project/plans/$plan'
+      preLoaderRoute: typeof ProjectPlansPlanRouteImport
+      parentRoute: typeof ProjectRoute
+    }
+    '/$project/plans/new': {
+      id: '/$project/plans/new'
+      path: '/plans/new'
+      fullPath: '/$project/plans/new'
+      preLoaderRoute: typeof ProjectPlansNewRouteImport
+      parentRoute: typeof ProjectRoute
+    }
+    '/$project/wiki/': {
+      id: '/$project/wiki/'
+      path: '/'
+      fullPath: '/$project/wiki/'
+      preLoaderRoute: typeof ProjectWikiIndexRouteImport
+      parentRoute: typeof ProjectWikiRoute
+    }
+    '/$project/wiki/$page': {
+      id: '/$project/wiki/$page'
+      path: '/$page'
+      fullPath: '/$project/wiki/$page'
+      preLoaderRoute: typeof ProjectWikiPageRouteImport
+      parentRoute: typeof ProjectWikiRoute
+    }
+    '/$project/wiki/new': {
+      id: '/$project/wiki/new'
+      path: '/new'
+      fullPath: '/$project/wiki/new'
+      preLoaderRoute: typeof ProjectWikiNewRouteImport
+      parentRoute: typeof ProjectWikiRoute
+    }
+    '/_guide/skills/': {
+      id: '/_guide/skills/'
+      path: '/skills'
+      fullPath: '/skills/'
+      preLoaderRoute: typeof GuideSkillsIndexRouteImport
+      parentRoute: typeof GuideRoute
+    }
+    '/_guide/skills/$skill': {
+      id: '/_guide/skills/$skill'
+      path: '/skills/$skill'
+      fullPath: '/skills/$skill'
+      preLoaderRoute: typeof GuideSkillsSkillRouteImport
+      parentRoute: typeof GuideRoute
+    }
+    '/_guide/skills/new': {
+      id: '/_guide/skills/new'
+      path: '/skills/new'
+      fullPath: '/skills/new'
+      preLoaderRoute: typeof GuideSkillsNewRouteImport
+      parentRoute: typeof GuideRoute
+    }
   }
 }
 
+interface ProjectWikiRouteChildren {
+  ProjectWikiPageRoute: typeof ProjectWikiPageRoute
+  ProjectWikiNewRoute: typeof ProjectWikiNewRoute
+  ProjectWikiIndexRoute: typeof ProjectWikiIndexRoute
+}
+
+const ProjectWikiRouteChildren: ProjectWikiRouteChildren = {
+  ProjectWikiPageRoute: ProjectWikiPageRoute,
+  ProjectWikiNewRoute: ProjectWikiNewRoute,
+  ProjectWikiIndexRoute: ProjectWikiIndexRoute,
+}
+
+const ProjectWikiRouteWithChildren = ProjectWikiRoute._addFileChildren(
+  ProjectWikiRouteChildren,
+)
+
 interface ProjectRouteChildren {
+  ProjectRulesRoute: typeof ProjectRulesRoute
+  ProjectWikiRoute: typeof ProjectWikiRouteWithChildren
   ProjectIndexRoute: typeof ProjectIndexRoute
+  ProjectPlansPlanRoute: typeof ProjectPlansPlanRoute
+  ProjectPlansNewRoute: typeof ProjectPlansNewRoute
+  ProjectPlansIndexRoute: typeof ProjectPlansIndexRoute
 }
 
 const ProjectRouteChildren: ProjectRouteChildren = {
+  ProjectRulesRoute: ProjectRulesRoute,
+  ProjectWikiRoute: ProjectWikiRouteWithChildren,
   ProjectIndexRoute: ProjectIndexRoute,
+  ProjectPlansPlanRoute: ProjectPlansPlanRoute,
+  ProjectPlansNewRoute: ProjectPlansNewRoute,
+  ProjectPlansIndexRoute: ProjectPlansIndexRoute,
 }
 
 const ProjectRouteWithChildren =
   ProjectRoute._addFileChildren(ProjectRouteChildren)
+
+interface GuideRouteChildren {
+  GuideRulesRoute: typeof GuideRulesRoute
+  GuideSuggestionsRoute: typeof GuideSuggestionsRoute
+  GuideSkillsSkillRoute: typeof GuideSkillsSkillRoute
+  GuideSkillsNewRoute: typeof GuideSkillsNewRoute
+  GuideSkillsIndexRoute: typeof GuideSkillsIndexRoute
+}
+
+const GuideRouteChildren: GuideRouteChildren = {
+  GuideRulesRoute: GuideRulesRoute,
+  GuideSuggestionsRoute: GuideSuggestionsRoute,
+  GuideSkillsSkillRoute: GuideSkillsSkillRoute,
+  GuideSkillsNewRoute: GuideSkillsNewRoute,
+  GuideSkillsIndexRoute: GuideSkillsIndexRoute,
+}
+
+const GuideRouteWithChildren = GuideRoute._addFileChildren(GuideRouteChildren)
 
 interface SettingsRouteChildren {
   SettingsAccountRoute: typeof SettingsAccountRoute
@@ -218,6 +522,7 @@ const SettingsRouteWithChildren = SettingsRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ProjectRoute: ProjectRouteWithChildren,
+  GuideRoute: GuideRouteWithChildren,
   SettingsRoute: SettingsRouteWithChildren,
 }
 export const routeTree = rootRouteImport

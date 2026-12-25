@@ -6,9 +6,14 @@ mod events;
 pub(crate) mod extract;
 mod guard;
 mod maps;
+mod plans;
 mod projects;
+mod rules;
 mod scan;
+mod skills;
+mod suggestions;
 mod v1;
+mod wiki;
 
 use axum::{
     Json, Router,
@@ -41,11 +46,29 @@ pub fn router(app: AppState) -> Router {
         .route("/account/tokens", get(account::tokens).post(account::create_token))
         .route("/account/tokens/{id}", delete(account::revoke_token))
         .route("/activity", get(projects::activity))
+        .route("/waiting", get(projects::waiting))
         .route("/projects", get(projects::list).post(projects::add))
         .route("/projects/{project}", get(projects::find).put(projects::change).delete(projects::remove))
         .route("/projects/{project}/map", get(maps::view))
         .route("/projects/{project}/map/places/{id}", put(maps::edit_place))
         .route("/projects/{project}/map/regions/{id}", put(maps::edit_region))
+        .route("/projects/{project}/wiki", get(wiki::list).post(wiki::add))
+        .route("/projects/{project}/wiki/{page}", get(wiki::read).put(wiki::change).delete(wiki::remove))
+        .route("/projects/{project}/wiki/{page}/versions", get(wiki::versions))
+        .route("/projects/{project}/plans", get(plans::list).post(plans::add))
+        .route(
+            "/projects/{project}/plans/{plan}",
+            get(plans::read).put(plans::change).delete(plans::remove),
+        )
+        .route("/projects/{project}/plans/{plan}/state", put(plans::set_state))
+        .route("/projects/{project}/plans/{plan}/progress", post(plans::progress))
+        .route("/projects/{project}/rules", get(rules::read_own).put(rules::save_own))
+        .route("/rules", get(rules::read).put(rules::save))
+        .route("/skills", get(skills::list).post(skills::add))
+        .route("/skills/{name}", get(skills::read).put(skills::change).delete(skills::remove))
+        .route("/suggestions", get(suggestions::open))
+        .route("/suggestions/{id}/accept", post(suggestions::accept))
+        .route("/suggestions/{id}/decline", post(suggestions::decline))
         .route("/events", get(events::follow))
         .fallback(unknown_route)
         .layer(DefaultBodyLimit::max(MAX_BODY))

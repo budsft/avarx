@@ -313,3 +313,122 @@
 @utility bg-tone-soft {
   background-color: color-mix(in oklab, var(--tone) 16%, transparent);
 }
+
+/* A text that people and AIs have written in Markdown. */
+@utility prose {
+  overflow-wrap: break-word;
+
+  & > * + * {
+    margin-top: 1em;
+  }
+
+  & h2,
+  & h3,
+  & h4 {
+    font-family: var(--type-display);
+    font-weight: var(--display-weight);
+    letter-spacing: var(--display-tracking);
+    line-height: 1.2;
+  }
+
+  & h2 {
+    margin-top: 1.9em;
+    font-size: 1.3em;
+  }
+
+  & h3 {
+    margin-top: 1.6em;
+    font-size: 1.1em;
+  }
+
+  & h4 {
+    margin-top: 1.4em;
+    font-size: 1em;
+  }
+
+  & > :first-child {
+    margin-top: 0;
+  }
+
+  & ul,
+  & ol {
+    padding-left: 1.35em;
+  }
+
+  & ul {
+    list-style: disc;
+  }
+
+  /* Steps of a plan bring their own mark. */
+  & :is(ul, ol):has(> .step) {
+    padding-left: 0;
+  }
+
+  & .step + .step,
+  & .step > div > :is(ul, ol) {
+    margin-top: 0.7em;
+  }
+
+  & ol {
+    list-style: decimal;
+  }
+
+  & li::marker {
+    color: var(--faint-foreground);
+  }
+
+  & li + li,
+  & li > :is(ul, ol) {
+    margin-top: 0.35em;
+  }
+
+  & a {
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 3px;
+
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  & strong {
+    font-weight: 650;
+  }
+
+  & :not(pre) > code {
+    border-radius: var(--round-xs);
+    background: var(--wash-strong);
+    padding: 0.12em 0.35em;
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+  }
+
+  & blockquote {
+    border-left: 1px solid var(--line-strong);
+    padding-left: 1.1em;
+    color: var(--muted-foreground);
+  }
+
+  & hr {
+    margin-block: 2em;
+  }
+
+  & table {
+    width: 100%;
+    font-size: 0.94em;
+  }
+
+  & th {
+    border-bottom: 1px solid var(--line-strong);
+    padding: 0.4em 1.2em 0.4em 0;
+    text-align: left;
+    font-weight: 600;
+  }
+
+  & td {
+    border-bottom: 1px solid var(--line);
+    padding: 0.4em 1.2em 0.4em 0;
+    vertical-align: top;
+  }
+}

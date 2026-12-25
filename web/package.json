@@ -26,6 +26,7 @@
     "@ui-sdk/solid": "0.1.0-beta.25",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
+    "marked": "18.4.4",
     "solid-js": "2.0.6",
     "solid-sonner": "1.0.0",
     "tailwind-merge": "3.7.3",

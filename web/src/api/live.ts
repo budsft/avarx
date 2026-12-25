@@ -3,13 +3,13 @@ import type { ServerEvent, Topic } from './types'
 
 /** Which queries can show something of a topic. With a project, only that one's. */
 const affected: Record<Topic, string[]> = {
-  projects: ['projects', 'project'],
+  projects: ['projects', 'project', 'skills', 'suggestions', 'waiting'],
   map: ['map', 'projects'],
   wiki: ['wiki', 'projects'],
-  rules: ['rules'],
-  skills: ['skills'],
-  suggestions: ['suggestions'],
-  plans: ['plans', 'projects'],
+  rules: ['rules', 'suggestions'],
+  skills: ['skills', 'suggestions'],
+  suggestions: ['suggestions', 'waiting'],
+  plans: ['plans', 'projects', 'suggestions', 'waiting'],
   vardrobe: ['vardrobe'],
   routines: ['routines', 'reports'],
   tokens: ['tokens'],

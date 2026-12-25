@@ -5,16 +5,17 @@ import { merge, omit } from 'solid-js'
 import { cn } from '~/lib/cn'
 
 export const buttonVariants = cva(
-  'inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-md border border-transparent font-medium transition-[color,background-color,border-color] duration-150 disabled:pointer-events-none disabled:opacity-45 aria-disabled:opacity-45',
+  'inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-md border font-medium transition-[color,background-color,border-color] duration-150 disabled:pointer-events-none disabled:opacity-45 aria-disabled:opacity-45',
   {
     variants: {
       variant: {
-        solid: 'bg-primary text-on-primary hover:bg-primary/85',
+        solid: 'border-transparent bg-primary text-on-primary hover:bg-primary/85',
         outline:
           'border-line-strong text-foreground hover:border-foreground/50 hover:bg-wash data-open:bg-wash',
-        ghost: 'text-muted hover:bg-wash hover:text-foreground data-open:bg-wash data-open:text-foreground',
+        ghost:
+          'border-transparent text-muted hover:bg-wash hover:text-foreground data-open:bg-wash data-open:text-foreground',
         danger: 'border-danger/40 text-danger hover:border-danger/70 hover:bg-danger/10',
-        link: 'text-foreground underline decoration-line-strong underline-offset-4 hover:decoration-foreground',
+        link: 'border-transparent text-foreground underline decoration-line-strong underline-offset-4 hover:decoration-foreground',
       },
       size: {
         sm: 'h-8 px-3 text-[0.8125rem]',

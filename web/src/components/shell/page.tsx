@@ -5,7 +5,7 @@ import { Button } from '~/components/ui/button'
 import { cn } from '~/lib/cn'
 
 /** The shared measure of every page that is not a map. */
-export function Page(props: { class?: string; children: JSX.Element }) {
+export function Page(props: { class?: string; children?: JSX.Element }) {
   return (
     <div class={cn('mx-auto w-full max-w-[84rem] px-5 pb-20 pt-8 sm:px-8 lg:px-12', props.class)}>
       {props.children}

@@ -1,6 +1,23 @@
 import { QueryClient, queryOptions } from '@tanstack/solid-query'
 import { ApiError, get } from './client'
-import type { Activity, Device, MapView, Project, ProjectCard, Token } from './types'
+import type {
+  Activity,
+  Device,
+  MapView,
+  PageVersion,
+  PlanCard,
+  PlanView,
+  Project,
+  ProjectCard,
+  Rules,
+  SkillCard,
+  SkillText,
+  Suggestion,
+  Token,
+  Waiting,
+  Wiki,
+  WikiPage,
+} from './types'
 
 const MINUTE = 60_000
 
@@ -16,6 +33,10 @@ export const queryClient = new QueryClient({
   },
 })
 
+/** An address below that of a project. */
+export const projectPath = (slug: string, ...parts: (string | number)[]) =>
+  ['/projects', slug, ...parts].map((part, index) => (index ? encodeURIComponent(part) : part)).join('/')
+
 export const projectsQuery = () =>
   queryOptions({
     queryKey: ['projects'],
@@ -25,15 +46,77 @@ export const projectsQuery = () =>
 export const projectQuery = (slug: string) =>
   queryOptions({
     queryKey: ['project', slug],
-    queryFn: ({ signal }) => get<Project>(`/projects/${encodeURIComponent(slug)}`, signal),
+    queryFn: ({ signal }) => get<Project>(projectPath(slug), signal),
   })
 
 export const mapQuery = (slug: string) =>
   queryOptions({
     queryKey: ['map', slug],
-    queryFn: ({ signal }) => get<MapView>(`/projects/${encodeURIComponent(slug)}/map`, signal),
+    queryFn: ({ signal }) => get<MapView>(projectPath(slug, 'map'), signal),
     // A new state of a map is compared as a whole, and not piece by piece.
     structuralSharing: false,
+  })
+
+export const wikiQuery = (slug: string) =>
+  queryOptions({
+    queryKey: ['wiki', slug],
+    queryFn: ({ signal }) => get<Wiki>(projectPath(slug, 'wiki'), signal),
+  })
+
+export const wikiPageQuery = (slug: string, page: string) =>
+  queryOptions({
+    queryKey: ['wiki', slug, page],
+    queryFn: ({ signal }) => get<WikiPage>(projectPath(slug, 'wiki', page), signal),
+  })
+
+export const pageVersionsQuery = (slug: string, page: string) =>
+  queryOptions({
+    queryKey: ['wiki', slug, page, 'versions'],
+    queryFn: ({ signal }) => get<PageVersion[]>(projectPath(slug, 'wiki', page, 'versions'), signal),
+  })
+
+export const plansQuery = (slug: string) =>
+  queryOptions({
+    queryKey: ['plans', slug],
+    queryFn: ({ signal }) => get<PlanCard[]>(projectPath(slug, 'plans'), signal),
+  })
+
+export const planQuery = (slug: string, plan: number) =>
+  queryOptions({
+    queryKey: ['plans', slug, plan],
+    queryFn: ({ signal }) => get<PlanView>(projectPath(slug, 'plans', plan), signal),
+  })
+
+/** The rules of a project, or without one those for all of them. */
+export const rulesQuery = (slug?: string) =>
+  queryOptions({
+    queryKey: slug === undefined ? ['rules'] : ['rules', slug],
+    queryFn: ({ signal }) => get<Rules>(slug === undefined ? '/rules' : projectPath(slug, 'rules'), signal),
+  })
+
+export const skillsQuery = () =>
+  queryOptions({
+    queryKey: ['skills'],
+    queryFn: ({ signal }) => get<SkillCard[]>('/skills', signal),
+  })
+
+export const skillQuery = (name: string) =>
+  queryOptions({
+    queryKey: ['skills', name],
+    queryFn: ({ signal }) => get<SkillText>(`/skills/${encodeURIComponent(name)}`, signal),
+  })
+
+export const suggestionsQuery = () =>
+  queryOptions({
+    queryKey: ['suggestions'],
+    queryFn: ({ signal }) => get<Suggestion[]>('/suggestions', signal),
+  })
+
+/** What needs a person, for the front page and the marks on the menu. */
+export const waitingQuery = () =>
+  queryOptions({
+    queryKey: ['waiting'],
+    queryFn: ({ signal }) => get<Waiting>('/waiting', signal),
   })
 
 export const activityQuery = () =>

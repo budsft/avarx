@@ -4,5 +4,8 @@
 mod account;
 mod agents;
 mod maps;
+mod plans;
 mod projects;
+mod steering;
 mod support;
+mod wiki;

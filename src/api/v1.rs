@@ -4,18 +4,19 @@
 use axum::{
     Json, Router,
     body::Bytes,
-    extract::{DefaultBodyLimit, Path, State},
+    extract::{DefaultBodyLimit, Path, Query, State},
     http::header,
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::{extract::Address, unknown_route};
 use crate::{
     auth::Agent,
     error::{Error, Result},
+    projects, rules,
     state::AppState,
     tools::{self, Context},
 };
@@ -26,6 +27,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/tools", get(list))
         .route("/tools/{name}", post(call))
+        .route("/rules", get(told_rules))
         .fallback(unknown_route)
         .layer(DefaultBodyLimit::max(MAX_BODY))
 }
@@ -62,6 +64,54 @@ async fn call(
         })?
     };
     tools::call(&Context { app: &app, caller: &agent, address: &address }, &name, arguments).await
+}
+
+#[derive(Deserialize)]
+struct Whereabouts {
+    folder: Option<String>,
+    repo: Option<String>,
+}
+
+/// Programs keep no more than this from what a hook prints.
+const MAX_HOOK: usize = 9_800;
+
+/// The rules as plain text, for a hook that puts them into every new session.
+async fn told_rules(
+    State(app): State<AppState>,
+    agent: Agent,
+    Query(query): Query<Whereabouts>,
+) -> Result<String> {
+    let whereabouts = projects::Whereabouts {
+        project: None,
+        repo: query.repo.as_deref(),
+        folder: query.folder.as_deref(),
+    };
+    let project = projects::recognise(&app, &agent, &whereabouts).await?;
+    let mut text = rules::told(&app, &agent, project.as_ref()).await?;
+    let more = match &project {
+        Some(project) => format!(
+            "\n\nAvarx knows this project as `{}`. Call its tool `start` with that as `project` when you \
+             need its map, wiki or plans. ",
+            project.slug
+        ),
+        None if text.is_empty() => return Ok(text),
+        None => String::new(),
+    };
+    if text.len() + more.len() + 200 > MAX_HOOK {
+        let mut end = MAX_HOOK - more.len() - 200;
+        while !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        text.truncate(text[..end].rfind('\n').unwrap_or(end));
+        text.push_str(
+            "\n\nThese rules are longer than what fits here. Call `start` of Avarx for all of them.",
+        );
+        text.push_str(&more);
+    } else if project.is_some() {
+        text.push_str(&more);
+        text.push_str("You have its rules now, so pass `knows_rules: true`.");
+    }
+    Ok(text)
 }
 
 /// How to use this Avarx, for an AI that only has its address and a token.

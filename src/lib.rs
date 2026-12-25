@@ -9,12 +9,18 @@ pub mod events;
 pub mod look;
 pub mod map;
 mod mcp;
+pub mod plans;
 pub mod projects;
+pub mod rules;
 pub mod scan;
 pub mod skills;
 pub mod state;
+pub mod suggestions;
+pub mod text;
 pub mod tools;
+pub mod waiting;
 mod web;
+pub mod wiki;
 mod words;
 
 use std::net::SocketAddr;

@@ -203,8 +203,7 @@ CREATE TABLE rules (
     project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE,
     body TEXT NOT NULL,
     updated_at INTEGER NOT NULL,
-    updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
-    updated_via TEXT NOT NULL DEFAULT ''
+    updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL
 ) STRICT;
 
 CREATE UNIQUE INDEX rules_global ON rules(workspace_id) WHERE project_id IS NULL;
@@ -220,7 +219,6 @@ CREATE TABLE skills (
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL,
     updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
-    updated_via TEXT NOT NULL DEFAULT '',
     UNIQUE (workspace_id, name)
 ) STRICT;
 
@@ -240,7 +238,6 @@ CREATE TABLE plans (
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL,
     updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
-    updated_via TEXT NOT NULL DEFAULT '',
     finished_at INTEGER
 ) STRICT;
 
@@ -285,7 +282,6 @@ CREATE TABLE routines (
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL,
     updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
-    updated_via TEXT NOT NULL DEFAULT '',
     UNIQUE (workspace_id, slug)
 ) STRICT;
 
@@ -330,6 +326,8 @@ CREATE TABLE suggestions (
     target_id INTEGER,
     title TEXT NOT NULL,
     body TEXT NOT NULL,
+    -- How often, for a new routine.
+    every TEXT NOT NULL DEFAULT '',
     -- The text it was written against, to notice when that has changed.
     based_on TEXT NOT NULL DEFAULT '',
     reason TEXT NOT NULL DEFAULT '',

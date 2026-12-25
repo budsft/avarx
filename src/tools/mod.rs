@@ -3,8 +3,11 @@
 //! and with what to do next.
 
 mod map;
+mod plan;
 mod skill;
 mod start;
+mod suggest;
+mod wiki;
 
 use std::sync::{Arc, LazyLock};
 
@@ -86,6 +89,26 @@ tools! {
     "Finds your way in a project without reading its code. Without `about` and `find`: its regions, where \
      it begins, and what is used most. With `about`: one region, file or name with all its links, for \
      example to see what a change affects. With `find`: where something is.";
+
+    "wiki_read", "Read the wiki", writes: false, wiki::read as wiki::Read,
+    "Private pages about a project: decisions, operations, background and traps that are not in the \
+     repository. Look here when the code does not say why.";
+
+    "wiki_write", "Write in the wiki", writes: true, wiki::write as wiki::WritePage,
+    "Adds or changes a private page. Read the skill `wiki` first. Never write a password, key or token on \
+     a page.";
+
+    "plan_read", "Read a plan", writes: false, plan::read as plan::Read,
+    "What a person wants to have done in this project, step by step. Read the skill `plan` before you work \
+     on one.";
+
+    "plan_update", "Report on a plan", writes: true, plan::update as plan::Update,
+    "Tells the person how far the work on a plan is: call it when you begin a step, when it is done, and \
+     when something is in the way. They watch this in the browser.";
+
+    "suggest", "Suggest a change", writes: true, suggest::suggest as suggest::Suggest,
+    "Proposes a change to rules, skills or plans, or a new skill or plan. You cannot change these \
+     yourself, because they steer every AI. The person sees your text next to the present one and decides.";
 
     "skill_read", "Read a skill", writes: false, skill::read as skill::Read,
     "Instructions for a kind of work, such as `vibemap`. Only needed if your program does not list the \

@@ -20,6 +20,15 @@ project: [string, string] | null, who: string | null,
 via: string, action: Action, subject: string, count: number, at: number, };
 
 /**
+ * A step that an AI could not do.
+ */
+export type BlockedStep = { id: number, 
+/**
+ * Slug and name.
+ */
+project: [string, string], plan: number, text: string, note: string, };
+
+/**
  * What the web app needs before it can draw its first screen.
  */
 export type Bootstrap = { version: string, account: AccountState, look: Look, 
@@ -37,6 +46,11 @@ secret: string,
  * The address to use it with.
  */
 address: string, };
+
+/**
+ * What a person makes of a suggestion. They may correct it first.
+ */
+export type Decision = { body: string, };
 
 /**
  * A signed-in device, as listed in Settings.
@@ -80,6 +94,19 @@ export type MapRegion = { id: number, key: string, name: string, summary: string
 export type MapView = { regions: Array<MapRegion>, places: Array<MapPlace>, names: Array<MapName>, links: Array<MapLink>, };
 
 /**
+ * What a text refers to, as far as it exists.
+ */
+export type Mentions = { 
+/**
+ * What is written between `[[` and `]]`, with the address of that page.
+ */
+pages: Array<[string, string]>, 
+/**
+ * Keys on the map that are written after an `@`.
+ */
+places: Array<string>, };
+
+/**
  * Light or dark, for the theme that has both.
  */
 export type Mode = "system" | "light" | "dark";
@@ -88,6 +115,63 @@ export type Mode = "system" | "light" | "dark";
  * Where a region, or a link, comes from.
  */
 export type Origin = "folder" | "scan" | "ai" | "person";
+
+export type PageCard = { slug: string, title: string, sensitive: boolean, updatedAt: number, who: string | null, via: string, mentions: Mentions, };
+
+export type PageText = { title: string, body: string, sensitive: boolean, 
+/**
+ * `updatedAt` of the page that was changed, or nothing for a new one.
+ */
+updatedAt: number | null, };
+
+export type PageVersion = { id: number, title: string, body: string, at: number, who: string | null, via: string, };
+
+export type Plan = { id: number, title: string, state: PlanState, body: string, 
+/**
+ * When its text was last changed, and by whom.
+ */
+updatedAt: number, who: string | null, finishedAt: number | null, steps: Array<Step>, notes: Array<PlanNote>, };
+
+export type PlanCard = { id: number, title: string, state: PlanState, steps: number, done: number, blocked: number, 
+/**
+ * The step somebody is working on.
+ */
+doing: string | null, 
+/**
+ * When something last happened to it or its steps.
+ */
+touchedAt: number, };
+
+export type PlanNote = { id: number, text: string, at: number, who: string | null, via: string, };
+
+export type PlanState = "draft" | "ready" | "doing" | "done";
+
+/**
+ * A plan as a person writes it.
+ */
+export type PlanText = { title: string, body: string, 
+/**
+ * For a new plan: an AI leaves it alone until it is ready.
+ */
+draft: boolean, 
+/**
+ * `updatedAt` of the plan that was changed, or nothing for a new one.
+ */
+updatedAt: number | null, };
+
+/**
+ * A plan, and what its text refers to.
+ */
+export type PlanView = { mentions: Mentions, id: number, title: string, state: PlanState, body: string, 
+/**
+ * When its text was last changed, and by whom.
+ */
+updatedAt: number, who: string | null, finishedAt: number | null, steps: Array<Step>, notes: Array<PlanNote>, };
+
+/**
+ * What a person ticks off or adds to the notes themselves.
+ */
+export type Progress = { step: [number, StepState] | null, note: string | null, };
 
 export type Project = { slug: string, name: string, summary: string, repoUrl: string, commitId: string, scannedAt: number | null, createdAt: number, };
 
@@ -114,6 +198,14 @@ export type Relation = "extends" | "imports" | "renders" | "styles" | "uses";
  */
 export type Role = "viewer" | "editor" | "owner";
 
+export type Rules = { body: string, updatedAt: number | null, who: string | null, };
+
+export type RulesText = { body: string, 
+/**
+ * `updatedAt` of the rules that were changed, or nothing if there were none.
+ */
+updatedAt: number | null, };
+
 export type ServerEvent = { topic: Topic, 
 /**
  * The slug of the project it is about, if it is about one.
@@ -121,9 +213,71 @@ export type ServerEvent = { topic: Topic,
 project: string | null, };
 
 /**
+ * A skill in the list of the web app.
+ */
+export type SkillCard = { name: string, description: string, 
+/**
+ * It comes with Avarx, and nobody can change it.
+ */
+builtIn: boolean, 
+/**
+ * The slug of the project it is for, if it is not for all.
+ */
+project: string | null, enabled: boolean, updatedAt: number | null, who: string | null, };
+
+export type SkillFile = { path: string, content: string, };
+
+/**
+ * A whole skill, to read or to save.
+ */
+export type SkillText = { project: string | null, enabled: boolean, 
+/**
+ * The first one is `SKILL.md`, whose head has the name and description.
+ */
+files: Array<SkillFile>, 
+/**
+ * When it was last changed. Saving sends back what was read.
+ */
+updatedAt: number | null, };
+
+/**
  * How much is known about a file.
  */
 export type State = "unknown" | "described" | "changed";
+
+export type Step = { 
+/**
+ * Stays the same when other steps are added before it.
+ */
+id: number, 
+/**
+ * Which line of the body it is, counted from 0.
+ */
+line: number, text: string, state: StepState, note: string, updatedAt: number | null, who: string | null, via: string, };
+
+export type StepState = "todo" | "doing" | "done" | "blocked";
+
+/**
+ * A suggestion next to the text as it is now.
+ */
+export type Suggestion = { id: number, target: Target, 
+/**
+ * Slug and name.
+ */
+project: [string, string] | null, 
+/**
+ * The skill or plan it would change, or nothing for a new one.
+ */
+which: string | null, title: string, body: string, current: string, 
+/**
+ * The text has been changed since this was suggested.
+ */
+isOld: boolean, reason: string, createdAt: number, who: string | null, via: string, };
+
+/**
+ * What can be suggested to.
+ */
+export type Target = "rules" | "skill" | "plan";
 
 export type Theme = "default" | "atlas" | "cyberpunk";
 
@@ -143,3 +297,17 @@ sensitive: boolean, };
  * What a browser may have on screen that can become old.
  */
 export type Topic = "projects" | "map" | "wiki" | "rules" | "skills" | "suggestions" | "plans" | "vardrobe" | "routines" | "tokens" | "resync" | "connected";
+
+export type Waiting = { 
+/**
+ * How many suggestions nobody has decided on.
+ */
+suggestions: number, blocked: Array<BlockedStep>, };
+
+export type Wiki = { pages: Array<PageCard>, 
+/**
+ * How many sensitive pages the caller may not see.
+ */
+hidden: number, };
+
+export type WikiPage = { body: string, slug: string, title: string, sensitive: boolean, updatedAt: number, who: string | null, via: string, mentions: Mentions, };

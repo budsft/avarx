@@ -50,4 +50,10 @@
   [data-theme='cyberpunk'] main {
     background-image: radial-gradient(70rem 30rem at 78% -8rem, oklch(0.4 0.18 330 / 0.17), transparent 70%);
   }
+
+  [data-theme='cyberpunk'] .prose :is(h2, h3)::before {
+    margin-right: 0.45em;
+    color: var(--mark);
+    content: '//' / '';
+  }
 }

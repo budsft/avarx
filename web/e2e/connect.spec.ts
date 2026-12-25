@@ -9,7 +9,9 @@ test('an AI is connected with a pasted command, and can be cut off again', async
   await page.getByRole('link', { name: 'Connect an AI' }).click()
   await page.getByLabel('Name').fill('Claude on my laptop')
   await page.getByRole('button', { name: 'Create token' }).click()
-  const command = await page.locator('pre').innerText()
+  const setup = page.getByRole('region', { name: 'Tell your AI about it' }).locator('pre')
+  await expect(setup).toContainText('Bearer avx_')
+  const command = await setup.innerText()
   expect(command).toContain(`${avarx.url}/mcp`)
   const [, secret] = /Bearer (avx_\w+)/.exec(command) ?? []
   await expect(page.getByText('Waiting for its first visit')).toBeVisible()

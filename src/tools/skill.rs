@@ -20,8 +20,8 @@ pub struct Read {
     file: Option<String>,
 }
 
-pub async fn read(_context: &Context<'_>, input: Read) -> Result<String> {
-    let skills = skills::built_in();
+pub async fn read(context: &Context<'_>, input: Read) -> Result<String> {
+    let skills = skills::offered(context.app, context.caller).await?;
     let Some(name) = input.name else {
         let mut text = String::new();
         for skill in &skills {

@@ -37,4 +37,14 @@
       0 0 0 1px oklch(0.12 0.02 60),
       inset 0 1px 0 oklch(0.96 0.05 88 / 0.6);
   }
+
+  /* A text begins like a chapter. */
+  [data-theme='atlas'] .prose > p:first-child::first-letter {
+    float: left;
+    padding: 0.06em 0.1em 0 0;
+    color: var(--mark);
+    font-family: var(--type-display);
+    font-size: 3.05em;
+    line-height: 0.78;
+  }
 }

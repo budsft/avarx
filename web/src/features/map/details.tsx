@@ -1,7 +1,9 @@
 import type { JSX } from '@solidjs/web'
-import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js'
+import { useQuery } from '@tanstack/solid-query'
+import { Link as WikiLink } from '@tanstack/solid-router'
+import { createMemo, createSignal, For, Loading, Match, Show, Switch } from 'solid-js'
 import { errorMessage, put } from '~/api/client'
-import { queryClient } from '~/api/queries'
+import { queryClient, wikiQuery } from '~/api/queries'
 import type { Project } from '~/api/types'
 import { Button } from '~/components/ui/button'
 import { Field, Input, Textarea } from '~/components/ui/field'
@@ -249,6 +251,9 @@ function PlaceDetails(props: Props & { place: Place }) {
           This file has changed since it was described. “Vibemap” brings it up to date.
         </p>
       </Show>
+      <Loading>
+        <InTheWiki project={props.project.slug} at={props.place.key} />
+      </Loading>
       <LinkSection title="Leads to" links={props.place.out} end="to" onSelect={props.onSelect} />
       <LinkSection title="Used by" links={props.place.in} end="from" onSelect={props.onSelect} />
       <Section title="Inside" count={props.place.names.length}>
@@ -265,6 +270,34 @@ function PlaceDetails(props: Props & { place: Place }) {
         </For>
       </Section>
     </>
+  )
+}
+
+/** Pages that mention a file, or something in it. */
+function InTheWiki(props: { project: string; at: string }) {
+  const query = useQuery(() => wikiQuery(props.project))
+  const pages = createMemo(() =>
+    query.data.pages.filter(({ mentions }) =>
+      mentions.places.some((key) => key === props.at || key.startsWith(`${props.at}#`)),
+    ),
+  )
+  return (
+    <Section title="In the wiki" count={pages().length}>
+      <For each={pages()} keyed={(page) => page.slug}>
+        {(page) => (
+          <li>
+            <WikiLink
+              to="/$project/wiki/$page"
+              params={{ project: props.project, page: page().slug }}
+              class="flex items-center gap-2 rounded-sm px-2 py-1 text-sm transition-colors hover:bg-wash"
+            >
+              <i class="icon-[lucide--file-text] size-3.5 shrink-0 text-faint" aria-hidden="true" />
+              {page().title}
+            </WikiLink>
+          </li>
+        )}
+      </For>
+    </Section>
   )
 }
 

@@ -12,6 +12,7 @@ use crate::{
     error::Result,
     projects::{self, Project, ProjectCard, ProjectChange, Whereabouts},
     state::AppState,
+    waiting::{self, Waiting},
 };
 
 pub async fn list(State(app): State<AppState>, person: Person) -> Result<Json<Vec<ProjectCard>>> {
@@ -64,4 +65,8 @@ pub async fn activity(
     Query(query): Query<ActivityQuery>,
 ) -> Result<Json<Vec<Activity>>> {
     Ok(Json(activity::recent(&app, &person, query.project.as_deref()).await?))
+}
+
+pub async fn waiting(State(app): State<AppState>, person: Person) -> Result<Json<Waiting>> {
+    Ok(Json(waiting::read(&app, &person).await?))
 }

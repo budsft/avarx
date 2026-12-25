@@ -7,8 +7,13 @@ use super::Context;
 use crate::{
     error::Result,
     map,
-    projects::{self, Whereabouts},
+    plans::{self, PlanState},
+    projects::{self, Project, Whereabouts},
+    rules, skills, wiki,
 };
+
+/// Wikis with more pages than this are searched, and not looked through.
+const MAX_TITLES: usize = 40;
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -32,6 +37,9 @@ pub struct Start {
     /// One sentence on what the project is, if it is added.
     #[serde(default)]
     summary: Option<String>,
+    /// You were given the rules of Avarx when your session began, and do not need them again.
+    #[serde(default)]
+    knows_rules: bool,
 }
 
 pub async fn start(context: &Context<'_>, input: Start) -> Result<String> {
@@ -52,17 +60,6 @@ pub async fn start(context: &Context<'_>, input: Start) -> Result<String> {
         Some(project) => {
             let _ = writeln!(text, "Project: {} (short name `{}`)", project.name, project.slug);
             let _ = writeln!(text, "In the browser: {address}/{}", project.slug);
-            let (files, described, changed) = map::progress(app, project.id).await?;
-            text.push_str("\nMap: ");
-            let _ = match (files, files - described, changed) {
-                (0, ..) => writeln!(text, "none yet. The skill `vibemap` draws one."),
-                (_, 0, 0) => writeln!(text, "{files} files, all described. `map_read` shows your way."),
-                (_, missing, changed) => writeln!(
-                    text,
-                    "{files} files, {missing} without a description and {changed} changed since. \
-                     `map_read` shows your way."
-                ),
-            };
         }
         None => {
             text.push_str(
@@ -70,6 +67,62 @@ pub async fn start(context: &Context<'_>, input: Start) -> Result<String> {
                  about it here, call `start` again with `create: true`. Otherwise go on without it.\n",
             );
         }
+    }
+    if !input.knows_rules {
+        let rules = rules::told(app, caller, project.as_ref()).await?;
+        if !rules.is_empty() {
+            let _ = writeln!(text, "\n{rules}");
+        }
+    }
+    let skills = skills::written_for(app, caller, project.as_ref()).await?;
+    if !skills.is_empty() {
+        text.push_str(
+            "\n# Skills these people wrote\n\nUse one when it fits. `skill_read` gives it to you.\n\n",
+        );
+        for (name, description) in skills {
+            let _ = writeln!(text, "- {name}: {description}");
+        }
+    }
+    if let Some(project) = &project {
+        text.push_str("\n# What is here\n\n");
+        text.push_str(&found_in(context, project).await?);
+    }
+    Ok(text)
+}
+
+/// One paragraph for each part of a project that has something in it.
+async fn found_in(context: &Context<'_>, project: &Project) -> Result<String> {
+    let Context { app, caller, .. } = *context;
+    let mut text = String::new();
+    let (files, described, changed) = map::progress(app, project.id).await?;
+    text.push_str("Map: ");
+    let _ = match (files, files - described, changed) {
+        (0, ..) => writeln!(text, "none yet. The skill `vibemap` draws one."),
+        (_, 0, 0) => writeln!(text, "{files} files, all described. `map_read` shows your way."),
+        (_, missing, changed) => writeln!(
+            text,
+            "{files} files, {missing} without a description and {changed} changed since. `map_read` \
+             shows your way."
+        ),
+    };
+    let plans = plans::list(app, project).await?;
+    let open: Vec<_> = plans.iter().filter(|plan| plan.state != PlanState::Done).collect();
+    if !open.is_empty() {
+        text.push_str("\nPlans, to work on when you are asked to. `plan_read` gives you one:\n");
+        for plan in open {
+            let _ = writeln!(text, "{}", super::plan::line(plan));
+        }
+    }
+    let wiki = wiki::list(app, caller, project).await?;
+    if !wiki.pages.is_empty() {
+        let titles: Vec<_> =
+            wiki.pages.iter().take(MAX_TITLES).map(|page| page.title.as_str()).collect();
+        let more = wiki.pages.len() - titles.len();
+        let _ = write!(text, "\nWiki: {}", titles.join("; "));
+        let _ = match more {
+            0 => writeln!(text, ". `wiki_read` gives you a page."),
+            more => writeln!(text, "; and {more} more. `wiki_read` gives you a page."),
+        };
     }
     Ok(text)
 }

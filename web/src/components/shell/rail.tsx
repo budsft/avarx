@@ -1,14 +1,36 @@
-import { Link } from '@tanstack/solid-router'
-import { For } from 'solid-js'
+import { useQuery } from '@tanstack/solid-query'
+import { Link, useLocation } from '@tanstack/solid-router'
+import { For, Loading, Show } from 'solid-js'
+import { waitingQuery } from '~/api/queries'
+import type { Waiting } from '~/api/types'
 import { Logo } from '~/components/logo'
+import { Count } from './count'
 
-const places = [
+type Place = {
+  to: '/' | '/rules' | '/settings'
+  label: string
+  icon: string
+  /** Other addresses that belong to it. */
+  also?: string[]
+  waiting?: (waiting: Waiting) => number
+}
+
+const places: Place[] = [
   { to: '/', label: 'Projects', icon: 'icon-[lucide--map]' },
+  {
+    to: '/rules',
+    label: 'Rules',
+    icon: 'icon-[lucide--scroll-text]',
+    also: ['/skills', '/suggestions'],
+    waiting: ({ suggestions }) => suggestions,
+  },
   { to: '/settings', label: 'Settings', icon: 'icon-[lucide--settings-2]' },
-] as const
+]
 
 /** The way to every part of the app: at the left, and at the bottom on phones. */
 export function Rail() {
+  const location = useLocation()
+  const isBeside = (place: Place) => place.also?.some((path) => location().pathname.startsWith(path))
   return (
     <nav
       aria-label="Main"
@@ -24,15 +46,33 @@ export function Rail() {
               <Link
                 to={place.to}
                 activeOptions={{ exact: place.to === '/' }}
-                class="group flex flex-col items-center gap-1 rounded-md px-1 py-2 text-[0.6875rem] font-medium leading-tight text-muted transition-colors hover:bg-wash hover:text-foreground data-[status=active]:text-foreground md:data-[status=active]:bg-wash-strong"
+                data-beside={isBeside(place) ? '' : undefined}
+                class="relative flex flex-col items-center gap-1 rounded-md px-1 py-2 text-[0.6875rem] font-medium leading-tight text-muted transition-colors hover:bg-wash hover:text-foreground data-beside:text-foreground data-[status=active]:text-foreground md:data-beside:bg-wash-strong md:data-[status=active]:bg-wash-strong"
               >
                 <i class={[place.icon, 'size-5']} aria-hidden="true" />
                 {place.label}
+                <Show when={place.waiting}>
+                  {(count) => (
+                    <Loading>
+                      <Mark count={count()} />
+                    </Loading>
+                  )}
+                </Show>
               </Link>
             </li>
           )}
         </For>
       </ul>
     </nav>
+  )
+}
+
+/** How many things behind a link need a person. */
+function Mark(props: { count: (waiting: Waiting) => number }) {
+  const query = useQuery(() => waitingQuery())
+  return (
+    <Show when={props.count(query.data)}>
+      {(count) => <Count of={count()} class="absolute left-[calc(50%+0.25rem)] top-1 ring-2 ring-surface" />}
+    </Show>
   )
 }

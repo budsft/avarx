@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/solid-query'
 import { Link } from '@tanstack/solid-router'
-import { createSignal, For, Show } from 'solid-js'
+import { createMemo, createSignal, For, Show } from 'solid-js'
 import { activityQuery, projectsQuery } from '~/api/queries'
 import type { ProjectCard } from '~/api/types'
 import { Async, Page, PageHead, Skeleton } from '~/components/shell/page'
@@ -12,6 +12,7 @@ import { mayEdit } from '~/lib/session'
 import { plural } from '~/lib/words'
 import { ActivityLine } from './activity-line'
 import { AddProject } from './add-project'
+import { NeedsYou } from './needs-you'
 
 export function HomePage() {
   const [adding, setAdding] = createSignal(false)
@@ -26,9 +27,14 @@ export function HomePage() {
       </PageHead>
       <AddProject open={adding()} onOpenChange={setAdding} />
       <div class="grid gap-x-12 gap-y-14 xl:grid-cols-[1fr_20rem]">
-        <Async problem="The projects could not be loaded" fallback={<Placeholder />}>
-          <Projects />
-        </Async>
+        <div class="min-w-0">
+          <Async problem="What needs you could not be loaded">
+            <NeedsYou />
+          </Async>
+          <Async problem="The projects could not be loaded" fallback={<Placeholder />}>
+            <Projects />
+          </Async>
+        </div>
         <Async problem="The latest changes could not be loaded">
           <Lately />
         </Async>
@@ -48,10 +54,13 @@ const Placeholder = () => (
 
 function Projects() {
   const query = useQuery(() => projectsQuery())
+  const latestFirst = createMemo(() =>
+    [...query.data].sort((a, b) => (b.lastActivityAt ?? 0) - (a.lastActivityAt ?? 0)),
+  )
   return (
     <Show when={query.data.length > 0} fallback={<FirstSteps />}>
       <ul class={grid}>
-        <For each={query.data} keyed={(card) => card.slug}>
+        <For each={latestFirst()} keyed={(card) => card.slug}>
           {(card) => <Card card={card()} />}
         </For>
       </ul>
