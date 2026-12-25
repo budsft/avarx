@@ -12,10 +12,10 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::{extract::Address, unknown_route};
+use super::extract::Address;
 use crate::{
     auth::Agent,
-    error::{Error, Result},
+    error::{Error, Result, unknown_route},
     projects, rules,
     state::AppState,
     tools::{self, Context},

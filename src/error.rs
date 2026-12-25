@@ -70,6 +70,11 @@ impl Error {
     }
 }
 
+/// Answers for every address of the API that does not exist.
+pub(crate) async fn unknown_route() -> Error {
+    Error::not_found("unknown_route", "there is nothing at this address")
+}
+
 impl From<sqlx::Error> for Error {
     fn from(error: sqlx::Error) -> Self {
         let busy = match &error {

@@ -28,7 +28,7 @@ use serde::Serialize;
 use tower_http::{catch_panic::CatchPanicLayer, compression::CompressionLayer};
 
 use crate::{
-    error::{Error, Result},
+    error::{Result, unknown_route},
     mcp,
     state::AppState,
     web,
@@ -102,10 +102,6 @@ pub fn router(app: AppState) -> Router {
         .layer(middleware::from_fn(guard::security_headers))
         .layer(middleware::from_fn(guard::log_request))
         .layer(CatchPanicLayer::custom(guard::panicked))
-}
-
-pub(crate) async fn unknown_route() -> Error {
-    Error::not_found("unknown_route", "there is nothing at this address")
 }
 
 #[derive(Serialize)]
