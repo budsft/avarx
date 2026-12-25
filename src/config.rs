@@ -10,8 +10,8 @@ pub struct Config {
     pub setup_code: Option<String>,
     /// The address people and AIs use. Without it, the one a request came to.
     pub url: Option<String>,
-    /// The image that scans a project on machines without an `avarx` program.
-    pub image: String,
+    /// The image this Avarx runs from, if it does.
+    pub image: Option<String>,
 }
 
 impl Default for Config {
@@ -21,7 +21,7 @@ impl Default for Config {
             data_dir: PathBuf::from("data"),
             setup_code: None,
             url: None,
-            image: concat!("ghcr.io/budsft/avarx:", env!("CARGO_PKG_VERSION")).into(),
+            image: None,
         }
     }
 }
@@ -54,7 +54,7 @@ impl Config {
             data_dir: var("AVARX_DATA_DIR").map_or(defaults.data_dir, PathBuf::from),
             setup_code: var("AVARX_SETUP_CODE"),
             url,
-            image: var("AVARX_IMAGE").unwrap_or(defaults.image),
+            image: var("AVARX_IMAGE"),
         })
     }
 

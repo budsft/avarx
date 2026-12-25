@@ -26,6 +26,30 @@ async fn post_scan(agent: &Agent, address: &str, files: &Value) -> crate::suppor
     crate::support::send(&agent.router, request).await
 }
 
+#[tokio::test]
+async fn on_the_same_computer_the_server_is_the_scanner() {
+    use axum::{body::Body, http::Request};
+    let mut vera = Client::signed_in().await;
+    vera.post("/api/projects", json!({ "name": "Bus" })).await.ok();
+    let agent = vera.agent().await;
+    let command = async |host: &str| {
+        let request = Request::builder()
+            .method(Method::POST)
+            .uri("/api/v1/tools/map_scan")
+            .header("host", host)
+            .header("authorization", format!("Bearer {}", agent.secret))
+            .body(Body::from(json!({ "project": "bus" }).to_string()))
+            .unwrap();
+        let text = crate::support::send(&agent.router, request).await.ok().text();
+        text.lines().find(|line| line.starts_with("  ")).unwrap().trim().to_owned()
+    };
+    let here = std::env::current_exe().unwrap();
+    let expected = format!("{} scan --to http://localhost:8900/scan/", here.display());
+    assert!(command("localhost:8900").await.starts_with(&expected));
+    // From anywhere else, its path means nothing.
+    assert!(command("avarx.test").await.starts_with("docker run --rm"));
+}
+
 fn file(path: &str, hash: &str, names: &[&str], links: Value) -> Value {
     let names: Vec<_> = names
         .iter()

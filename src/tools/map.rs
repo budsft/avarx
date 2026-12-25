@@ -25,26 +25,64 @@ pub async fn scan(context: &Context<'_>, input: OfProject) -> Result<String> {
     let project = context.project(&input.project).await?;
     let secret = context.app.scans.issue(context.caller, &project.slug);
     let to = format!("{}/scan/{secret}", context.address);
-    let image = &context.app.config.image;
+    let image = context.app.config.image.as_deref().unwrap_or(PUBLISHED_IMAGE);
+    let docker = format!("docker run --rm --network host -v .:/src:ro {image} scan /src --to {to}");
+    let program = own_program(context);
+    let command = program.as_ref().map(|program| format!("{program} scan --to {to}"));
+
     let mut text = format!(
         "Run this in the project's folder, as it is. It sends paths, names and links, and no code. The \
-         address works once, in the next 30 minutes.\n\n  \
-         docker run --rm --network host -v .:/src:ro {image} scan /src --to {to}\n\n\
-         If it may not read the files, add `--user` with your own user and group number.\n"
+         address works once, in the next 30 minutes.\n\n  {}\n\n",
+        command.as_ref().unwrap_or(&docker),
     );
-    if ["//localhost", "//127.0.0.1"].iter().any(|here| context.address.contains(here)) {
+    if command.is_some() {
+        let _ = write!(
+            text,
+            "If there is no such program, you are on another computer than Avarx. There, Docker does the \
+             same:\n\n  {docker}\n\n",
+        );
+    } else {
         text.push_str(
-            "With Docker on macOS or Windows, write `host.docker.internal` in the address, in place of this \
-             computer.\n",
+            "If it may not read the files, add `--user` with your own user and group number.\n",
+        );
+        if is_on_this_computer(context.address) {
+            text.push_str(
+                "With Docker on macOS or Windows, write `host.docker.internal` in the address, in place of \
+                 this computer.\n",
+            );
+        }
+        let _ = write!(
+            text,
+            "\nWithout Docker, the program `avarx` can do it, if it is installed: `avarx scan --to {to}`.\n\n",
         );
     }
-    let _ = write!(
-        text,
-        "\nWithout Docker, the program `avarx` can do it, if it is installed: `avarx scan --to {to}`. If \
-         neither is possible, skip the scan. Look at the source files yourself, and `map_write` adds the \
-         files, and the names in `names` and `links`, that it does not know.\n"
+    text.push_str(
+        "If neither is possible, skip the scan. Look at the source files yourself, and `map_write` adds the \
+         files, and the names in `names` and `links`, that it does not know.\n",
     );
     Ok(text)
+}
+
+/// Scans where neither this program nor the image it runs from is known.
+const PUBLISHED_IMAGE: &str = concat!("ghcr.io/budsft/avarx:", env!("CARGO_PKG_VERSION"));
+
+fn is_on_this_computer(address: &str) -> bool {
+    ["//localhost", "//127.0.0.1"].iter().any(|here| address.contains(here))
+}
+
+/// The server is a scanner as well. An AI on the same computer can run it,
+/// unless it is shut into a container.
+fn own_program(context: &Context<'_>) -> Option<String> {
+    if context.app.config.image.is_some() || !is_on_this_computer(context.address) {
+        return None;
+    }
+    let path = std::env::current_exe().ok()?.into_os_string().into_string().ok()?;
+    // Linux adds this when the program was built anew while it ran.
+    let path = path.strip_suffix(" (deleted)").unwrap_or(&path);
+    let is_plain = !path.contains(char::is_whitespace);
+    std::path::Path::new(path)
+        .exists()
+        .then(|| if is_plain { path.to_owned() } else { format!("\"{path}\"") })
 }
 
 pub async fn work(context: &Context<'_>, input: OfProject) -> Result<String> {
