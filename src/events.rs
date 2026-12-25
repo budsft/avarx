@@ -19,6 +19,7 @@ words! {
         Plans = "plans",
         Vardrobe = "vardrobe",
         Routines = "routines",
+        Advice = "advice",
         Tokens = "tokens",
         /// Events were missed; refetch everything on screen.
         Resync = "resync",

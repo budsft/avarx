@@ -2,6 +2,7 @@
 //! `/mcp` and `/api/v1/*` serve AIs and need a token.
 
 pub mod account;
+mod advice;
 mod events;
 pub(crate) mod extract;
 mod guard;
@@ -54,6 +55,8 @@ pub fn router(app: AppState) -> Router {
         .route("/projects/{project}/map", get(maps::view))
         .route("/projects/{project}/map/places/{id}", put(maps::edit_place))
         .route("/projects/{project}/map/regions/{id}", put(maps::edit_region))
+        .route("/projects/{project}/advice", get(advice::list))
+        .route("/projects/{project}/advice/{number}", put(advice::change).delete(advice::remove))
         .route("/projects/{project}/wiki", get(wiki::list).post(wiki::add))
         .route("/projects/{project}/wiki/{page}", get(wiki::read).put(wiki::change).delete(wiki::remove))
         .route("/projects/{project}/wiki/{page}/versions", get(wiki::versions))

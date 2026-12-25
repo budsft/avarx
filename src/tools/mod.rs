@@ -2,6 +2,7 @@
 //! both end in `call`. Answers are text, written to be read by an AI: short,
 //! and with what to do next.
 
+mod advice;
 mod map;
 mod plan;
 mod routine;
@@ -91,6 +92,17 @@ tools! {
     "Finds your way in a project without reading its code. Without `about` and `find`: its regions, where \
      it begins, what is used most, and what stands out, such as circles between regions. With `about`: one region, file or name with all its links, for \
      example to see what a change affects. With `find`: where something is.";
+
+    "advice_read", "Read the advice", writes: false, advice::read as advice::Read,
+    "What was noticed about this project before: what is worth fixing, could be better, or is good to know. \
+     With a `number`, all of one piece, such as when the person says \"look into advice 3\".";
+
+    "advice_write", "Give advice", writes: true, advice::give as advice::Give,
+    "Puts what you noticed about the project where its person finds it, with a number for each piece. Only \
+     when they ask for advice, and read the skill `vibecheck` first.";
+
+    "advice_update", "Report on advice", writes: true, advice::update as advice::Update,
+    "Tells the person what came out of a piece of advice that you have looked into.";
 
     "wiki_read", "Read the wiki", writes: false, wiki::read as wiki::Read,
     "Private pages about a project: decisions, operations, background and traps that are not in the \

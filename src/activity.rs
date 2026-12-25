@@ -31,6 +31,9 @@ words! {
         Collected = "collected",
         TookPiece = "took-piece",
         Reported = "reported",
+        Advised = "advised",
+        FollowedAdvice = "followed-advice",
+        DroppedAdvice = "dropped-advice",
     }
 }
 

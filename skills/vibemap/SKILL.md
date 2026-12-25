@@ -13,7 +13,7 @@ You make a map that a person can take in at a glance: regions by responsibility,
 2. Call `map_scan` and run its command in the project's folder. It prints what changed, and the first sentence of files that say what they are for.
 3. Call `map_read` once. It lists the folders with their number of files. Decide on the regions now, for the whole project.
 4. Call `map_work`, and answer with `map_write`: the regions once, then the files of that part. The reply holds the next part. Go on until it says that every file has a description.
-5. Add what the scan cannot see (below). Then tell the person the address of the map and what stood out.
+5. Add what the scan cannot see (below). Then tell the person the address of the map.
 
 If the project was mapped before, only new and changed files come. Keep its regions. For a changed file whose description still fits, write `path | =`.
 
@@ -45,4 +45,6 @@ Use a plain verb: `calls`, `reads`, `writes`, `sends`, `starts`, `listens`. Say 
 
 ## At the end
 
-Tell the person in two or three sentences how the project is built, and anything a map makes obvious: files nothing links to, a file that everything leans on, two regions that are tangled up. Give them the address.
+Tell the person in two or three sentences how the project is built, and give them the address.
+
+What you would change about the project is advice, and that is asked for separately. If the person wanted both, such as "vibemap with advice", go on with the skill `vibecheck`. Otherwise add one line that they can say "vibecheck this" for it. Only what cannot wait belongs into your answer, such as a password in the code.

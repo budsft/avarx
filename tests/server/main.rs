@@ -2,6 +2,7 @@
 //! one program, because each one would have to be linked on its own.
 
 mod account;
+mod advice;
 mod agents;
 mod maps;
 mod plans;

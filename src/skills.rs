@@ -27,6 +27,7 @@ pub struct Skill {
 /// What Avarx itself can teach.
 const BUILT_IN: &[&str] = &[
     include_str!("../skills/vibemap/SKILL.md"),
+    include_str!("../skills/vibecheck/SKILL.md"),
     include_str!("../skills/vibesect/SKILL.md"),
     include_str!("../skills/plan/SKILL.md"),
     include_str!("../skills/routine/SKILL.md"),

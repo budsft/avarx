@@ -117,13 +117,23 @@ pub async fn list(app: &App, caller: &Caller, project: &Project) -> Result<Wiki>
 
 /// What a text of this project refers to.
 pub async fn mentions(app: &App, caller: &Caller, project: &Project, text: &str) -> Result<Mentions> {
+    Ok(mentions_in(app, caller, project, &[text]).await?.remove(0))
+}
+
+/// The same for several texts at once.
+pub async fn mentions_in(
+    app: &App,
+    caller: &Caller,
+    project: &Project,
+    texts: &[&str],
+) -> Result<Vec<Mentions>> {
     let pages: Vec<(String, String)> =
         sqlx::query_as("SELECT slug, title FROM pages WHERE project_id = ?1 AND (sensitive = 0 OR ?2)")
             .bind(project.id)
             .bind(caller.sees_sensitive())
             .fetch_all(&app.db.read)
             .await?;
-    Ok(mentions_among(app, project, &pages, &[text]).await?.remove(0))
+    mentions_among(app, project, &pages, texts).await
 }
 
 async fn mentions_among(
@@ -132,8 +142,10 @@ async fn mentions_among(
     pages: &[(String, String)],
     texts: &[&str],
 ) -> Result<Vec<Mentions>> {
-    let prose: Vec<String> = texts.iter().map(|text| without_code(text)).collect();
-    let wanted: HashSet<&str> = prose.iter().flat_map(|text| places_in(text)).flatten().collect();
+    let split: Vec<(String, Vec<&str>)> = texts.iter().map(|text| prose_and_code(text)).collect();
+    let mut wanted: HashSet<&str> =
+        split.iter().flat_map(|(prose, _)| places_in(prose)).flatten().collect();
+    wanted.extend(split.iter().flat_map(|(_, code)| code));
     let known: HashSet<String> = sqlx::query_scalar(
         "SELECT key FROM nodes WHERE project_id = ?1 AND key IN (SELECT value FROM json_each(?2))",
     )
@@ -149,18 +161,19 @@ async fn mentions_among(
         // A page keeps its address when it is renamed, so old links still work.
         by_title.or_else(|| pages.iter().find(|(known, _)| *known == slug)).map(|(slug, _)| slug)
     };
-    Ok(prose
+    Ok(split
         .iter()
-        .map(|text| {
+        .map(|(prose, code)| {
             let mut mentions = Mentions::default();
-            for name in pages_in(text) {
+            for name in pages_in(prose) {
                 if let Some(slug) = find(name)
                     && !mentions.pages.iter().any(|(other, _)| other == name)
                 {
                     mentions.pages.push((name.to_owned(), slug.clone()));
                 }
             }
-            for spellings in places_in(text) {
+            // People write `@src/db.rs`, and AIs like to put a path in backticks.
+            for spellings in places_in(prose).chain(code.iter().map(|path| vec![*path])) {
                 if let Some(key) = spellings.into_iter().find(|key| known.contains(*key))
                     && !mentions.places.iter().any(|other| other == key)
                 {
@@ -172,9 +185,10 @@ async fn mentions_among(
         .collect())
 }
 
-/// Nothing in code is a link.
-fn without_code(text: &str) -> String {
+/// What is between backticks, and all the rest. Blocks of code are neither.
+fn prose_and_code(text: &str) -> (String, Vec<&str>) {
     let mut prose = String::with_capacity(text.len());
+    let mut code = Vec::new();
     let mut fenced = false;
     for line in text.lines() {
         if line.trim_start().starts_with("```") || line.trim_start().starts_with("~~~") {
@@ -182,9 +196,10 @@ fn without_code(text: &str) -> String {
         } else if !fenced {
             prose.extend(line.split('`').step_by(2));
             prose.push('\n');
+            code.extend(line.split('`').skip(1).step_by(2));
         }
     }
-    prose
+    (prose, code)
 }
 
 fn pages_in(prose: &str) -> impl Iterator<Item = &str> {
@@ -435,8 +450,9 @@ mod tests {
     #[test]
     fn links_are_found_in_sentences_but_not_in_code() {
         let text = "See [[Deployment]] and (@src/db.rs), or @src/db.rs#Db::open.\n`[[no]] @no` mail@example.org\n\
-                    ```\n@src/no.rs\n```\n@app/(shop)/page.tsx";
-        let prose = without_code(text);
+                    ```\n@src/no.rs\n```\n@app/(shop)/page.tsx and `src/api.rs`";
+        let (prose, code) = prose_and_code(text);
+        assert_eq!(code, ["[[no]] @no", "src/api.rs"]);
         assert_eq!(pages_in(&prose).collect::<Vec<_>>(), ["Deployment"]);
         let places: Vec<_> = places_in(&prose).collect();
         assert_eq!(places.len(), 3, "{places:?}");

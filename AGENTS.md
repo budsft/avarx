@@ -30,7 +30,7 @@ bun run e2e                                  # in a browser, against a real serv
 - Every query names the workspace, or starts from a project that was found in it.
 - What an AI can do is a tool in `src/tools/`. MCP and `/api/v1` both offer all of them, so neither has logic of its own. How it should be done stands in `skills/`; when you change a tool, read the skill that uses it.
 - A text that a person edits goes through `must_be_seen`, so that nobody saves over a change they have not seen.
-- `migrations/` only grows once a version is released.
+- `migrations/` only grows. People have databases already, and a changed file would lock them out.
 
 ### Web
 

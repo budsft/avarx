@@ -5,6 +5,7 @@ use serde::Deserialize;
 
 use super::Context;
 use crate::{
+    advice::{self, Weight},
     clock::written,
     error::Result,
     map,
@@ -15,6 +16,7 @@ use crate::{
 
 /// Wikis with more pages than this are searched, and not looked through.
 const MAX_TITLES: usize = 40;
+const MAX_ADVICE: usize = 8;
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -122,6 +124,20 @@ async fn found_in(context: &Context<'_>, project: &Project) -> Result<String> {
         text.push_str("\nPlans, to work on when you are asked to. `plan_read` gives you one:\n");
         for plan in open {
             let _ = writeln!(text, "{}", super::plan::line(plan));
+        }
+    }
+    let advice = advice::list(app, caller, project).await?;
+    let open: Vec<_> = advice
+        .iter()
+        .filter(|advice| !advice.state.is_settled() && advice.weight != Weight::Know)
+        .collect();
+    if !open.is_empty() {
+        text.push_str("\nAdvice, to look into when you are asked to. `advice_read` gives you one:\n");
+        for advice in open.iter().take(MAX_ADVICE) {
+            let _ = writeln!(text, "{}", advice.line());
+        }
+        if open.len() > MAX_ADVICE {
+            let _ = writeln!(text, "- and {} more", open.len() - MAX_ADVICE);
         }
     }
     let wiki = wiki::list(app, caller, project).await?;

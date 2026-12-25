@@ -1,4 +1,5 @@
 pub mod activity;
+pub mod advice;
 pub mod api;
 pub mod auth;
 pub mod clock;
