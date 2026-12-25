@@ -1,7 +1,4 @@
-use axum::{
-    extract::{FromRef, FromRequestParts},
-    http::{HeaderMap, header, request::Parts},
-};
+use axum::http::{HeaderMap, header};
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 
@@ -10,7 +7,6 @@ use crate::{
     clock::{MINUTE, now_ms},
     db::Db,
     error::{Error, Result},
-    state::AppState,
 };
 
 /// Makes a leaked token easy to recognise and to search for.
@@ -176,23 +172,4 @@ fn bearer(headers: &HeaderMap) -> Option<&str> {
     let secret = secret.trim();
     (scheme.eq_ignore_ascii_case("bearer") && secret.starts_with(PREFIX) && secret.len() <= 128)
         .then_some(secret)
-}
-
-impl<S> FromRequestParts<S> for Agent
-where
-    S: Send + Sync,
-    AppState: FromRef<S>,
-{
-    type Rejection = Error;
-
-    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self> {
-        let app = AppState::from_ref(state);
-        let (agent, first) =
-            app.tokens.authenticate(&parts.headers).await?.ok_or(Error::Unauthorized)?;
-        if first {
-            // The page that shows how to connect is waiting for this.
-            app.events.send(&agent, crate::events::Topic::Tokens, None);
-        }
-        Ok(agent)
-    }
 }

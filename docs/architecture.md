@@ -11,10 +11,10 @@ One program and one SQLite file. The server in Rust has the web app inside of it
 
 ## The server, `src/`
 
-- **`auth/`** turns every request into a `Caller`: a person, a workspace, a role, and the token if an AI is calling. Rights are decided there and nowhere else. A token never has more rights than its person.
+- **`auth/`** knows accounts, sessions and tokens, and what a `Caller` may do: a person, a workspace, a role, and the token if an AI is calling. Rights are decided there and nowhere else. A token never has more rights than its person.
 - **One module for each thing** people see: `projects`, `map/`, `wiki`, `plans`, `rules`, `skills`, `suggestions`, `vardrobe/`, `routines`, and `waiting` for what needs a person. They hold all logic and all queries.
 - **`tools/`** is what an AI can do, one table in `tools/mod.rs`. `mcp.rs` and `api/v1.rs` offer the same table, so a new tool is there for every AI at once. Answers are text that says what to do next.
-- **`api/`** is thin: it reads a request, calls a module and answers.
+- **`api/`** is thin: it finds out who is asking (`extract.rs`), calls a module and answers.
 - **`skills/`** (at the top of the repository) holds the instructions that make an AI good at this. MCP hands them out as skills, next to those that people write themselves. `instructions.md` is what every AI is told when it connects.
 - **`events.rs`** tells open browsers which topic has changed. They ask again for what they show of it, and nothing else.
 

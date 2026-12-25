@@ -5,10 +5,35 @@ use axum::{
 use serde::de::DeserializeOwned;
 
 use crate::{
-    auth::is_https,
+    auth::{Agent, Person, is_https},
     error::Error,
+    events::Topic,
     state::{App, AppState},
 };
+
+/// Whoever is signed in, by the cookie of their session.
+impl FromRequestParts<AppState> for Person {
+    type Rejection = Error;
+
+    async fn from_request_parts(parts: &mut Parts, app: &AppState) -> Result<Self, Error> {
+        app.sessions.authenticate(&parts.headers).await?.ok_or(Error::Unauthorized)
+    }
+}
+
+/// An AI, by its token.
+impl FromRequestParts<AppState> for Agent {
+    type Rejection = Error;
+
+    async fn from_request_parts(parts: &mut Parts, app: &AppState) -> Result<Self, Error> {
+        let (agent, first) =
+            app.tokens.authenticate(&parts.headers).await?.ok_or(Error::Unauthorized)?;
+        if first {
+            // The page that shows how to connect is waiting for this.
+            app.events.send(&agent, Topic::Tokens, None);
+        }
+        Ok(agent)
+    }
+}
 
 /// A JSON body whose errors use the API's error format.
 pub struct Body<T>(pub T);

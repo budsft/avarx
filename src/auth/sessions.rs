@@ -1,7 +1,4 @@
-use axum::{
-    extract::{FromRef, FromRequestParts},
-    http::{HeaderMap, HeaderValue, header, request::Parts},
-};
+use axum::http::{HeaderMap, HeaderValue, header};
 use serde::Serialize;
 
 use super::{Caller, Person, Role, digest, random_secret};
@@ -9,7 +6,6 @@ use crate::{
     clock::{DAY, MINUTE, now_ms},
     db::Db,
     error::{Error, Result},
-    state::AppState,
 };
 
 const COOKIE: &str = "avarx_session";
@@ -176,18 +172,6 @@ fn session_token(headers: &HeaderMap) -> Option<&str> {
         .find(|(name, _)| *name == COOKIE)
         .map(|(_, token)| token)
         .filter(|token| token.len() == 64)
-}
-
-impl<S> FromRequestParts<S> for Person
-where
-    S: Send + Sync,
-    AppState: FromRef<S>,
-{
-    type Rejection = Error;
-
-    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self> {
-        AppState::from_ref(state).sessions.authenticate(&parts.headers).await?.ok_or(Error::Unauthorized)
-    }
 }
 
 #[cfg(test)]
