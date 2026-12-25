@@ -1,13 +1,19 @@
 //! Serves the built web app from inside the binary.
 
+use std::path::{Component, Path};
+
 use axum::{
     extract::State,
     http::{HeaderMap, HeaderValue, StatusCode, Uri, header},
     response::{IntoResponse, Response},
 };
-use rust_embed::RustEmbed;
+use rust_embed::{EmbeddedFile, RustEmbed, utils::read_file_from_fs};
 
-use crate::{api::account::bootstrap, error::Result, state::AppState};
+use crate::{
+    api::account::bootstrap,
+    error::Result,
+    state::{App, AppState},
+};
 
 #[derive(RustEmbed)]
 #[folder = "web/dist"]
@@ -16,11 +22,18 @@ struct Assets;
 
 const MISSING: &str = "The web app is not built. Run `bun run build` in web/, or use its dev server.";
 
+fn asset(app: &App, path: &str) -> Option<EmbeddedFile> {
+    let Some(folder) = &app.config.web_dir else { return Assets::get(path) };
+    // Nothing in an address may lead out of the folder.
+    let is_inside = Path::new(path).components().all(|part| matches!(part, Component::Normal(_)));
+    if is_inside { read_file_from_fs(&folder.join(path)).ok() } else { None }
+}
+
 /// Files by path; every other path is a page of the app.
 pub async fn serve(State(app): State<AppState>, headers: HeaderMap, uri: Uri) -> Result<Response> {
     let path = uri.path().trim_start_matches('/');
     if path != "index.html"
-        && let Some(file) = Assets::get(path)
+        && let Some(file) = asset(&app, path)
     {
         let etag = format!("\"{}\"", hex::encode(&file.metadata.sha256_hash()[..16]));
         // Vite puts a content hash in these names, so they never change.
@@ -44,7 +57,7 @@ pub async fn serve(State(app): State<AppState>, headers: HeaderMap, uri: Uri) ->
     if path.starts_with("assets/") || path.starts_with(".well-known/") {
         return Ok(StatusCode::NOT_FOUND.into_response());
     }
-    let Some(page) = Assets::get("index.html") else {
+    let Some(page) = asset(&app, "index.html") else {
         return Ok((StatusCode::NOT_FOUND, MISSING).into_response());
     };
     let page = String::from_utf8_lossy(&page.data);

@@ -170,6 +170,7 @@ mod tests {
 
     #[test]
     fn every_tool_is_described_for_an_ai() {
+        assert!(crate::mcp::INSTRUCTIONS.len() < 2000, "programs would cut the instructions off");
         for tool in ALL.iter() {
             assert!(tool.description.len() < 2000, "{} has a long description", tool.name);
             assert_eq!(tool.schema["type"], "object", "{}", tool.name);

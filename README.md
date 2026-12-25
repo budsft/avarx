@@ -36,7 +36,8 @@ Avarx only listens on your own machine until you change that. Copy `.env.example
 ## Keep it running
 
 - **Update:** `git pull && docker compose up -d --build`
-- **Back up:** `docker compose stop avarx && docker compose cp avarx:/data ./backup && docker compose start avarx`. All data is in that folder.
+- **Back up:** `docker compose exec avarx avarx backup /data/backup.db && docker compose cp avarx:/data/backup.db .` Avarx keeps running meanwhile, and all data is in that one file. Without Docker, it is `avarx backup backup.db`.
+- **Go back:** stop Avarx, delete `avarx.db-wal` and `avarx.db-shm` in its data folder if they are there, and put the backup in the place of `avarx.db`. Before an update changes the database, Avarx leaves a copy next to it, such as `avarx-before-3.db`. You can delete old ones.
 - **Forgot your password:** `docker compose exec avarx avarx reset-password`
 - **More people:** the first account owns the workspace. Until there are screens for it, others are added on the command line, as `viewer`, `editor` or `owner`: `docker compose exec avarx avarx add-person mona --role editor`
 

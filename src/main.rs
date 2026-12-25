@@ -5,7 +5,7 @@ use std::{
     time::Duration,
 };
 
-use avarx::{auth::Role, config::Config, scan, state::App};
+use avarx::{auth::Role, config::Config, db, scan, state::App};
 use clap::{Parser, Subcommand};
 use tracing_subscriber::EnvFilter;
 
@@ -22,6 +22,9 @@ enum Command {
     Serve,
     /// Exit successfully if the local server is healthy. Used by Docker.
     Healthcheck,
+    /// Copy all data into one file, also while the server runs. An older file
+    /// with that name is replaced.
+    Backup { file: PathBuf },
     /// Set a new password, read from standard input, and sign out every device.
     ResetPassword {
         /// Whose password. Without a name, that of the first account.
@@ -73,6 +76,7 @@ async fn run(command: Command) -> Result<(), String> {
     match command {
         Command::Serve => avarx::serve(Config::from_env()?).await.map_err(|error| error.to_string()),
         Command::Healthcheck => healthcheck(&Config::from_env()?).await,
+        Command::Backup { file } => back_up(&Config::from_env()?, &file).await,
         Command::ResetPassword { username } => reset_password(Config::from_env()?, username).await,
         Command::AddPerson { username, role } => add_person(Config::from_env()?, &username, role).await,
         Command::Scan { folder, to } => send_scan(&folder, to.as_deref()).await,
@@ -144,6 +148,23 @@ async fn healthcheck(config: &Config) -> Result<(), String> {
     } else {
         Err(format!("the server answered {}", response.status()))
     }
+}
+
+async fn back_up(config: &Config, file: &std::path::Path) -> Result<(), String> {
+    let database = config.database_path();
+    let database = std::path::absolute(&database).unwrap_or(database);
+    if !database.exists() {
+        return Err(format!(
+            "there is no database at {}; run this in the folder that Avarx is started in, or set \
+             AVARX_DATA_DIR",
+            database.display()
+        ));
+    }
+    db::back_up(&database, file)
+        .await
+        .map_err(|error| format!("{} could not be backed up: {error}", database.display()))?;
+    eprintln!("Everything in {} is now in {} too.", database.display(), file.display());
+    Ok(())
 }
 
 fn read_password() -> Result<String, String> {

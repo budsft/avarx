@@ -52,6 +52,31 @@ async fn sensitive_pages_stay_hidden_from_an_ai_that_may_not_see_them() {
 }
 
 #[tokio::test]
+async fn a_page_that_becomes_sensitive_takes_its_titles_off_the_front_page() {
+    let mut vera = with_bus().await;
+    vera.post("/api/projects", json!({ "name": "Tram" })).await.ok();
+    let page = |title: &str| json!({ "title": title, "body": "Text.", "sensitive": false });
+    vera.post(PAGE, page("Sale to Mona")).await.ok();
+    vera.post(PAGE, page("Deployment")).await.ok();
+    vera.post("/api/projects/tram/wiki", page("Sale to Mona")).await.ok();
+    let address = format!("{PAGE}/sale-to-mona");
+    for (title, sensitive) in [("Sale of the depot", false), ("Contracts", true)] {
+        let updated_at = vera.get(&address).await.ok().json["updatedAt"].clone();
+        let text =
+            json!({ "title": title, "body": "Text.", "sensitive": sensitive, "updatedAt": updated_at });
+        vera.put(&address, text).await.ok();
+    }
+
+    let mut noah = vera.with_person("noah", Role::Viewer).await;
+    let bus = noah.get("/api/activity?project=bus").await.ok().text();
+    assert!(!bus.contains("Sale") && !bus.contains("Contracts"), "{bus}");
+    assert!(bus.contains("a sensitive page") && bus.contains("Deployment"), "{bus}");
+    // Another project may have an open page with the same title.
+    let tram = noah.get("/api/activity?project=tram").await.ok().text();
+    assert!(tram.contains("Sale to Mona"), "{tram}");
+}
+
+#[tokio::test]
 async fn an_ai_changes_parts_of_a_page_and_what_it_said_before_is_kept() {
     let mut vera = with_bus().await;
     let agent = vera.agent().await;

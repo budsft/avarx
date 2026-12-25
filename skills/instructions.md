@@ -10,7 +10,7 @@ What the person may say, and the skill for it:
 - "do my routine", "look after all my projects": `routine`
 - "write that down", "put it in the wiki": `wiki`
 
-If your program does not list these skills, call `skill_read` with the name.
+If your program does not list these skills, call `skill_read` with the name. If a skill names a tool of Avarx that you cannot find, your program still has the list from before an update: ask the person to restart it.
 
 `map_read` finds your way in a mapped project faster than searching its code, and `wiki_read` says what the code does not.
 
