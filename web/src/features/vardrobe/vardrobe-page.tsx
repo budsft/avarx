@@ -11,8 +11,10 @@ import { plural } from '~/lib/words'
 import { counted, fitting, originOf, type Wanted } from './find'
 import { kindOf, kinds, numbered } from './kinds'
 import { Thumbnail } from './preview'
+import { useTitle } from '~/lib/title'
 
 export function VardrobePage() {
+  useTitle(() => ['Vardrobe'])
   return (
     <Page class="max-w-[96rem]">
       <Async problem="The Vardrobe could not be opened" fallback={<Skeleton class="h-96" />}>
@@ -136,7 +138,7 @@ function Sections(props: {
     () => new Map(counted(props.pieces.map(({ kind }) => kind)).map(({ value, count }) => [value, count])),
   )
   const entry =
-    'flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm text-muted transition-colors enabled:hover:bg-wash enabled:hover:text-foreground disabled:text-faint disabled:opacity-60 aria-pressed:bg-wash-strong aria-pressed:font-medium aria-pressed:text-foreground max-lg:w-auto max-lg:whitespace-nowrap'
+    'group flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm text-muted transition-colors enabled:hover:bg-wash enabled:hover:text-foreground disabled:text-faint disabled:opacity-60 aria-pressed:bg-wash-strong aria-pressed:font-medium aria-pressed:text-foreground max-lg:w-auto max-lg:whitespace-nowrap'
   return (
     <ul
       aria-label="Sections"
@@ -151,7 +153,7 @@ function Sections(props: {
         >
           <i class="icon-[lucide--shirt] size-4 shrink-0" aria-hidden="true" />
           Everything
-          <span class="figures ml-auto font-normal text-faint">{props.pieces.length}</span>
+          <span class="figures ml-auto font-normal text-faint group-aria-pressed:text-muted">{props.pieces.length}</span>
         </button>
       </li>
       <For each={kinds}>
@@ -166,7 +168,7 @@ function Sections(props: {
             >
               <i class={[icon, 'size-4 shrink-0']} aria-hidden="true" />
               {name}
-              <span class="figures ml-auto font-normal text-faint">{counts().get(kind)}</span>
+              <span class="figures ml-auto font-normal text-faint group-aria-pressed:text-muted">{counts().get(kind)}</span>
             </button>
           </li>
         )}

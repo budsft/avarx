@@ -1,8 +1,10 @@
 import { Link } from '@tanstack/solid-router'
 import { buttonVariants } from '~/components/ui/button'
 import { Page } from './page'
+import { useTitle } from '~/lib/title'
 
 export function NotFound() {
+  useTitle(() => ['Nothing here'])
   return (
     <Page class="py-24">
       <h1 class="display text-4xl">Nothing at this address</h1>

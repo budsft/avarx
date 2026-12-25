@@ -18,6 +18,7 @@ import { mayEdit } from '~/lib/session'
 import { EditPiece } from './edit-piece'
 import { kindOf, numbered } from './kinds'
 import { LivePreview } from './preview'
+import { useTitle } from '~/lib/title'
 
 export function PiecePage() {
   const params = useParams({ from: '/vardrobe/$number' })
@@ -34,6 +35,7 @@ const link = 'underline decoration-line-strong underline-offset-4 hover:decorati
 
 function Opened(props: { number: number }) {
   const query = useQuery(() => pieceQuery(props.number))
+  useTitle(() => [query.data.name, 'Vardrobe'])
   const navigate = useNavigate()
   const [open, setOpen] = createSignal<'nothing' | 'edit' | 'delete'>('nothing')
   const deletePiece = async () => {

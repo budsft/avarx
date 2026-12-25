@@ -1,5 +1,8 @@
 import { expect, test } from './test'
 
+// Without a graphics card, drawing takes its time.
+test.slow()
+
 test('a file is found, and leads to what it is linked to', async ({ page, avarx }) => {
   await avarx.mapped()
   await page.goto('/')

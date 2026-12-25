@@ -13,8 +13,10 @@ import { notify, notifyError } from '~/lib/notify'
 import { mayEdit } from '~/lib/session'
 import { everyWords, StateMark, states } from './states'
 import { type Row, rowsOf } from './summary'
+import { useTitle } from '~/lib/title'
 
 export function ReportsPage() {
+  useTitle(() => ['Reports'])
   return (
     <Page class="max-w-[80rem]">
       <PageHead title="Reports">

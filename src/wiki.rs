@@ -319,14 +319,17 @@ pub async fn change(
     let (title, body) = check(text)?;
     let id = find(app, caller, project, name).await?;
     let mut tx = app.db.write().await?;
-    let (updated_at, was_sensitive): (i64, bool) =
-        sqlx::query_as("SELECT updated_at, sensitive FROM pages WHERE id = ?1")
+    let (updated_at, was_sensitive, old_title, old_body): (i64, bool, String, String) =
+        sqlx::query_as("SELECT updated_at, sensitive, title, body FROM pages WHERE id = ?1")
             .bind(id)
             .fetch_one(&mut *tx)
             .await?;
     must_be_seen(Some(updated_at), text.updated_at)?;
     // An AI may close a page, but only a person opens it again.
     let sensitive = text.sensitive || (was_sensitive && caller.token.is_some());
+    if (title, &body, sensitive) == (old_title.as_str(), &old_body, was_sensitive) {
+        return Ok(());
+    }
     keep_version(&mut tx, id).await?;
     sqlx::query(
         "UPDATE pages SET title = ?1, body = ?2, sensitive = ?3, updated_at = ?4, updated_by = ?5,

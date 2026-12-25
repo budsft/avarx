@@ -15,6 +15,7 @@ use crate::{
     error::{Error, Result},
     events::Topic,
     projects::{Project, slug_of},
+    scan::{self, Kind},
     state::App,
 };
 
@@ -95,6 +96,11 @@ fn shortened(text: &str, letters: usize) -> String {
     format!("{}…", cut.trim_end())
 }
 
+/// A key as it is stored, however an AI has written it.
+fn tidy(key: &str) -> &str {
+    key.trim().trim_matches('`').trim_start_matches("./")
+}
+
 /// Files and names by their key, to find what a line means.
 struct Known {
     nodes: HashMap<String, i64>,
@@ -118,7 +124,7 @@ impl Known {
 
     /// The node a key means, or why there is none.
     fn find(&self, key: &str) -> Result<i64, String> {
-        let key = key.trim().trim_matches('`').trim_start_matches("./");
+        let key = tidy(key);
         if let Some(id) = self.nodes.get(key) {
             return Ok(*id);
         }
@@ -181,16 +187,18 @@ pub async fn describe(
     let mut done = Described::default();
     let mut known_regions = regions(&mut tx, id).await?;
     let mut known = Known::load(&mut tx, id).await?;
-    // Where no scan is possible, the files are those an AI tells about.
+    // Where no scan is possible, the files and names are those an AI tells about.
     let unscanned = project.scanned_at.is_none();
+    let mut added = false;
 
     describe_regions(&mut tx, id, input, &mut known_regions, &mut done).await?;
     if unscanned {
         add_files(&mut tx, id, input, &mut known).await?;
+        added |= add_names(&mut tx, id, input, &mut known).await?;
     }
     let mut moved = describe_files(&mut tx, input, &known, &known_regions, &mut done).await?;
     describe_names(&mut tx, input, &known, &mut done).await?;
-    let mut added = describe_outside(&mut tx, id, input, &mut known, &mut done).await?;
+    added |= describe_outside(&mut tx, id, input, &mut known, &mut done).await?;
     describe_links(&mut tx, id, input, &known, &mut done).await?;
     for path in &input.entries {
         match known.find(path) {
@@ -269,17 +277,19 @@ async fn describe_regions(
 }
 
 async fn add_files(tx: &mut Tx, project_id: i64, input: &Description, known: &mut Known) -> Result<()> {
-    for path in input.files.iter().filter_map(|line| parts::<4>(line)).map(|[path, ..]| path) {
+    for path in input.files.iter().filter_map(|line| parts::<4>(line)).map(|[path, ..]| tidy(path)) {
         if known.nodes.contains_key(path) || !super::take::valid_key(path) || path.contains('#') {
             continue;
         }
         let name = path.rsplit('/').next().unwrap_or(path);
         let node = sqlx::query(
-            "INSERT INTO nodes(project_id, key, kind, name, lines) VALUES (?1, ?2, 'file', ?3, 60)",
+            "INSERT INTO nodes(project_id, key, kind, name, language, is_test) VALUES (?1, ?2, 'file', ?3, ?4, ?5)",
         )
         .bind(project_id)
         .bind(path)
         .bind(name)
+        .bind(scan::language(path).unwrap_or_default())
+        .bind(scan::is_test(path))
         .execute(&mut **tx)
         .await?
         .last_insert_rowid();
@@ -287,6 +297,42 @@ async fn add_files(tx: &mut Tx, project_id: i64, input: &Description, known: &mu
         known.by_name.entry(name.to_owned()).or_default().push(path.to_owned());
     }
     Ok(())
+}
+
+/// Adds every name that is described or linked, to a file that is there.
+async fn add_names(
+    tx: &mut Tx,
+    project_id: i64,
+    input: &Description,
+    known: &mut Known,
+) -> Result<bool> {
+    let ends =
+        input.links.iter().filter_map(|line| line.split('|').next()).flat_map(|ends| ends.split('>'));
+    let described = input.names.iter().filter_map(|line| line.split('|').next());
+    let mut added = false;
+    for key in described.chain(ends).map(tidy) {
+        let Some((path, name)) = key.split_once('#') else { continue };
+        let Some(file) = known.nodes.get(path).copied() else { continue };
+        if known.nodes.contains_key(key) || name.is_empty() || !super::take::valid_key(key) {
+            continue;
+        }
+        // The best guess, because most names in capitals are types.
+        let kind = if name.starts_with(char::is_uppercase) { Kind::Type } else { Kind::Function };
+        let node = sqlx::query(
+            "INSERT INTO nodes(project_id, key, parent_id, kind, name, is_public) VALUES (?1, ?2, ?3, ?4, ?5, 1)",
+        )
+        .bind(project_id)
+        .bind(key)
+        .bind(file)
+        .bind(kind)
+        .bind(name)
+        .execute(&mut **tx)
+        .await?
+        .last_insert_rowid();
+        known.nodes.insert(key.to_owned(), node);
+        added = true;
+    }
+    Ok(added)
 }
 
 /// Gives the files that are in another region now.

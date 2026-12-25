@@ -66,9 +66,9 @@ const light = (css: string) => {
   return [r, g, b] as const
 }
 
-/** How tall a file is. Ten times the code is about three times as high. */
+/** How tall a file is. Ten times the code is about three times as high. Without a scan, nobody has counted it. */
 const heightOf = ({ lines, test, outside }: Place) =>
-  outside ? 0 : (10 + 3.5 * Math.sqrt(Math.min(lines, 2600))) * (test ? 0.62 : 1)
+  outside ? 0 : (10 + 3.5 * Math.sqrt(Math.min(lines || 60, 2600))) * (test ? 0.62 : 1)
 const widthOf = ({ r }: Place) => Math.min(58, Math.max(9, r * 1.24))
 
 /** Cyberpunk: a city at night in the rain, built from the files of a project. */

@@ -19,7 +19,14 @@ export type Label = {
   source: Region | Place | Name
 }
 
-type Entry = Label & { priority: number; wanted: boolean; wide: number; measured: string }
+type Entry = Label & {
+  priority: number
+  wanted: boolean
+  wide: number
+  measured: string
+  /** The file of a region that lies highest. */
+  top?: Place
+}
 
 /** How fast labels come and go, in shares of a second. */
 const FADE = 7
@@ -72,7 +79,13 @@ export class Labels {
       measured: '',
     })
     this.regions = model.regions
-      .map((region) => entry(region, 'region', region.name, region.tone, 1000 + region.places.length))
+      .map((region) => ({
+        ...entry(region, 'region', region.name, region.tone, 1000 + region.places.length),
+        top: region.places.reduce<Place | undefined>(
+          (top, place) => (top && top.y - top.r <= place.y - place.r ? top : place),
+          undefined,
+        ),
+      }))
       .sort((a, b) => b.priority - a.priority)
     this.places = model.places
       .map((place) => entry(place, 'place', titleOf(place), place.area.tone, place.weight))
@@ -118,7 +131,7 @@ export class Labels {
       : this.places
 
     for (const entry of this.regions) {
-      this.region(entry, camera, focus)
+      this.region(entry, camera, skin, focus)
       all.push(entry)
     }
     for (const entry of places) {
@@ -178,13 +191,24 @@ export class Labels {
     return moving
   }
 
-  private region(entry: Entry, camera: Camera, focus: Focus | null) {
+  private region(entry: Entry, camera: Camera, skin: Skin, focus: Focus | null) {
     const region = entry.source as Region
     const at = camera.screen(region.x, region.y)
     const radius = region.r * at.scale
     entry.x = at.x
     entry.y = at.y
     entry.size = Math.min(27, Math.max(13, 7 + radius * 0.105))
+    // From afar, the name lies across the region. Closer, there is room for it
+    // above the files, and it would only cover them.
+    const from = region.places.length > 4 ? 150 : 40
+    const rise = Math.min(1, Math.max(0, (radius - from) / 50))
+    if (entry.top && rise > 0) {
+      const { top } = entry
+      const above = camera.screen(top.x, top.y - (skin.height ? 0 : top.r), skin.height?.(top) ?? 0)
+      const smooth = rise * rise * (3 - 2 * rise)
+      entry.x += (above.x - at.x) * smooth
+      entry.y += (above.y - 26 - entry.size * 0.7 - at.y) * smooth
+    }
     const isChosen = focus?.thing.kind === 'region' && focus.thing.region === region
     entry.look = isChosen ? (focus?.firm ? 'marked' : 'lit') : focus?.firm ? 'hushed' : 'plain'
     // From close up, the files speak for themselves.

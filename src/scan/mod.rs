@@ -17,6 +17,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
+pub(crate) use files::{is_test, language};
 pub use hints::Hint;
 
 use crate::words::words;

@@ -8,6 +8,7 @@ import { Field, Input } from '~/components/ui/field'
 import { SwitchRow } from '~/components/ui/switch'
 import { MarkdownField, Writing } from '~/components/writing'
 import { createDraft, type Drafting } from '~/lib/drafts'
+import { useTitle } from '~/lib/title'
 
 export type PageDraft = Omit<PageText, 'updatedAt'>
 
@@ -59,6 +60,7 @@ export function NewPage() {
   const params = useParams({ from: '/$project/wiki' })
   const search = useSearch({ from: '/$project/wiki/new' })
   const navigate = useNavigate()
+  useTitle(() => ['New page'])
   const leave = (page?: string) =>
     page === undefined
       ? navigate({ to: '/$project/wiki', params: { project: params().project } })

@@ -10,8 +10,10 @@ import { Group } from '~/features/settings/parts'
 import { notifyError } from '~/lib/notify'
 import { mayEdit } from '~/lib/session'
 import { filesOf } from './import'
+import { useTitle } from '~/lib/title'
 
 export function SkillsPage() {
+  useTitle(() => ['Skills'])
   return (
     <Async problem="The skills could not be loaded" fallback={<Skeleton class="h-64" />}>
       <Skills />

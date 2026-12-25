@@ -104,6 +104,8 @@ async fn a_person_decides_on_what_an_ai_suggests() {
     let new_skill =
         json!({ "target": "skill", "body": skill("release", "Tag it."), "reason": "You did it twice." });
     agent.call("suggest", new_skill).await;
+    let ours = json!({ "target": "skill", "which": "vibemap", "body": "Mine.", "reason": "Better." });
+    assert!(agent.try_call("suggest", ours).await.unwrap_err().contains("comes with Avarx"));
     let broken = json!({ "target": "skill", "body": "Tag it.", "reason": "You did it twice." });
     assert!(agent.try_call("suggest", broken).await.unwrap_err().contains("---"));
 

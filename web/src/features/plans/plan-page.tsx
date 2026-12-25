@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/solid-query'
 import { Link, useNavigate, useParams } from '@tanstack/solid-router'
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import { errorMessage, get, post, put, remove } from '~/api/client'
-import { planQuery, projectPath, queryClient } from '~/api/queries'
+import { planQuery, projectPath, projectQuery, queryClient } from '~/api/queries'
 import type { PlanState, PlanView, Step } from '~/api/types'
 import { Confirm } from '~/components/confirm'
 import { Prose } from '~/components/prose'
@@ -21,6 +21,7 @@ import { plural } from '~/lib/words'
 import { type PlanDraft, PlanEditor } from './plan-editor'
 import { StepLine } from './step-line'
 import { Track } from './track'
+import { useTitle } from '~/lib/title'
 
 export function PlanPage() {
   const params = useParams({ from: '/$project/plans/$plan' })
@@ -48,6 +49,8 @@ const written = ({ title, body, updatedAt }: PlanView) => ({
 
 function Opened(props: { project: string; id: number }) {
   const query = useQuery(() => planQuery(props.project, props.id))
+  const project = useQuery(() => projectQuery(props.project))
+  useTitle(() => [query.data.title, project.data.name])
   const navigate = useNavigate()
   const [deleting, setDeleting] = createSignal(false)
   const path = (...parts: string[]) => projectPath(props.project, 'plans', props.id, ...parts)
@@ -202,7 +205,7 @@ function Notes(props: { plan: PlanView; onAdd: (note: string) => Promise<void> }
       <h3 id="notes" class="text-sm font-medium">
         Notes
       </h3>
-      <ul class="mt-3 grid gap-3 text-sm">
+      <ul class="mt-3 grid gap-3 text-sm empty:hidden">
         <For each={props.plan.notes} keyed={(note) => note.id}>
           {(note) => (
             <li>

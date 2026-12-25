@@ -7,7 +7,7 @@ What the person may say, and the skill for it:
 - "vibe-sect this button", "take that dialog into the Vardrobe", "use No. 12 here": `vibesect`
 - "do the plan", "look at the plan", "go on with the plan": `plan`
 - "do my routine", "look after all my projects": `routine`
-- "write that down", "put it in the wiki", or you learn something that the next one should know: `wiki`
+- "write that down", "put it in the wiki": `wiki`
 
 If your program does not list these skills, call `skill_read` with the name.
 

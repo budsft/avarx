@@ -10,6 +10,7 @@ import { Field, Input } from '~/components/ui/field'
 import { SwitchRow } from '~/components/ui/switch'
 import { MarkdownField, Writing } from '~/components/writing'
 import { createDraft, type Drafting } from '~/lib/drafts'
+import { useTitle } from '~/lib/title'
 
 export type PlanDraft = Pick<PlanText, 'title' | 'body' | 'draft'>
 
@@ -78,6 +79,7 @@ export function PlanEditor(props: {
 export function NewPlan() {
   const params = useParams({ from: '/$project' })
   const navigate = useNavigate()
+  useTitle(() => ['New plan'])
   const leave = (plan?: number) =>
     plan === undefined
       ? navigate({ to: '/$project/plans', params: { project: params().project } })

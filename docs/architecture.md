@@ -1,0 +1,54 @@
+# How Avarx is built
+
+One program and one SQLite file. The server in Rust has the web app inside of it and serves two kinds of visitors: people with a session cookie, and AIs with a token.
+
+```
+ browser ── /api ──────────┐
+                           ├── Caller ── plans, wiki, map, vardrobe … ── SQLite
+ AI ─┬─ /mcp ──┐           │                     │
+     └─ /api/v1 ── tools ──┘                     └── events ── /api/events ── browser
+```
+
+## The server, `src/`
+
+- **`auth/`** turns every request into a `Caller`: a person, a workspace, a role, and the token if an AI is calling. Rights are decided there and nowhere else. A token never has more rights than its person.
+- **One module for each thing** people see: `projects`, `map/`, `wiki`, `plans`, `rules`, `skills`, `suggestions`, `vardrobe/`, `routines`, and `waiting` for what needs a person. They hold all logic and all queries.
+- **`tools/`** is what an AI can do, one table in `tools/mod.rs`. `mcp.rs` and `api/v1.rs` offer the same table, so a new tool is there for every AI at once. Answers are text that says what to do next.
+- **`api/`** is thin: it reads a request, calls a module and answers.
+- **`skills/`** (at the top of the repository) holds the instructions that make an AI good at this. MCP hands them out as skills, next to those that people write themselves. `instructions.md` is what every AI is told when it connects.
+- **`events.rs`** tells open browsers which topic has changed. They ask again for what they show of it, and nothing else.
+
+### Who may change what
+
+| | Person | AI |
+| --- | --- | --- |
+| Map, wiki, Vardrobe, reports, progress of plans | yes | yes |
+| Rules, skills, text of plans, routines | yes | only as a suggestion |
+| Deleting | yes | no |
+| Sensitive pages | editors and owners | only with a token that allows it |
+
+The middle line is the important one. These texts steer every AI that is connected, so none of them can change what the others are told.
+
+Nobody saves over something they have not seen: a text goes back to the server with the time it was read at, and is refused if it has changed since. The wiki also keeps older versions, because an AI writes there without asking.
+
+## The map
+
+1. **Scan.** `avarx scan` runs where the code is. `scan/` reads it with tree-sitter and sends paths, names and links to an address that works once. Code stays there. What cannot be resolved with certainty is left out, because a wrong link is worse than a missing one.
+2. **Take in.** `map/take.rs` compares it with what is there. Descriptions stay, and files that have changed are marked as such.
+3. **Describe.** `map_work` hands an AI the next files with their names and links, about 6,000 tokens at a time. `map_write` takes regions, titles, sentences and the links that no scan can see.
+4. **Lay out.** `map/layout.rs` decides where everything lies. The same project always gives the same map, and a changed one starts from where things were, so that people find them again.
+5. **Draw.** `web/src/map/engine.ts` moves the camera, picks what the pointer is at and writes labels. A `Skin` draws: `diagram`, `atlas` or `city`. A skin is only loaded with its theme.
+
+A new language needs a module in `scan/` that fills in what a file defines and uses, and an entry in `scan/files.rs`.
+
+## The web app, `web/`
+
+Solid 2, TanStack Router and Query, and Tailwind. `features/` has a folder for each part of the app, `components/` what they share. `api/types.ts` is generated from the Rust types.
+
+- **Themes** are tokens in `styles/app.css`. `atlas.css` and `cyberpunk.css` add frames and ornaments.
+- **Texts** are Markdown, drawn as elements by `components/prose.tsx`. HTML in them stays text. `[[Page]]` and `@src/file.rs` become links if there is such a page or place, which the server says.
+- **Pieces of the Vardrobe** run foreign code. They live in a sandboxed frame, with a policy of their own that allows neither the network nor the session. See `vardrobe/preview.rs`.
+
+## Growing
+
+Everything belongs to a workspace, and people are members of one with a role. That is all a team needs from the data. What is missing are the screens: inviting, changing roles, and switching between workspaces.

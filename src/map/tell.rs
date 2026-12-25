@@ -89,9 +89,11 @@ pub async fn work(app: &App, project: &Project) -> Result<Option<String>> {
         text.push_str(&entry);
         told += 1;
     }
-    let left =
-        if told < total { format!(" The other {} come next.", total - told) } else { String::new() };
-    Ok(Some(format!("To describe: {total} files. Here are {told}.{left}\n{text}")))
+    let left = match total - told {
+        0 => String::new(),
+        left => format!(" Here are {told}, and the other {left} come next."),
+    };
+    Ok(Some(format!("To describe: {total} files.{left}\n{text}")))
 }
 
 /// The names of a file in one line: `struct Tokens (create, list), fn bearer`.
@@ -254,7 +256,10 @@ pub async fn about(app: &App, project: &Project, key: &str) -> Result<Option<Str
     .fetch_optional(&app.db.read)
     .await?;
     let Some((id, kind, title, summary, line, lines, region)) = node else { return Ok(None) };
-    let mut text = format!("{key} ({kind}, {lines} lines");
+    let mut text = format!("{key} ({kind}");
+    if lines > 0 {
+        let _ = write!(text, ", {lines} lines");
+    }
     if line > 0 {
         let _ = write!(text, " from line {line}");
     }

@@ -13,6 +13,7 @@ import { MarkdownField, Writing } from '~/components/writing'
 import { createDraft, type Drafting } from '~/lib/drafts'
 import { everyOptions } from './states'
 import { templates } from './templates'
+import { useTitle } from '~/lib/title'
 
 export type RoutineDraft = Omit<RoutineText, 'updatedAt'>
 
@@ -116,6 +117,7 @@ function Projects(props: { chosen: string[] | null; onChange: (chosen: string[] 
 }
 
 export function NewRoutine() {
+  useTitle(() => ['New routine'])
   const navigate = useNavigate()
   const drafting = createDraft<RoutineDraft, string>({
     initial: () => ({ name: '', body: '', every: 'day', enabled: true, projects: null }),

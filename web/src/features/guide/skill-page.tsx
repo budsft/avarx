@@ -18,6 +18,7 @@ import { since } from '~/lib/dates'
 import { createDraft, type Drafting } from '~/lib/drafts'
 import { notify } from '~/lib/notify'
 import { mayEdit } from '~/lib/session'
+import { useTitle } from '~/lib/title'
 
 type SkillDraft = Omit<SkillText, 'updatedAt'>
 
@@ -39,6 +40,7 @@ const BackLink = () => (
 )
 
 export function NewSkill() {
+  useTitle(() => ['New skill'])
   const navigate = useNavigate()
   const drafting = createDraft<SkillDraft, string>({
     initial: () => ({ project: null, enabled: true, files: [{ path: 'SKILL.md', content: template }] }),
@@ -67,6 +69,7 @@ export function NewSkill() {
 
 export function SkillPage() {
   const params = useParams({ from: '/_guide/skills/$skill' })
+  useTitle(() => [params().skill, 'Skills'])
   return (
     <>
       <BackLink />

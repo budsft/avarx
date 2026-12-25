@@ -27,7 +27,7 @@ const SKIPPED: &[&str] = &[
 ];
 
 /// The language of a file, or nothing if it does not belong on a map.
-fn language(path: &str) -> Option<&'static str> {
+pub fn language(path: &str) -> Option<&'static str> {
     let name = path.rsplit('/').next()?;
     let ending = name.rsplit_once('.').map_or("", |(_, ending)| ending);
     Some(match ending {

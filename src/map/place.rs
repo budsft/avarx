@@ -46,17 +46,21 @@ pub async fn lay_out(tx: &mut Tx, project_id: i64, moved: &HashSet<i64>) -> Resu
     // Where each node is: its place, and its position among the names there.
     let mut found: HashMap<i64, (usize, Option<usize>)> = HashMap::new();
     let mut name_ids: Vec<Vec<i64>> = Vec::new();
+    // Without a scan, nobody has counted the lines. Those have a usual size.
+    let counted =
+        |lines: i64, usual| if lines == 0 { usual } else { u32::try_from(lines).unwrap_or(usual) };
     for (id, parent, region, lines, x, y, r) in &nodes {
-        let lines = u32::try_from(*lines).unwrap_or(0);
         if let Some(region) = region.and_then(|region| region_index.get(&region)) {
             found.insert(*id, (places.len(), None));
             place_ids.push(*id);
             name_ids.push(Vec::new());
             let at = (*r > 0.0).then(|| (*x, *y, !moved.contains(id)));
+            let lines = counted(*lines, 60);
             places.push(Place { region: *region, lines, at, ..Place::default() });
         } else if let Some((place, class)) = parent.and_then(|parent| found.get(&parent)).copied() {
             found.insert(*id, (place, Some(places[place].names.len())));
             name_ids[place].push(*id);
+            let lines = counted(*lines, 12);
             places[place].names.push(Name { lines, parent: class, ..Name::default() });
         }
     }

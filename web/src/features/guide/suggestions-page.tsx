@@ -12,8 +12,10 @@ import { now } from '~/lib/clock'
 import { since } from '~/lib/dates'
 import { notify, notifyError } from '~/lib/notify'
 import { mayEdit } from '~/lib/session'
+import { useTitle } from '~/lib/title'
 
 export function SuggestionsPage() {
+  useTitle(() => ['Suggestions'])
   return (
     <Async problem="The suggestions could not be loaded" fallback={<Skeleton class="h-64" />}>
       <Suggestions />

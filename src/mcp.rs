@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use axum::{
     Router,
-    extract::{Request, State},
+    extract::Request,
     http::{HeaderValue, header, request::Parts},
     middleware::{self, Next},
     response::{IntoResponse, Response},
@@ -71,7 +71,6 @@ struct Asking {
 }
 
 async fn authenticate(
-    State(app): State<AppState>,
     Address(address): Address,
     agent: Result<Agent, Error>,
     mut request: Request,
@@ -83,7 +82,6 @@ async fn authenticate(
             next.run(request).await
         }
         Err(error) => {
-            let _ = app;
             let mut response = error.into_response();
             response.headers_mut().insert(header::WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"));
             response

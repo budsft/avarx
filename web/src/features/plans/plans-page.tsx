@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/solid-query'
 import { Link, useParams } from '@tanstack/solid-router'
 import { createMemo, For, Show } from 'solid-js'
-import { plansQuery } from '~/api/queries'
+import { plansQuery, projectQuery } from '~/api/queries'
 import type { PlanCard, PlanState } from '~/api/types'
 import { Async, Empty, Page, Skeleton } from '~/components/shell/page'
 import { buttonVariants } from '~/components/ui/button'
@@ -10,6 +10,7 @@ import { since } from '~/lib/dates'
 import { mayEdit } from '~/lib/session'
 import { plural } from '~/lib/words'
 import { Track } from './track'
+import { useTitle } from '~/lib/title'
 
 export function PlansPage() {
   const params = useParams({ from: '/$project' })
@@ -31,6 +32,8 @@ const groups: { state: PlanState; title: string }[] = [
 
 function Plans(props: { project: string }) {
   const query = useQuery(() => plansQuery(props.project))
+  const project = useQuery(() => projectQuery(props.project))
+  useTitle(() => ['Plans', project.data.name])
   const filled = createMemo(() =>
     groups
       .map((group) => ({ ...group, plans: query.data.filter(({ state }) => state === group.state) }))

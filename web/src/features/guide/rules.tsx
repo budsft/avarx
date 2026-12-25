@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/solid-query'
 import { Link, useParams } from '@tanstack/solid-router'
 import { Show } from 'solid-js'
 import { get, put } from '~/api/client'
-import { projectPath, queryClient, rulesQuery } from '~/api/queries'
+import { projectPath, projectQuery, queryClient, rulesQuery } from '~/api/queries'
 import type { Rules } from '~/api/types'
 import { Prose } from '~/components/prose'
 import { Async, Empty, Page, Skeleton } from '~/components/shell/page'
@@ -13,9 +13,11 @@ import { now } from '~/lib/clock'
 import { since } from '~/lib/dates'
 import { createDraft } from '~/lib/drafts'
 import { mayEdit } from '~/lib/session'
+import { useTitle } from '~/lib/title'
 
 /** The rules that hold in every project. */
 export function RulesPage() {
+  useTitle(() => ['Rules'])
   return (
     <div class="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_16rem]">
       <Async problem="The rules could not be loaded" fallback={<Skeleton class="h-64" />}>
@@ -47,6 +49,8 @@ export function RulesPage() {
 /** The rules of one project, on its own page. */
 export function ProjectRules() {
   const params = useParams({ from: '/$project' })
+  const project = useQuery(() => projectQuery(params().project))
+  useTitle(() => ['Rules', project.data.name])
   return (
     <Page class="max-w-[60rem]">
       <Async problem="The rules could not be loaded" fallback={<Skeleton class="h-64" />}>

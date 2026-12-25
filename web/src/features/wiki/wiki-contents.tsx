@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/solid-query'
 import { Link, useParams } from '@tanstack/solid-router'
 import { For, Show } from 'solid-js'
-import { wikiQuery } from '~/api/queries'
+import { projectQuery, wikiQuery } from '~/api/queries'
 import { Empty } from '~/components/shell/page'
 import { buttonVariants } from '~/components/ui/button'
 import { now } from '~/lib/clock'
@@ -9,11 +9,14 @@ import { since } from '~/lib/dates'
 import { mayEdit } from '~/lib/session'
 import { plural } from '~/lib/words'
 import { Lock } from './wiki-layout'
+import { useTitle } from '~/lib/title'
 
 /** All pages with what happened to them last. */
 export function WikiContents() {
   const params = useParams({ from: '/$project/wiki' })
   const query = useQuery(() => wikiQuery(params().project))
+  const project = useQuery(() => projectQuery(params().project))
+  useTitle(() => ['Wiki', project.data.name])
   const newPage = () => (
     <Show when={mayEdit()}>
       <Link

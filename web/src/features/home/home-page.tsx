@@ -13,9 +13,11 @@ import { plural } from '~/lib/words'
 import { ActivityLine } from './activity-line'
 import { AddProject } from './add-project'
 import { NeedsYou } from './needs-you'
+import { useTitle } from '~/lib/title'
 
 export function HomePage() {
   const [adding, setAdding] = createSignal(false)
+  useTitle(() => ['Projects'])
   return (
     <Page>
       <PageHead title="Projects">

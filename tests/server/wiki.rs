@@ -89,6 +89,11 @@ async fn an_ai_changes_parts_of_a_page_and_what_it_said_before_is_kept() {
         start["mentions"]["pages"],
         json!([["deployment", "deployment"], ["going live", "deployment"]])
     );
+    // Saving the same again is no change.
+    let versions = format!("{PAGE}/start/versions");
+    let same = json!({ "title": "Start", "body": start["body"], "sensitive": false, "updatedAt": start["updatedAt"] });
+    vera.put(&format!("{PAGE}/start"), same).await.ok();
+    assert_eq!(vera.get(&versions).await.ok().json, json!([]));
     // Only a person deletes a page.
     vera.delete(&format!("{PAGE}/deployment")).await.ok();
     assert_eq!(vera.get(&format!("{PAGE}/deployment")).await.status, StatusCode::NOT_FOUND);

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/solid-query'
 import { Link, useNavigate, useParams } from '@tanstack/solid-router'
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import { get, put, remove } from '~/api/client'
-import { projectPath, queryClient, wikiPageQuery, wikiQuery } from '~/api/queries'
+import { projectPath, projectQuery, queryClient, wikiPageQuery, wikiQuery } from '~/api/queries'
 import type { WikiPage } from '~/api/types'
 import { Confirm } from '~/components/confirm'
 import { Prose } from '~/components/prose'
@@ -16,6 +16,7 @@ import { mayEdit } from '~/lib/session'
 import { History } from './history'
 import { type PageDraft, PageEditor } from './page-editor'
 import { Lock } from './wiki-layout'
+import { useTitle } from '~/lib/title'
 
 export function WikiPageView() {
   const params = useParams({ from: '/$project/wiki/$page' })
@@ -43,6 +44,8 @@ const written = ({ title, body, sensitive, updatedAt }: WikiPage) => ({
 
 function Opened(props: { project: string; page: string }) {
   const query = useQuery(() => wikiPageQuery(props.project, props.page))
+  const project = useQuery(() => projectQuery(props.project))
+  useTitle(() => [query.data.title, project.data.name])
   const navigate = useNavigate()
   const [showing, setShowing] = createSignal<'nothing' | 'history' | 'delete'>('nothing')
   const path = () => projectPath(props.project, 'wiki', props.page)

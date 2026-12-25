@@ -246,6 +246,21 @@ async fn without_a_scanner_the_ai_lists_the_files() {
     agent.call("map_write", description()).await;
     let map = vera.get("/api/projects/bus/map").await.ok().json;
     assert_eq!(map["places"].as_array().unwrap().len(), 5);
+
+    // Names are there as soon as they are spoken of.
+    let more = json!({
+        "project": "bus",
+        "names": ["`./src/db.rs#Db` | Holds the connection."],
+        "links": ["src/api.rs#router > src/db.rs#Db | uses", "src/nowhere.rs#x > src/db.rs | uses"],
+    });
+    let answer = agent.call("map_write", more).await;
+    assert!(answer.contains("1 names, 1 links") && answer.contains("src/nowhere.rs"), "{answer}");
+    let about = agent.call("map_read", json!({ "project": "bus", "about": "src/db.rs#Db" })).await;
+    assert!(about.starts_with("src/db.rs#Db (type)") && about.contains("src/api.rs#router"), "{about}");
+    // A scan knows better.
+    scan(&agent, "bus", json!([file("src/db.rs", "one", &["Db::open"], json!([]))])).await;
+    let map = vera.get("/api/projects/bus/map").await.ok().json;
+    assert_eq!(map["names"].as_array().unwrap().len(), 1);
 }
 
 #[tokio::test]

@@ -148,7 +148,14 @@ fn unknown(name: &str) -> Error {
     Error::not_found("unknown_skill", format!("there is no skill {name:?}"))
 }
 
+/// Finds a skill that people have written, which is one that can be changed.
 pub(crate) async fn id_of(app: &App, caller: &Caller, name: &str) -> Result<i64> {
+    if built_in().iter().any(|skill| skill.name == name) {
+        return Err(Error::bad_request(
+            "built_in_skill",
+            format!("{name} comes with Avarx, and nobody can change it; write another skill instead"),
+        ));
+    }
     sqlx::query_scalar("SELECT id FROM skills WHERE workspace_id = ?1 AND name = ?2")
         .bind(caller.workspace_id)
         .bind(name)

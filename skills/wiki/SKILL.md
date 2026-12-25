@@ -9,6 +9,8 @@ The wiki is private and lives outside of the repository. It holds what a good co
 
 ## Before you write
 
+Write only what you were asked for. If you have learned something else that belongs here, offer to write it down.
+
 1. Call `start` if you have not done so in this project, and `wiki_read` for the list of pages. Read those that are close to your subject.
 2. Extend a page that fits instead of adding another one. A wiki with ten good pages is worth more than one with fifty.
 

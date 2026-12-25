@@ -12,6 +12,7 @@ import { tonesOf } from '~/map/palette'
 import { Contents } from './contents'
 import { Details, HoverCard } from './details'
 import { type Controls, MapCanvas } from './map-canvas'
+import { useTitle } from '~/lib/title'
 
 export function MapPage() {
   const params = useParams({ from: '/$project' })
@@ -26,6 +27,7 @@ function LoadedMap(props: { slug: string }) {
   const map = useQuery(() => mapQuery(props.slug))
   const project = useQuery(() => projectQuery(props.slug))
   const search = useSearch({ from: '/$project/' })
+  useTitle(() => [project.data.name])
   const navigate = useNavigate()
   const model = createMemo(() => new MapModel(map.data))
   const selected = createMemo(() => {

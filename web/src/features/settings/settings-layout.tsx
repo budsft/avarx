@@ -2,6 +2,7 @@ import { Link, Outlet } from '@tanstack/solid-router'
 import { For, Loading } from 'solid-js'
 import { Page } from '~/components/shell/page'
 import { tab, Tabs } from '~/components/shell/tabs'
+import { useTitle } from '~/lib/title'
 
 const pages = [
   { to: '/settings/look', label: 'Look' },
@@ -10,6 +11,7 @@ const pages = [
 ] as const
 
 export function SettingsLayout() {
+  useTitle(() => ['Settings'])
   return (
     <Page class="max-w-[72rem]">
       <h1 class="display text-[1.75rem]">Settings</h1>

@@ -19,6 +19,7 @@ import { Links } from './reports-page'
 import { type RoutineDraft, RoutineEditor } from './routine-editor'
 import { everyWords, StateMark, states } from './states'
 import { countStates } from './summary'
+import { useTitle } from '~/lib/title'
 
 export function RoutinePage() {
   const params = useParams({ from: '/routines/$routine' })
@@ -42,6 +43,7 @@ const written = ({ updatedAt, ...text }: RoutineText) => ({ text, at: updatedAt 
 
 function Opened(props: { slug: string }) {
   const query = useQuery(() => routineQuery(props.slug))
+  useTitle(() => [query.data.name, 'Reports'])
   const report = useQuery(() => reportQuery(props.slug))
   const projects = useQuery(() => projectsQuery())
   const navigate = useNavigate()

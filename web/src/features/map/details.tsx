@@ -212,7 +212,7 @@ function PlaceDetails(props: Props & { place: Place }) {
       ? [languageName(place.language), 'outside of the code']
       : [
           languageName(place.language),
-          plural(place.lines, 'line'),
+          place.lines ? plural(place.lines, 'line') : '',
           place.entry ? 'the program begins here' : '',
           place.test ? 'test' : '',
         ].filter(Boolean)
@@ -395,8 +395,13 @@ function NameDetails(props: Props & { name: Name }) {
         <p class="mt-2 text-[0.9375rem]">{props.name.summary}</p>
       </Show>
       <p class="mt-2 text-[0.8125rem] text-muted">
-        {props.name.kind}, {plural(props.name.lines, 'line')},{' '}
-        {props.name.public ? 'used from anywhere' : 'only used in its file'}
+        {[
+          props.name.kind,
+          props.name.lines ? plural(props.name.lines, 'line') : '',
+          props.name.public ? 'used from anywhere' : 'only used in its file',
+        ]
+          .filter(Boolean)
+          .join(', ')}
       </p>
       <div class="-mx-2 mt-3">
         <Entry thing={{ kind: 'place', place: props.name.place }} withPath onSelect={props.onSelect} />
