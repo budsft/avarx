@@ -13,9 +13,13 @@ use axum::{
 use rmcp::{
     ErrorData, RoleServer, ServerHandler,
     model::{
-        CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
-        ListToolsResult, MetaObject, PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
-        ToolAnnotations,
+        CacheScope, CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock,
+        GetPromptRequestParams, GetPromptResponse, GetPromptResult, GetSkillRequestParams,
+        GetSkillResult, Implementation, ListPromptsResult, ListResourcesResult, ListSkillsResult,
+        ListToolsResult, MetaObject, PaginatedRequestParams, Prompt, PromptArgument, PromptMessage,
+        ReadResourceRequestParams, ReadResourceResponse, ReadResourceResult, Resource, ResourceContents,
+        Role, SKILLS_EXTENSION_ID, ServerCapabilities, ServerConfig, Skill, SkillFrontmatter,
+        SkillResource, SkillResources, Tool, ToolAnnotations,
     },
     service::RequestContext,
     transport::streamable_http_server::{
@@ -29,6 +33,7 @@ use crate::{
     auth::Agent,
     error::Error,
     events::Topic,
+    skills,
     state::AppState,
     tools::{self, Context},
 };
@@ -110,11 +115,25 @@ impl Handler {
         }
         Ok(asking)
     }
+
+    /// The skills this caller can use.
+    async fn skills(
+        &self,
+        context: &RequestContext<RoleServer>,
+    ) -> Result<Vec<skills::Skill>, ErrorData> {
+        self.asking(context).await?;
+        Ok(skills::built_in())
+    }
 }
 
 impl ServerHandler for Handler {
     fn get_info(&self) -> ServerConfig {
-        let capabilities = ServerCapabilities::builder().enable_tools().build();
+        let capabilities = ServerCapabilities::builder()
+            .enable_tools()
+            .enable_prompts()
+            .enable_resources()
+            .enable_skills()
+            .build();
         ServerConfig::new(capabilities)
             .with_server_info(
                 Implementation::new("avarx", env!("CARGO_PKG_VERSION"))
@@ -151,7 +170,116 @@ impl ServerHandler for Handler {
         };
         Ok(result.into())
     }
+
+    async fn list_skills(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        context: RequestContext<RoleServer>,
+    ) -> Result<ListSkillsResult, ErrorData> {
+        let skills = self.skills(&context).await?;
+        let mut result = ListSkillsResult::with_all_items(skills.iter().map(offered).collect());
+        result.ttl_ms = Some(FRESH_FOR_MS);
+        result.cache_scope = Some(CacheScope::Private);
+        Ok(result)
+    }
+
+    async fn get_skill(
+        &self,
+        request: GetSkillRequestParams,
+        context: RequestContext<RoleServer>,
+    ) -> Result<GetSkillResult, ErrorData> {
+        let skills = self.skills(&context).await?;
+        let skill = skills.iter().find(|skill| uri(skill, "SKILL.md") == request.uri);
+        let skill = skill
+            .ok_or_else(|| ErrorData::invalid_params(format!("no skill at {}", request.uri), None))?;
+        Ok(GetSkillResult::new(offered(skill))
+            .with_ttl_ms(FRESH_FOR_MS)
+            .with_cache_scope(CacheScope::Private))
+    }
+
+    async fn list_resources(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        context: RequestContext<RoleServer>,
+    ) -> Result<ListResourcesResult, ErrorData> {
+        let skills = self.skills(&context).await?;
+        let resources = skills.iter().map(|skill| {
+            Resource::new(uri(skill, "SKILL.md"), skill.name.clone())
+                .with_description(skill.description.clone())
+                .with_mime_type("text/markdown")
+        });
+        Ok(ListResourcesResult::with_all_items(resources.collect()))
+    }
+
+    async fn read_resource(
+        &self,
+        request: ReadResourceRequestParams,
+        context: RequestContext<RoleServer>,
+    ) -> Result<ReadResourceResponse, ErrorData> {
+        let skills = self.skills(&context).await?;
+        let file = skills.iter().find_map(|skill| {
+            skill.files.iter().find(|(path, _)| uri(skill, path) == request.uri).map(|(_, text)| text)
+        });
+        let text = file
+            .ok_or_else(|| ErrorData::resource_not_found(format!("nothing at {}", request.uri), None))?;
+        let contents = ResourceContents::text(text, &request.uri).with_mime_type("text/markdown");
+        Ok(ReadResourceResult::new(vec![contents]).into())
+    }
+
+    /// The same skills as commands, for programs that do not know skills. With
+    /// both, everything would be there twice.
+    async fn list_prompts(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        context: RequestContext<RoleServer>,
+    ) -> Result<ListPromptsResult, ErrorData> {
+        let knows_skills = context
+            .client_capabilities()
+            .and_then(|capabilities| capabilities.extensions)
+            .is_some_and(|extensions| extensions.contains_key(SKILLS_EXTENSION_ID));
+        let skills = if knows_skills { Vec::new() } else { self.skills(&context).await? };
+        let prompts = skills.iter().map(|skill| {
+            let more =
+                PromptArgument::new("what").with_description("Anything to add, such as which part.");
+            Prompt::new(&skill.name, Some(&skill.description), Some(vec![more]))
+        });
+        Ok(ListPromptsResult::with_all_items(prompts.collect()))
+    }
+
+    async fn get_prompt(
+        &self,
+        request: GetPromptRequestParams,
+        context: RequestContext<RoleServer>,
+    ) -> Result<GetPromptResponse, ErrorData> {
+        let skills = self.skills(&context).await?;
+        let skill = skills.iter().find(|skill| skill.name == request.name);
+        let skill = skill
+            .ok_or_else(|| ErrorData::invalid_params(format!("no prompt {:?}", request.name), None))?;
+        let what = request.arguments.as_ref().and_then(|arguments| arguments.get("what")?.as_str());
+        let text = match what {
+            Some(what) => format!("{}\n\nThe person added: {what}", skill.instructions()),
+            None => skill.instructions().to_owned(),
+        };
+        Ok(GetPromptResult::new(vec![PromptMessage::new_text(Role::User, text)]).into())
+    }
 }
+
+fn uri(skill: &skills::Skill, path: &str) -> String {
+    format!("skill://{}/{path}", skill.name)
+}
+
+fn offered(skill: &skills::Skill) -> Skill {
+    let files = skill
+        .files
+        .iter()
+        .map(|(path, text)| SkillResource::from_bytes(uri(skill, path), text.as_bytes()))
+        .collect();
+    let head = SkillFrontmatter::new(&skill.name, &skill.description);
+    Skill::new(uri(skill, "SKILL.md"), head, SkillResources::Files(files))
+}
+
+/// Skills may change at any time, and differ from person to person.
+const FRESH_FOR_MS: u64 = 60_000;
 
 fn described(tool: &tools::Tool) -> Tool {
     let annotations = ToolAnnotations::with_title(tool.title)

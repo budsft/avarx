@@ -1,6 +1,11 @@
-use std::{io::IsTerminal, process::ExitCode, time::Duration};
+use std::{
+    io::{IsTerminal, Write},
+    path::PathBuf,
+    process::ExitCode,
+    time::Duration,
+};
 
-use avarx::{auth::Role, config::Config, state::App};
+use avarx::{auth::Role, config::Config, scan, state::App};
 use clap::{Parser, Subcommand};
 use tracing_subscriber::EnvFilter;
 
@@ -30,6 +35,18 @@ enum Command {
         #[arg(long, default_value = "editor")]
         role: Role,
     },
+    /// Read the structure of a project and send it to an Avarx. An AI gets the
+    /// address for it from the tool `map_scan`.
+    ///
+    /// Only paths, names and links are sent. What files say about themselves is
+    /// printed here, for the AI on this machine.
+    Scan {
+        #[arg(default_value = ".")]
+        folder: PathBuf,
+        /// Without an address, what would be sent is printed.
+        #[arg(long, value_name = "ADDRESS")]
+        to: Option<String>,
+    },
 }
 
 #[tokio::main]
@@ -53,13 +70,56 @@ async fn main() -> ExitCode {
 }
 
 async fn run(command: Command) -> Result<(), String> {
-    let config = Config::from_env()?;
     match command {
-        Command::Serve => avarx::serve(config).await.map_err(|error| error.to_string()),
-        Command::Healthcheck => healthcheck(&config).await,
-        Command::ResetPassword { username } => reset_password(config, username).await,
-        Command::AddPerson { username, role } => add_person(config, &username, role).await,
+        Command::Serve => avarx::serve(Config::from_env()?).await.map_err(|error| error.to_string()),
+        Command::Healthcheck => healthcheck(&Config::from_env()?).await,
+        Command::ResetPassword { username } => reset_password(Config::from_env()?, username).await,
+        Command::AddPerson { username, role } => add_person(Config::from_env()?, &username, role).await,
+        Command::Scan { folder, to } => send_scan(&folder, to.as_deref()).await,
     }
+}
+
+/// Programs show an AI about this much of what a command prints.
+const MAX_HINTS: usize = 24_000;
+
+async fn send_scan(folder: &std::path::Path, to: Option<&str>) -> Result<(), String> {
+    let (outline, hints) = scan::scan(folder)
+        .map_err(|error| format!("{} could not be read: {error}", folder.display()))?;
+    let Some(to) = to else {
+        println!("{}", serde_json::to_string(&outline).map_err(|error| error.to_string())?);
+        return Ok(());
+    };
+    let response = reqwest::Client::builder()
+        .timeout(Duration::from_secs(120))
+        .build()
+        .map_err(|error| error.to_string())?
+        .post(to)
+        .json(&outline)
+        .send()
+        .await
+        .map_err(|error| format!("Avarx could not be reached: {}", error.without_url()))?;
+    let status = response.status();
+    let answer = response.text().await.map_err(|error| error.without_url().to_string())?;
+    if !status.is_success() {
+        let error: serde_json::Value = serde_json::from_str(&answer).unwrap_or_default();
+        let message = error["error"]["message"].as_str().unwrap_or("no reason given");
+        return Err(format!("the scan was not accepted: {message}"));
+    }
+    let mut text = answer;
+    if !hints.is_empty() {
+        text.push_str("\nWhat files say about themselves. This was not sent.\n");
+        let sent = text.len();
+        for hint in &hints {
+            if text.len() - sent > MAX_HINTS {
+                text.push_str("The others begin with a comment as well.\n");
+                break;
+            }
+            text.push_str(&format!("{}: {}\n", hint.path, hint.text));
+        }
+    }
+    // Whoever reads this may stop halfway, as `head` does.
+    let _ = std::io::stdout().write_all(text.as_bytes());
+    Ok(())
 }
 
 async fn healthcheck(config: &Config) -> Result<(), String> {

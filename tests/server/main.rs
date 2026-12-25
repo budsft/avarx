@@ -3,5 +3,6 @@
 
 mod account;
 mod agents;
+mod maps;
 mod projects;
 mod support;

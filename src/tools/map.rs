@@ -1,0 +1,128 @@
+use std::fmt::Write;
+
+use schemars::JsonSchema;
+use serde::Deserialize;
+
+use super::Context;
+use crate::{
+    error::{Error, Result},
+    map::{self, Description},
+};
+
+/// Telling more of them at once would only fill the answer.
+const MAX_PROBLEMS: usize = 15;
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OfProject {
+    /// The short name of the project.
+    project: String,
+}
+
+/// Gives the command that scans a project.
+pub async fn scan(context: &Context<'_>, input: OfProject) -> Result<String> {
+    context.caller.must_write()?;
+    let project = context.project(&input.project).await?;
+    let secret = context.app.scans.issue(context.caller, &project.slug);
+    let to = format!("{}/scan/{secret}", context.address);
+    let image = &context.app.config.image;
+    Ok(format!(
+        "Run one of these in the project's folder. It sends paths, names and links, and no code. The \
+         address works once, in the next 30 minutes.\n\n\
+         If there is an `avarx` program:\n  avarx scan --to {to}\n\n\
+         Otherwise with Docker:\n  docker run --rm --network host --user \"$(id -u):$(id -g)\" \
+         -v \"$PWD:/src:ro\" {image} scan /src --to {to}\n\n\
+         If neither is possible, skip the scan: list the source files yourself, and `map_write` adds \
+         the ones it does not know. Give more `links` then.\n"
+    ))
+}
+
+pub async fn work(context: &Context<'_>, input: OfProject) -> Result<String> {
+    let project = context.project(&input.project).await?;
+    let work = map::work(context.app, &project).await?;
+    Ok(work.unwrap_or_else(|| "Every file has a description that still fits.".into()))
+}
+
+pub async fn write(context: &Context<'_>, input: Description) -> Result<String> {
+    let project = context.project(&input.project).await?;
+    let done = map::describe(context.app, context.caller, &project, &input).await?;
+    let saved = [
+        (done.regions, "regions"),
+        (done.files, "files"),
+        (done.names, "names"),
+        (done.outside, "outside things"),
+        (done.links, "links"),
+        (done.removed, "removals"),
+    ];
+    let saved: Vec<_> = saved
+        .iter()
+        .filter(|(count, _)| *count > 0)
+        .map(|(count, what)| format!("{count} {what}"))
+        .collect();
+    let mut text = if saved.is_empty() {
+        "Nothing was saved.\n".to_owned()
+    } else {
+        format!("Saved: {}.\n", saved.join(", "))
+    };
+    if !done.problems.is_empty() {
+        let refused: usize = done.problems.iter().map(|problem| problem.lines).sum();
+        let _ = writeln!(text, "\nNot saved: {refused} lines. Correct them and send only these again.");
+        for problem in done.problems.iter().take(MAX_PROBLEMS) {
+            let _ = write!(text, "- {}: `{}`", problem.why, problem.first);
+            let _ = match problem.lines {
+                1 => writeln!(text),
+                lines => writeln!(text, " and {} more", lines - 1),
+            };
+        }
+        if done.problems.len() > MAX_PROBLEMS {
+            let _ = writeln!(text, "- and {} other mistakes", done.problems.len() - MAX_PROBLEMS);
+        }
+    }
+    text.push('\n');
+    match map::work(context.app, &project).await? {
+        Some(work) => text.push_str(&work),
+        None => {
+            let _ = writeln!(
+                text,
+                "Every file has a description that still fits. The map is at {}/{}",
+                context.address, project.slug
+            );
+        }
+    }
+    Ok(text)
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Read {
+    /// The short name of the project.
+    project: String,
+    /// A region, a path, `path#Name` or `outside:key`. Gives what it is for and everything it is
+    /// linked to, in both directions.
+    #[serde(default)]
+    about: Option<String>,
+    /// A text to look for in names and descriptions.
+    #[serde(default)]
+    find: Option<String>,
+}
+
+pub async fn read(context: &Context<'_>, input: Read) -> Result<String> {
+    let project = context.project(&input.project).await?;
+    if let Some(key) = &input.about {
+        return match map::about(context.app, &project, key).await? {
+            Some(text) => Ok(text),
+            None => {
+                let near =
+                    map::search(context.app, &project, key.rsplit('/').next().unwrap_or(key)).await?;
+                Err(Error::not_found(
+                    "unknown_place",
+                    format!("there is no {key:?} on the map. Close to it:\n{near}"),
+                ))
+            }
+        };
+    }
+    match &input.find {
+        Some(text) => map::search(context.app, &project, text).await,
+        None => map::overview(context.app, &project).await,
+    }
+}

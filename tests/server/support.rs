@@ -39,7 +39,7 @@ impl Reply {
     }
 }
 
-async fn send(router: &Router, request: Request<Body>) -> Reply {
+pub async fn send(router: &Router, request: Request<Body>) -> Reply {
     let response = router.clone().oneshot(request).await.unwrap();
     let status = response.status();
     let headers = response.headers().clone();

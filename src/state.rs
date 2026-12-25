@@ -8,6 +8,7 @@ use crate::{
     db::Db,
     error::Result,
     events::Events,
+    map::Tickets,
 };
 
 pub type AppState = Arc<App>;
@@ -21,6 +22,7 @@ pub struct App {
     pub sessions: Sessions,
     pub tokens: Tokens,
     pub throttle: Throttle,
+    pub scans: Tickets,
     /// Cancelled when the server starts shutting down.
     pub shutdown: CancellationToken,
 }
@@ -33,6 +35,7 @@ impl App {
             sessions: Sessions::new(db.clone()),
             tokens: Tokens::new(db.clone()),
             throttle: Throttle::default(),
+            scans: Tickets::default(),
             events: Events::default(),
             shutdown: CancellationToken::new(),
             db,

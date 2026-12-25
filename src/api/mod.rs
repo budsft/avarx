@@ -5,14 +5,16 @@ pub mod account;
 mod events;
 pub(crate) mod extract;
 mod guard;
+mod maps;
 mod projects;
+mod scan;
 mod v1;
 
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, State},
     middleware,
-    routing::{delete, get, post},
+    routing::{delete, get, post, put},
 };
 use serde::Serialize;
 use tower_http::{catch_panic::CatchPanicLayer, compression::CompressionLayer};
@@ -41,6 +43,9 @@ pub fn router(app: AppState) -> Router {
         .route("/activity", get(projects::activity))
         .route("/projects", get(projects::list).post(projects::add))
         .route("/projects/{project}", get(projects::find).put(projects::change).delete(projects::remove))
+        .route("/projects/{project}/map", get(maps::view))
+        .route("/projects/{project}/map/places/{id}", put(maps::edit_place))
+        .route("/projects/{project}/map/regions/{id}", put(maps::edit_region))
         .route("/events", get(events::follow))
         .fallback(unknown_route)
         .layer(DefaultBodyLimit::max(MAX_BODY))
@@ -51,6 +56,7 @@ pub fn router(app: AppState) -> Router {
         .nest("/api/v1", v1::router())
         .nest("/api", ui)
         .merge(mcp::router(app.clone()))
+        .route("/scan/{secret}", post(scan::take).layer(DefaultBodyLimit::max(scan::MAX_BODY)))
         .route("/llms.txt", get(v1::llms))
         .route("/healthz", get(health))
         .fallback(get(web::serve))

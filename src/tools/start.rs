@@ -6,6 +6,7 @@ use serde::Deserialize;
 use super::Context;
 use crate::{
     error::Result,
+    map,
     projects::{self, Whereabouts},
 };
 
@@ -51,6 +52,17 @@ pub async fn start(context: &Context<'_>, input: Start) -> Result<String> {
         Some(project) => {
             let _ = writeln!(text, "Project: {} (short name `{}`)", project.name, project.slug);
             let _ = writeln!(text, "In the browser: {address}/{}", project.slug);
+            let (files, described, changed) = map::progress(app, project.id).await?;
+            text.push_str("\nMap: ");
+            let _ = match (files, files - described, changed) {
+                (0, ..) => writeln!(text, "none yet. The skill `vibemap` draws one."),
+                (_, 0, 0) => writeln!(text, "{files} files, all described. `map_read` shows your way."),
+                (_, missing, changed) => writeln!(
+                    text,
+                    "{files} files, {missing} without a description and {changed} changed since. \
+                     `map_read` shows your way."
+                ),
+            };
         }
         None => {
             text.push_str(

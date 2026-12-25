@@ -2,6 +2,8 @@
 //! both end in `call`. Answers are text, written to be read by an AI: short,
 //! and with what to do next.
 
+mod map;
+mod skill;
 mod start;
 
 use std::sync::{Arc, LazyLock};
@@ -67,6 +69,27 @@ tools! {
     "Call this first when you begin to work in a project, and before any other Avarx tool. Tells you \
      which project this is, the rules its people want you to follow, the skills they wrote, and what \
      is waiting: plans, routines, and parts of the map that are out of date.";
+
+    "map_scan", "Scan a project", writes: true, map::scan as map::OfProject,
+    "The first step of a map. Gives a command to run in the project's folder. It reads the code there and \
+     sends Avarx the paths, names and links, but no code. Run it again when code has changed.";
+
+    "map_work", "Get files to describe", writes: false, map::work as map::OfProject,
+    "The next files that need a description on the map, with their names and links, so that you rarely \
+     have to open them. Files that have changed come with what was said before. Answer with `map_write`.";
+
+    "map_write", "Describe files on the map", writes: true, map::write as crate::map::Description,
+    "Puts regions, descriptions of files, and links that a scan cannot see on the map. Send many lines at \
+     once. The answer says which lines were not understood and holds the next files to describe.";
+
+    "map_read", "Look at the map", writes: false, map::read as map::Read,
+    "Finds your way in a project without reading its code. Without `about` and `find`: its regions, where \
+     it begins, and what is used most. With `about`: one region, file or name with all its links, for \
+     example to see what a change affects. With `find`: where something is.";
+
+    "skill_read", "Read a skill", writes: false, skill::read as skill::Read,
+    "Instructions for a kind of work, such as `vibemap`. Only needed if your program does not list the \
+     skills of Avarx by itself.";
 }
 
 fn schema<T: JsonSchema>() -> Map<String, Value> {
