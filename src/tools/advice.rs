@@ -27,8 +27,9 @@ pub async fn read(context: &Context<'_>, input: Read) -> Result<String> {
         let mut text = advice.told(&format!("{address}/{}/advice#advice-{number}", project.slug));
         text.push_str(
             "\nIt was true when it was given. See for yourself whether it still is, and whether it is worth \
-             it, before you change anything. The skill `vibecheck` says how. Tell `advice_update` what came \
-             out.\n",
+             it, before you change anything. If so, call `advice_update` with `doing` before the first \
+             change, because the person watches it. At the end, call it with `done` or `dropped`, and a \
+             note on what came out. The skill `vibecheck` says more.\n",
         );
         return Ok(text);
     }
