@@ -12,7 +12,7 @@ One program and one SQLite file. The server in Rust has the web app inside of it
 ## The server, `src/`
 
 - **`auth/`** knows accounts, sessions and tokens, and what a `Caller` may do: a person, a workspace, a role, and the token if an AI is calling. Rights are decided there and nowhere else. A token never has more rights than its person.
-- **One module for each thing** people see: `projects`, `map/`, `wiki`, `plans`, `rules`, `skills`, `suggestions`, `vardrobe/`, `routines`, and `waiting` for what needs a person. They hold all logic and all queries.
+- **One module for each thing** people see: `projects`, `map/`, `advice`, `wiki`, `plans`, `rules`, `skills`, `suggestions`, `vardrobe/`, `routines`, and `waiting` for what needs a person. They hold all logic and all queries.
 - **`tools/`** is what an AI can do, one table in `tools/mod.rs`. `mcp.rs` and `api/v1.rs` offer the same table, so a new tool is there for every AI at once. Answers are text that says what to do next.
 - **`api/`** is thin: it finds out who is asking (`extract.rs`), calls a module and answers.
 - **`skills/`** (at the top of the repository) holds the instructions that make an AI good at this. MCP hands them out as skills, next to those that people write themselves. `instructions.md` is what every AI is told when it connects.
@@ -22,12 +22,12 @@ One program and one SQLite file. The server in Rust has the web app inside of it
 
 | | Person | AI |
 | --- | --- | --- |
-| Map, wiki, Vardrobe, reports, progress of plans | yes | yes |
+| Map, advice, wiki, Vardrobe, reports, progress of plans | yes | yes |
 | Rules, skills, text of plans, routines | yes | only as a suggestion |
 | Deleting | yes | no |
 | Sensitive pages | editors and owners | only with a token that allows it |
 
-The middle line is the important one. These texts steer every AI that is connected, so none of them can change what the others are told.
+The second line is the important one. These texts steer every AI that is connected, so none of them can change what the others are told.
 
 Nobody saves over something they have not seen: a text goes back to the server with the time it was read at, and is refused if it has changed since. The wiki also keeps older versions, because an AI writes there without asking.
 
@@ -40,6 +40,12 @@ Nobody saves over something they have not seen: a text goes back to the server w
 5. **Draw.** `web/src/map/engine.ts` moves the camera, picks what the pointer is at and writes labels. A `Skin` draws: `diagram`, `atlas` or `city`. A skin is only loaded with its theme.
 
 A new language needs a module in `scan/` that fills in what a file defines and uses, and an entry in `scan/files.rs`.
+
+Two things follow from the links alone, so nobody has to look for them: circles between regions, and files that nobody imports. `map/stand_out.rs` works them out, and `map_read` tells them.
+
+### Advice
+
+An AI that has just seen a whole project notices more than fits into its answer. `advice.rs` keeps that in pieces with a number of their own, each with how much it matters and the places it is about, which are marked on the map. Advice is information and no order: an AI begins with a piece only when a person asks for it, looks whether it still holds, and says what came out. What was settled stays, so that nobody brings it up again.
 
 ## The web app, `web/`
 

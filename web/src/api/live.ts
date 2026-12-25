@@ -10,6 +10,7 @@ const affected: Record<Topic, string[]> = {
   skills: ['skills', 'suggestions'],
   suggestions: ['suggestions', 'waiting'],
   plans: ['plans', 'projects', 'suggestions', 'waiting'],
+  advice: ['advice'],
   vardrobe: ['vardrobe'],
   routines: ['routines', 'reports', 'suggestions', 'waiting'],
   tokens: ['tokens'],

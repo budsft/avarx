@@ -3,11 +3,12 @@ import { useQuery } from '@tanstack/solid-query'
 import { Link as PageLink } from '@tanstack/solid-router'
 import { createMemo, createSignal, For, Loading, Match, Show, Switch } from 'solid-js'
 import { errorMessage, put } from '~/api/client'
-import { queryClient, vardrobeQuery, wikiQuery } from '~/api/queries'
-import type { Project } from '~/api/types'
+import { adviceQuery, queryClient, vardrobeQuery, wikiQuery } from '~/api/queries'
+import type { Advice, Project } from '~/api/types'
 import { Path } from '~/components/path'
 import { Button } from '~/components/ui/button'
 import { Field, Input, Textarea } from '~/components/ui/field'
+import { isAbout, isSettled, isToDo } from '~/features/advice/weights'
 import { notifyError } from '~/lib/notify'
 import { mayEdit } from '~/lib/session'
 import { plural } from '~/lib/words'
@@ -161,6 +162,33 @@ const saveWords = async (project: string, path: string, body: object) => {
   await queryClient.invalidateQueries({ queryKey: ['map', project] })
 }
 
+/** What there is to say about something, with the number to call it by. */
+function OnIt(props: { project: string; is: (advice: Advice) => boolean }) {
+  const query = useQuery(() => adviceQuery(props.project))
+  const pieces = createMemo(() => query.data.filter((advice) => !isSettled(advice) && props.is(advice)))
+  return (
+    <Section title="Advice" count={pieces().length}>
+      <For each={pieces()} keyed={(advice) => advice.number}>
+        {(advice) => (
+          <li>
+            <PageLink
+              to="/$project/advice"
+              params={{ project: props.project }}
+              hash={`advice-${advice().number}`}
+              class="flex gap-2.5 rounded-sm px-2 py-1 text-sm transition-colors hover:bg-wash"
+            >
+              <span class={['figures', isToDo(advice()) ? 'text-mark' : 'text-faint']}>
+                {advice().number}
+              </span>
+              {advice().title}
+            </PageLink>
+          </li>
+        )}
+      </For>
+    </Section>
+  )
+}
+
 function RegionDetails(props: Props & { region: Region }) {
   const files = createMemo(() => [...props.region.places].sort((a, b) => b.weight - a.weight))
   const bonds = createMemo(() =>
@@ -179,6 +207,15 @@ function RegionDetails(props: Props & { region: Region }) {
           saveWords(props.project.slug, `regions/${props.region.id}`, { name, summary })
         }
       />
+      <Loading>
+        <OnIt
+          project={props.project.slug}
+          is={(advice) =>
+            isAbout(advice, `region:${props.region.key}`) ||
+            props.region.places.some(({ key }) => isAbout(advice, key))
+          }
+        />
+      </Loading>
       <Section title="Linked regions" count={bonds().length}>
         <For each={bonds()}>
           {({ region, count }) => (
@@ -253,6 +290,7 @@ function PlaceDetails(props: Props & { place: Place }) {
         </p>
       </Show>
       <Loading>
+        <OnIt project={props.project.slug} is={(advice) => isAbout(advice, props.place.key)} />
         <InTheWiki project={props.project.slug} at={props.place.key} />
         <InTheVardrobe project={props.project.slug} at={props.place.key} />
       </Loading>
@@ -451,8 +489,14 @@ function EndSection(props: {
   )
 }
 
-/** What the pointer is at, in two lines. */
-export function HoverCard(props: { thing: Thing; x: number; y: number }) {
+/** What the pointer is at, and what there is to do about it. */
+export function HoverCard(props: { thing: Thing; x: number; y: number; advice: Advice[] }) {
+  const pieces = () => {
+    const { thing } = props
+    return thing.kind === 'place'
+      ? props.advice.filter((advice) => isToDo(advice) && isAbout(advice, thing.place.key))
+      : []
+  }
   const text = () => {
     const { thing } = props
     if (thing.kind === 'region') return { title: thing.region.name, text: thing.region.summary }
@@ -473,6 +517,14 @@ export function HoverCard(props: { thing: Thing; x: number; y: number }) {
     >
       <p class="font-medium">{text().title}</p>
       <p class="mt-0.5 text-[0.8125rem] text-muted">{text().text}</p>
+      <For each={pieces()} keyed={(advice) => advice.number}>
+        {(advice) => (
+          <p class="mt-1.5 flex gap-2 border-t pt-1.5 text-[0.8125rem]">
+            <span class="figures text-mark">{advice().number}</span>
+            {advice().title}
+          </p>
+        )}
+      </For>
     </div>
   )
 }

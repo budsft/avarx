@@ -6,6 +6,10 @@ test('nothing is wider than a phone', async ({ page, avarx }) => {
   const long = 'a-word-without-any-place-to-break-it-that-is-wider-than-a-phone'
   const body = `See ${long}.\n\n| One | Two | Three | Four |\n| --- | --- | --- | --- |\n| ${long} | ${long} | c | d |\n\n\`\`\`\nrun --${long}\n\`\`\``
   await agent.call('wiki_write', { project: 'bus', title: long, body })
+  await agent.call('advice_write', {
+    project: 'bus',
+    advice: [{ weight: 'fix', title: long, text: body, places: ['src/db.rs', 'src/api.rs#router'] }],
+  })
   const plan = await avarx.post<number>('/projects/bus/plans', {
     title: long,
     body: `- [ ] ${long}\n  - [ ] ${long}`,
@@ -44,6 +48,7 @@ test('nothing is wider than a phone', async ({ page, avarx }) => {
     ['/bus/plans', 'Plans – Bus'],
     [`/bus/plans/${plan}`, `${long} – Bus`],
     ['/bus/plans/new', 'New plan'],
+    ['/bus/advice', 'Advice – Bus'],
     ['/bus/rules', 'Rules – Bus'],
     ['/vardrobe', 'Vardrobe'],
     ['/vardrobe/1', `${long.slice(0, 60)} – Vardrobe`],

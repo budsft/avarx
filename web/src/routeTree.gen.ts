@@ -15,6 +15,7 @@ import { Route as GuideRouteImport } from './routes/_guide'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ProjectIndexRouteImport } from './routes/$project.index'
+import { Route as ProjectAdviceRouteImport } from './routes/$project.advice'
 import { Route as ProjectRulesRouteImport } from './routes/$project.rules'
 import { Route as ProjectWikiRouteImport } from './routes/$project.wiki'
 import { Route as GuideRulesRouteImport } from './routes/_guide.rules'
@@ -64,6 +65,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const ProjectIndexRoute = ProjectIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => ProjectRoute,
+} as any)
+const ProjectAdviceRoute = ProjectAdviceRouteImport.update({
+  id: '/advice',
+  path: '/advice',
   getParentRoute: () => ProjectRoute,
 } as any)
 const ProjectRulesRoute = ProjectRulesRouteImport.update({
@@ -177,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/$project': typeof ProjectRouteWithChildren
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRouteWithChildren
+  '/$project/advice': typeof ProjectAdviceRoute
   '/$project/rules': typeof ProjectRulesRoute
   '/$project/wiki': typeof ProjectWikiRouteWithChildren
   '/rules': typeof GuideRulesRoute
@@ -203,6 +210,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/reports': typeof ReportsRoute
+  '/$project/advice': typeof ProjectAdviceRoute
   '/$project/rules': typeof ProjectRulesRoute
   '/rules': typeof GuideRulesRoute
   '/suggestions': typeof GuideSuggestionsRoute
@@ -232,6 +240,7 @@ export interface FileRoutesById {
   '/_guide': typeof GuideRouteWithChildren
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRouteWithChildren
+  '/$project/advice': typeof ProjectAdviceRoute
   '/$project/rules': typeof ProjectRulesRoute
   '/$project/wiki': typeof ProjectWikiRouteWithChildren
   '/_guide/rules': typeof GuideRulesRoute
@@ -262,6 +271,7 @@ export interface FileRouteTypes {
     | '/$project'
     | '/reports'
     | '/settings'
+    | '/$project/advice'
     | '/$project/rules'
     | '/$project/wiki'
     | '/rules'
@@ -288,6 +298,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/reports'
+    | '/$project/advice'
     | '/$project/rules'
     | '/rules'
     | '/suggestions'
@@ -316,6 +327,7 @@ export interface FileRouteTypes {
     | '/_guide'
     | '/reports'
     | '/settings'
+    | '/$project/advice'
     | '/$project/rules'
     | '/$project/wiki'
     | '/_guide/rules'
@@ -394,6 +406,13 @@ declare module '@tanstack/solid-router' {
       path: '/'
       fullPath: '/$project/'
       preLoaderRoute: typeof ProjectIndexRouteImport
+      parentRoute: typeof ProjectRoute
+    }
+    '/$project/advice': {
+      id: '/$project/advice'
+      path: '/advice'
+      fullPath: '/$project/advice'
+      preLoaderRoute: typeof ProjectAdviceRouteImport
       parentRoute: typeof ProjectRoute
     }
     '/$project/rules': {
@@ -563,6 +582,7 @@ const ProjectWikiRouteWithChildren = ProjectWikiRoute._addFileChildren(
 )
 
 interface ProjectRouteChildren {
+  ProjectAdviceRoute: typeof ProjectAdviceRoute
   ProjectRulesRoute: typeof ProjectRulesRoute
   ProjectWikiRoute: typeof ProjectWikiRouteWithChildren
   ProjectIndexRoute: typeof ProjectIndexRoute
@@ -572,6 +592,7 @@ interface ProjectRouteChildren {
 }
 
 const ProjectRouteChildren: ProjectRouteChildren = {
+  ProjectAdviceRoute: ProjectAdviceRoute,
   ProjectRulesRoute: ProjectRulesRoute,
   ProjectWikiRoute: ProjectWikiRouteWithChildren,
   ProjectIndexRoute: ProjectIndexRoute,

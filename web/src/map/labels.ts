@@ -19,6 +19,9 @@ export type Label = {
   source: Region | Place | Name
 }
 
+/** Whether something should be fixed, or could be better. */
+export type Flag = 'fix' | 'improve'
+
 type Entry = Label & {
   priority: number
   wanted: boolean
@@ -41,6 +44,8 @@ export class Labels {
   private regions: Entry[] = []
   private places: Entry[] = []
   private names = new Map<Place, Entry[]>()
+  /** Files that there is advice on, by their path. */
+  private flags: ReadonlyMap<string, Flag> = new Map()
   private ratio = 1
   private taken: number[] = []
 
@@ -100,6 +105,10 @@ export class Labels {
           .sort((a, b) => b.priority - a.priority),
       ]),
     )
+  }
+
+  setFlags(flags: ReadonlyMap<string, Flag>) {
+    this.flags = flags
   }
 
   /** Texts have to be measured again, as when the fonts have changed. */
@@ -188,7 +197,32 @@ export class Labels {
       skin.label(entry, context)
     }
     context.globalAlpha = 1
+    this.flag(camera, skin, focus)
     return moving
+  }
+
+  /** Marks files at a corner where nothing is written. */
+  private flag(camera: Camera, skin: Skin, focus: Focus | null) {
+    if (!this.flags.size) return
+    for (const { source } of this.places) {
+      const place = source as Place
+      const flag = this.flags.get(place.key)
+      if (!flag) continue
+      const at = camera.screen(place.x, place.y, skin.height?.(place) ?? 0)
+      const radius = place.r * at.scale
+      const size = Math.min(9.5, 5.5 + radius / 8)
+      const away = Math.max(size, radius * 0.76)
+      const corners = [
+        [away, -away],
+        [-away, -away],
+        [away, away],
+        [-away, away],
+      ].map(([x, y]) => [at.x + x!, at.y + y!] as const)
+      const [x, y] = corners.find(([x, y]) => !this.isWritten(x, y, size)) ?? corners[0]!
+      this.context.globalAlpha = focus?.firm && !focus.places.has(place) ? 0.35 : 1
+      skin.flag(flag, x, y, size, this.context)
+    }
+    this.context.globalAlpha = 1
   }
 
   private region(entry: Entry, camera: Camera, skin: Skin, focus: Focus | null) {
@@ -218,6 +252,15 @@ export class Labels {
       ? Math.hypot(spot.x - region.x, spot.y - region.y) * at.scale < spot.r * at.scale + entry.size * 2.4
       : false
     entry.wanted = radius > 16 && radius < farthest && !hidden && this.fits(entry, 6)
+  }
+
+  private isWritten(x: number, y: number, size: number) {
+    const { taken } = this
+    for (let at = 0; at < taken.length; at += 4) {
+      const [left, top, right, bottom] = [taken[at]!, taken[at + 1]!, taken[at + 2]!, taken[at + 3]!]
+      if (x + size > left && x - size < right && y + size > top && y - size < bottom) return true
+    }
+    return false
   }
 
   /** Whether there is room, and takes it. */

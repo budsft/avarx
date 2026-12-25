@@ -26,7 +26,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import type { Camera } from '../../camera'
-import type { Label } from '../../labels'
+import type { Flag, Label } from '../../labels'
 import type { MapModel, Name, Place } from '../../model'
 import { noise } from '../../noise'
 import { outline } from '../../outline'
@@ -507,6 +507,30 @@ export class CitySkin implements Skin {
       }
     }
     context.globalAlpha = base
+  }
+
+  /** A warning sign of light. */
+  flag(flag: Flag, x: number, y: number, size: number, context: CanvasRenderingContext2D) {
+    const isUrgent = flag === 'fix'
+    const high = size * 1.3
+    context.beginPath()
+    context.moveTo(x, y - high)
+    context.lineTo(x + high * 1.08, y + high * 0.72)
+    context.lineTo(x - high * 1.08, y + high * 0.72)
+    context.closePath()
+    context.lineJoin = 'round'
+    context.shadowColor = '#ff2f92'
+    context.shadowBlur = isUrgent ? 16 : 8
+    context.fillStyle = isUrgent ? '#ff2f92' : 'rgb(12 5 24 / 0.9)'
+    context.fill()
+    context.lineWidth = 1.8
+    context.strokeStyle = isUrgent ? '#ffd3e6' : '#ff2f92'
+    context.stroke()
+    context.shadowBlur = 0
+    context.font = `700 ${size * 1.45}px 'Chakra Petch', sans-serif`
+    context.letterSpacing = '0px'
+    context.fillStyle = isUrgent ? '#1a0512' : '#ff7ab8'
+    context.fillText('!', x, y + size * 0.24)
   }
 
   resize(width: number, height: number, ratio: number) {

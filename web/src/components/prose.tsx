@@ -27,12 +27,21 @@ type Place = {
 const PlaceContext = createContext<() => Place>(() => ({}))
 
 /** Markdown as people read it. */
-export function Prose(props: Place & { text: string; class?: string }) {
+export function Prose(
+  props: Place & {
+    text: string
+    /** A text to sit down with, which some themes begin with a large letter. */
+    chapter?: boolean
+    class?: string
+  },
+) {
   const tokens = createMemo(() => parse(props.text))
+  // Out of a path or a link, no letter can be taken.
+  const beginsWithWords = () => (tokens()[0] as Tokens.Paragraph | undefined)?.tokens?.[0]?.type === 'text'
   const place = (): Place => ({ project: props.project, mentions: props.mentions, step: props.step })
   return (
     <PlaceContext value={place}>
-      <div class={cn('prose', props.class)}>
+      <div class={cn('prose', props.chapter && beginsWithWords() && 'chapter', props.class)}>
         <Parts tokens={tokens()} />
       </div>
     </PlaceContext>
@@ -101,7 +110,7 @@ function drawn(token: Token): JSX.Element {
         </del>
       )
     case 'codespan':
-      return <code>{(token as Tokens.Codespan).text}</code>
+      return <Code text={(token as Tokens.Codespan).text} />
     case 'br':
       return <br />
     case 'link': {
@@ -254,6 +263,26 @@ function PageLink(props: { token: PageToken }) {
             </Link>
           )}
         </Show>
+      )}
+    </Show>
+  )
+}
+
+/** Code in a sentence, which leads to the map if it is a path that is there. */
+function Code(props: { text: string }) {
+  const place = useContext(PlaceContext)
+  const code = () => <code>{props.text}</code>
+  return (
+    <Show when={place().mentions?.places.includes(props.text) && place().project} fallback={code()}>
+      {(project) => (
+        <Link
+          to="/$project"
+          params={{ project: project() }}
+          search={{ at: props.text }}
+          title="Show it on the map"
+        >
+          {code()}
+        </Link>
       )}
     </Show>
   )

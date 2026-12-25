@@ -114,6 +114,7 @@ function Opened(props: { project: string; id: number }) {
               fallback={<p class="text-muted">There is only a title. Say what should be done with “Edit”.</p>}
             >
               <Prose
+                chapter
                 text={text()}
                 project={props.project}
                 mentions={query.data.mentions}

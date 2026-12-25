@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/solid-query'
 import { useNavigate, useParams, useSearch } from '@tanstack/solid-router'
 import { createMemo, createSignal, Show } from 'solid-js'
-import { mapQuery, projectQuery } from '~/api/queries'
+import { adviceQuery, mapQuery, projectQuery } from '~/api/queries'
 import { Async, Empty, Page } from '~/components/shell/page'
 import { Button } from '~/components/ui/button'
+import { flagsOf } from '~/features/advice/weights'
 import { createMediaQuery } from '~/lib/media-query'
 import { look } from '~/lib/session'
 import { plural } from '~/lib/words'
@@ -26,6 +27,7 @@ export function MapPage() {
 function LoadedMap(props: { slug: string }) {
   const map = useQuery(() => mapQuery(props.slug))
   const project = useQuery(() => projectQuery(props.slug))
+  const advice = useQuery(() => adviceQuery(props.slug))
   const search = useSearch({ from: '/$project/' })
   useTitle(() => [project.data.name])
   const navigate = useNavigate()
@@ -68,6 +70,7 @@ function LoadedMap(props: { slug: string }) {
             model={model()}
             project={props.slug}
             selected={selected()}
+            flags={flagsOf(advice.data)}
             padding={padding()}
             label={`Map of ${project.data.name}. Arrow keys move it, plus and minus zoom.`}
             onSelect={select}
@@ -77,7 +80,7 @@ function LoadedMap(props: { slug: string }) {
           />
         </Show>
 
-        <Show when={hover()}>{(at) => <HoverCard {...at()} />}</Show>
+        <Show when={hover()}>{(at) => <HoverCard {...at()} advice={advice.data} />}</Show>
 
         <div class="pointer-events-none absolute inset-3 flex items-start justify-between gap-3 *:pointer-events-auto">
           <Show

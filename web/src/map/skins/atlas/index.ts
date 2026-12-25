@@ -16,7 +16,7 @@ import {
   Vector4,
   type WebGLRenderer,
 } from 'three'
-import type { Label } from '../../labels'
+import type { Flag, Label } from '../../labels'
 import type { MapModel, Name, Place } from '../../model'
 import { noise } from '../../noise'
 import { rgb, type Tone, toneAt } from '../../palette'
@@ -473,6 +473,30 @@ export class AtlasSkin implements Skin {
       }
     }
     context.globalAlpha = base
+  }
+
+  /** A plate of brass on its corner, as over somebody who has something to tell. */
+  flag(flag: Flag, x: number, y: number, size: number, context: CanvasRenderingContext2D) {
+    const isUrgent = flag === 'fix'
+    const half = size * 1.28
+    context.beginPath()
+    context.moveTo(x, y - half)
+    context.lineTo(x + half, y)
+    context.lineTo(x, y + half)
+    context.lineTo(x - half, y)
+    context.closePath()
+    context.shadowColor = isUrgent ? 'rgb(255 190 80 / 0.85)' : 'rgb(0 0 0 / 0.6)'
+    context.shadowBlur = isUrgent ? 12 : 5
+    context.fillStyle = isUrgent ? GOLD : '#1d140c'
+    context.fill()
+    context.shadowBlur = 0
+    context.lineWidth = 1.5
+    context.strokeStyle = isUrgent ? '#2a1a0a' : GOLD
+    context.stroke()
+    context.font = `700 ${size * 1.85}px 'Alegreya Sans', sans-serif`
+    context.letterSpacing = '0px'
+    context.fillStyle = isUrgent ? '#2a1a0a' : GOLD
+    context.fillText('!', x, y + size * 0.08)
   }
 
   resize(width: number, height: number) {

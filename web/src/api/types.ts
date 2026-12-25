@@ -7,7 +7,7 @@ export type Access = "read" | "write";
 
 export type AccountState = { "state": "setup" } | { "state": "signed-out" } | { "state": "signed-in", username: string, role: Role, workspace: string, };
 
-export type Action = "added-project" | "scanned" | "described" | "wrote" | "changed-rules" | "changed-skill" | "changed-routine" | "suggested" | "accepted" | "added-plan" | "finished-steps" | "finished-plan" | "collected" | "took-piece" | "reported";
+export type Action = "added-project" | "scanned" | "described" | "wrote" | "changed-rules" | "changed-skill" | "changed-routine" | "suggested" | "accepted" | "added-plan" | "finished-steps" | "finished-plan" | "collected" | "took-piece" | "reported" | "advised" | "followed-advice" | "dropped-advice";
 
 export type Activity = { id: number, 
 /**
@@ -18,6 +18,33 @@ project: [string, string] | null, who: string | null,
  * The token it was done with, or nothing for the browser.
  */
 via: string, action: Action, subject: string, count: number, at: number, };
+
+export type Advice = { number: number, weight: Weight, title: string, body: string, places: Array<AdvicePlace>, 
+/**
+ * What the text refers to.
+ */
+mentions: Mentions, state: AdviceState, 
+/**
+ * What came out of it, or why it was dropped.
+ */
+note: string, createdAt: number, who: string | null, via: string, updatedAt: number, 
+/**
+ * Who changed its state: a person, and the token they used if it was an AI.
+ */
+updatedBy: [string | null, string], };
+
+export type AdviceChange = { state: AdviceState, note: string | null, };
+
+/**
+ * Something on the map that a piece of advice is about.
+ */
+export type AdvicePlace = { key: string, 
+/**
+ * What it is called there, or nothing if it is gone.
+ */
+title: string | null, };
+
+export type AdviceState = "open" | "doing" | "done" | "dropped";
 
 /**
  * Something in a project that an AI could not settle.
@@ -405,7 +432,7 @@ sensitive: boolean, };
 /**
  * What a browser may have on screen that can become old.
  */
-export type Topic = "projects" | "map" | "wiki" | "rules" | "skills" | "suggestions" | "plans" | "vardrobe" | "routines" | "tokens" | "resync" | "connected";
+export type Topic = "projects" | "map" | "wiki" | "rules" | "skills" | "suggestions" | "plans" | "vardrobe" | "routines" | "advice" | "tokens" | "resync" | "connected";
 
 export type Waiting = { 
 /**
@@ -416,6 +443,11 @@ suggestions: number, blocked: Array<BlockedStep>,
  * What came up in a routine.
  */
 attention: Array<Attention>, };
+
+/**
+ * How much a piece of advice matters.
+ */
+export type Weight = "fix" | "improve" | "know";
 
 export type Wiki = { pages: Array<PageCard>, 
 /**

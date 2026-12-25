@@ -9,6 +9,7 @@ Avarx is a web app that you host yourself. Your AI fills it in while it works, a
 | Say to your AI | What you find in Avarx |
 | --- | --- |
 | “Vibemap this.” | **A map of the project.** Regions, files, classes and functions in one view, with the links between them. Press something, and everything connected to it lights up. |
+| “Vibecheck this.” | **Advice on the project:** what is worth fixing, what could be better, and what is good to know. Every piece has a number, so you can say “look into advice 3”. “Vibemap with advice” does both at once. |
 | “Write that down in the wiki.” | **A private wiki** for what matters but does not belong in the repository. Pages can be marked as sensitive, and then most AIs do not see them. |
 | “Vibe-sect this button.” | **The Vardrobe,** a collection of interface parts from all your projects. Each has a number, runs on its own, and can be used again: “Use No. 12 here.” |
 | “Do the plan.” | **Your plans,** ticked off step by step while you watch. You write them, and the AI says where it is stuck. |

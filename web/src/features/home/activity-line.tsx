@@ -21,6 +21,9 @@ const sentences: Record<Action, (entry: Activity) => string> = {
   collected: ({ subject }) => `put “${subject}” into the Vardrobe`,
   'took-piece': ({ subject }) => `took “${subject}” from the Vardrobe`,
   reported: ({ subject }) => `reported on “${subject}”`,
+  advised: ({ count }) => `gave ${plural(count, 'piece')} of advice`,
+  'followed-advice': ({ subject }) => `carried out the advice “${subject}”`,
+  'dropped-advice': ({ subject }) => `dropped the advice “${subject}”`,
 }
 
 /** One thing that happened: who, what, where and when. */

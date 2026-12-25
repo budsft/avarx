@@ -97,7 +97,7 @@ function Opened(props: { project: string; page: string }) {
               </div>
             </div>
           </header>
-          <Prose text={query.data.body} project={props.project} mentions={query.data.mentions} />
+          <Prose chapter text={query.data.body} project={props.project} mentions={query.data.mentions} />
           <LinkedFrom project={props.project} page={query.data.slug} />
           <History
             open={showing() === 'history'}

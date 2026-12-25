@@ -46,7 +46,7 @@
   }
 
   /* A text begins like a chapter. */
-  [data-theme='atlas'] .prose > p:first-child::first-letter {
+  [data-theme='atlas'] .chapter > p:first-child::first-letter {
     float: left;
     padding: 0.06em 0.1em 0 0;
     color: var(--mark);

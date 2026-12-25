@@ -1,6 +1,6 @@
 import type { WebGLRenderer } from 'three'
 import type { Camera } from './camera'
-import type { Label } from './labels'
+import type { Flag, Label } from './labels'
 import type { Link, MapModel, Name, Place, Region, Thing } from './model'
 import type { Tone } from './palette'
 
@@ -46,6 +46,8 @@ export interface Skin {
   /** How high things stand. Their labels are above them then, and not below. */
   height?(place: Place): number
   label(label: Label, context: CanvasRenderingContext2D): void
+  /** Marks a file that there is advice on. The size is half of its height. */
+  flag(flag: Flag, x: number, y: number, size: number, context: CanvasRenderingContext2D): void
   /** Fonts have to be there before the first label is measured. */
   readonly fonts: string[]
   resize(width: number, height: number, ratio: number): void

@@ -1,6 +1,6 @@
 import { WebGLRenderer } from 'three'
 import { Camera, clamp, type Padding } from './camera'
-import { Labels } from './labels'
+import { type Flag, Labels } from './labels'
 import {
   type Bounds,
   keyOf,
@@ -103,6 +103,12 @@ export class MapEngine {
       else this.fit(true)
     }
     this.placed = model.places.length > 0
+    this.wake()
+  }
+
+  /** Marks files that there is advice on, by their path. */
+  setFlags(flags: ReadonlyMap<string, Flag>) {
+    this.labels.setFlags(flags)
     this.wake()
   }
 

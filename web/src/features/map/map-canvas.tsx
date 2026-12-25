@@ -1,6 +1,7 @@
 import { createEffect, createSignal, onSettled } from 'solid-js'
 import { MapEngine } from '~/map/engine'
 import type { Padding } from '~/map/camera'
+import type { Flag } from '~/map/labels'
 import type { MapModel, Thing } from '~/map/model'
 import { tonesOf } from '~/map/palette'
 import { loadSkin } from '~/map/skins'
@@ -15,6 +16,8 @@ export function MapCanvas(props: {
   /** Changes with the project, so that another map is shown from its middle. */
   project: string
   selected: Thing | null
+  /** Files that there is advice on, by their path. */
+  flags: ReadonlyMap<string, Flag>
   padding: Padding
   label: string
   onSelect: (thing: Thing | null) => void
@@ -72,6 +75,10 @@ export function MapCanvas(props: {
         stale = true
       }
     },
+  )
+  createEffect(
+    () => ({ engine: engine(), flags: props.flags }),
+    ({ engine, flags }) => engine?.setFlags(flags),
   )
   createEffect(
     () => ({ engine: engine(), ambience: look().ambience }),

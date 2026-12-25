@@ -2,6 +2,7 @@ import { QueryClient, queryOptions } from '@tanstack/solid-query'
 import { ApiError, get } from './client'
 import type {
   Activity,
+  Advice,
   Device,
   MapView,
   PageVersion,
@@ -77,6 +78,12 @@ export const pageVersionsQuery = (slug: string, page: string) =>
   queryOptions({
     queryKey: ['wiki', slug, page, 'versions'],
     queryFn: ({ signal }) => get<PageVersion[]>(projectPath(slug, 'wiki', page, 'versions'), signal),
+  })
+
+export const adviceQuery = (slug: string) =>
+  queryOptions({
+    queryKey: ['advice', slug],
+    queryFn: ({ signal }) => get<Advice[]>(projectPath(slug, 'advice'), signal),
   })
 
 export const plansQuery = (slug: string) =>

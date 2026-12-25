@@ -8,7 +8,7 @@ import {
   SRGBColorSpace,
   type WebGLRenderer,
 } from 'three'
-import type { Label } from '../labels'
+import type { Flag, Label } from '../labels'
 import type { MapModel, Name, Place } from '../model'
 import { outline } from '../outline'
 import { rgb, token, type Tone, toneAt } from '../palette'
@@ -429,6 +429,21 @@ export class DiagramSkin implements Skin {
       context.fillText(label.more, x, y + size * 0.5 + 7)
     }
     context.globalAlpha = base
+  }
+
+  flag(flag: Flag, x: number, y: number, size: number, context: CanvasRenderingContext2D) {
+    const isUrgent = flag === 'fix'
+    context.beginPath()
+    context.arc(x, y, size, 0, Math.PI * 2)
+    context.fillStyle = this.css(isUrgent ? '--mark' : '--background')
+    context.fill()
+    context.lineWidth = 1.6
+    context.strokeStyle = this.css(isUrgent ? '--background' : '--mark')
+    context.stroke()
+    context.font = `760 ${size * 1.6}px 'Hanken Grotesk Variable', sans-serif`
+    context.letterSpacing = '0px'
+    context.fillStyle = this.css(isUrgent ? '--on-mark' : '--mark')
+    context.fillText('!', x, y + size * 0.06)
   }
 
   private readonly cached = new Map<string, string>()
