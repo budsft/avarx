@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>%title%</title>
+<style>
+  html { color-scheme: %stage%; background: %ground%; color: %ink%; font-family: system-ui, sans-serif; }
+  body {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    min-height: 100vh;
+    margin: 0;
+  }
+  #avarx-piece { width: max-content; max-width: 100%; }
+  /* A picture in small: wide things keep their width, and are made smaller as a whole. */
+  .avarx-small { overflow: hidden; }
+  .avarx-small #avarx-piece { max-width: 860px; }
+  .avarx-large { padding: 24px; }
+</style>
+<style>%css%</style>
+<body class="avarx-%size%">
+<div id="avarx-piece">
+%html%
+</div>
+<script>
+  (() => {
+    const piece = document.getElementById('avarx-piece')
+    const isSmall = document.body.classList.contains('avarx-small')
+    const fit = () => {
+      piece.style.zoom = ''
+      const scale = isSmall
+        ? Math.min((innerWidth - 56) / piece.offsetWidth, (innerHeight - 48) / piece.offsetHeight)
+        : piece.clientWidth / piece.scrollWidth
+      if (scale < 1) piece.style.zoom = scale
+      // Lets the page around it give it the room it needs.
+      parent.postMessage({ avarxHeight: piece.getBoundingClientRect().height + 48 }, '*')
+    }
+    new ResizeObserver(fit).observe(piece)
+    addEventListener('resize', fit)
+  })()
+</script>
+<script>
+%js%
+</script>

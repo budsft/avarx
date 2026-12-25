@@ -1,10 +1,11 @@
 import type { JSX } from '@solidjs/web'
 import { useQuery } from '@tanstack/solid-query'
-import { Link as WikiLink } from '@tanstack/solid-router'
+import { Link as PageLink } from '@tanstack/solid-router'
 import { createMemo, createSignal, For, Loading, Match, Show, Switch } from 'solid-js'
 import { errorMessage, put } from '~/api/client'
-import { queryClient, wikiQuery } from '~/api/queries'
+import { queryClient, vardrobeQuery, wikiQuery } from '~/api/queries'
 import type { Project } from '~/api/types'
+import { Path } from '~/components/path'
 import { Button } from '~/components/ui/button'
 import { Field, Input, Textarea } from '~/components/ui/field'
 import { notifyError } from '~/lib/notify'
@@ -229,8 +230,8 @@ function PlaceDetails(props: Props & { place: Place }) {
         }
       />
       <Show when={!props.place.outside}>
-        <p class="code mt-3 break-all text-muted">
-          <Show when={source()} fallback={props.place.key}>
+        <p class="mt-3 text-muted">
+          <Show when={source()} fallback={<Path path={props.place.key} />}>
             {(address) => (
               <a
                 href={address()}
@@ -238,7 +239,7 @@ function PlaceDetails(props: Props & { place: Place }) {
                 rel="noreferrer"
                 class="underline decoration-line-strong underline-offset-2 hover:text-foreground"
               >
-                {props.place.key}
+                <Path path={props.place.key} />
               </a>
             )}
           </Show>
@@ -253,6 +254,7 @@ function PlaceDetails(props: Props & { place: Place }) {
       </Show>
       <Loading>
         <InTheWiki project={props.project.slug} at={props.place.key} />
+        <InTheVardrobe project={props.project.slug} at={props.place.key} />
       </Loading>
       <LinkSection title="Leads to" links={props.place.out} end="to" onSelect={props.onSelect} />
       <LinkSection title="Used by" links={props.place.in} end="from" onSelect={props.onSelect} />
@@ -286,14 +288,40 @@ function InTheWiki(props: { project: string; at: string }) {
       <For each={pages()} keyed={(page) => page.slug}>
         {(page) => (
           <li>
-            <WikiLink
+            <PageLink
               to="/$project/wiki/$page"
               params={{ project: props.project, page: page().slug }}
               class="flex items-center gap-2 rounded-sm px-2 py-1 text-sm transition-colors hover:bg-wash"
             >
               <i class="icon-[lucide--file-text] size-3.5 shrink-0 text-faint" aria-hidden="true" />
               {page().title}
-            </WikiLink>
+            </PageLink>
+          </li>
+        )}
+      </For>
+    </Section>
+  )
+}
+
+/** Pieces that were cut out of a file. */
+function InTheVardrobe(props: { project: string; at: string }) {
+  const query = useQuery(() => vardrobeQuery())
+  const pieces = createMemo(() =>
+    query.data.filter(({ project, sourcePath }) => project[0] === props.project && sourcePath === props.at),
+  )
+  return (
+    <Section title="In the Vardrobe" count={pieces().length}>
+      <For each={pieces()} keyed={(piece) => piece.number}>
+        {(piece) => (
+          <li>
+            <PageLink
+              to="/vardrobe/$number"
+              params={{ number: String(piece().number) }}
+              class="flex items-center gap-2 rounded-sm px-2 py-1 text-sm transition-colors hover:bg-wash"
+            >
+              <i class="icon-[lucide--shirt] size-3.5 shrink-0 text-faint" aria-hidden="true" />
+              {piece().name}
+            </PageLink>
           </li>
         )}
       </For>

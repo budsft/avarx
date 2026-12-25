@@ -126,6 +126,53 @@ updatedAt: number | null, };
 
 export type PageVersion = { id: number, title: string, body: string, at: number, who: string | null, via: string, };
 
+export type Piece = { howTo: string, html: string, css: string, js: string, sourceCommit: string, files: Array<PieceFile>, 
+/**
+ * Slug and name of the projects that took it.
+ */
+usedIn: Array<[string, string]>, createdAt: number, number: number, name: string, kind: PieceKind, summary: string, tags: Array<string>, stage: Stage, 
+/**
+ * Whether it can be shown alive. Otherwise it has a picture, or nothing.
+ */
+runs: boolean, hasPicture: boolean, 
+/**
+ * Slug and name of the project it is from. The slug is gone with the project.
+ */
+project: [string | null, string], sourcePath: string, 
+/**
+ * In how many projects it is used.
+ */
+uses: number, updatedAt: number, who: string | null, via: string, };
+
+export type PieceCard = { number: number, name: string, kind: PieceKind, summary: string, tags: Array<string>, stage: Stage, 
+/**
+ * Whether it can be shown alive. Otherwise it has a picture, or nothing.
+ */
+runs: boolean, hasPicture: boolean, 
+/**
+ * Slug and name of the project it is from. The slug is gone with the project.
+ */
+project: [string | null, string], sourcePath: string, 
+/**
+ * In how many projects it is used.
+ */
+uses: number, updatedAt: number, who: string | null, via: string, };
+
+/**
+ * A file as it was in the project.
+ */
+export type PieceFile = { path: string, content: string, };
+
+/**
+ * The sections of the Vardrobe, in the order people see them.
+ */
+export type PieceKind = "button" | "input" | "dialog" | "menu" | "navigation" | "card" | "list" | "media" | "feedback" | "loading" | "chart" | "text" | "layout" | "effect" | "other";
+
+/**
+ * What a person can correct in the browser.
+ */
+export type PieceText = { name: string, kind: PieceKind, tags: Array<string>, summary: string, howTo: string, stage: Stage, };
+
 export type Plan = { id: number, title: string, state: PlanState, body: string, 
 /**
  * When its text was last changed, and by whom.
@@ -239,6 +286,11 @@ files: Array<SkillFile>,
  * When it was last changed. Saving sends back what was read.
  */
 updatedAt: number | null, };
+
+/**
+ * What a piece is shown on.
+ */
+export type Stage = "light" | "dark";
 
 /**
  * How much is known about a file.

@@ -7,6 +7,7 @@ mod plan;
 mod skill;
 mod start;
 mod suggest;
+mod vardrobe;
 mod wiki;
 
 use std::sync::{Arc, LazyLock};
@@ -105,6 +106,17 @@ tools! {
     "plan_update", "Report on a plan", writes: true, plan::update as plan::Update,
     "Tells the person how far the work on a plan is: call it when you begin a step, when it is done, and \
      when something is in the way. They watch this in the browser.";
+
+    "vardrobe_find", "Look into the Vardrobe", writes: false, vardrobe::find as vardrobe::Find,
+    "Parts of interfaces that were taken out of projects to be used again: buttons, dialogs, cards and \
+     more. Look here before you design one, when the person wants something that they have liked before.";
+
+    "vardrobe_get", "Take a piece", writes: false, vardrobe::get as vardrobe::Get,
+    "Everything about one piece: how to use it, code that runs on its own, and the original code.";
+
+    "vardrobe_save", "Put a piece in", writes: true, vardrobe::save as vardrobe::Save,
+    "Puts a part of an interface into the Vardrobe, or corrects one that is there. Read the skill \
+     `vibesect` first: the code has to run without the project it is from.";
 
     "suggest", "Suggest a change", writes: true, suggest::suggest as suggest::Suggest,
     "Proposes a change to rules, skills or plans, or a new skill or plan. You cannot change these \

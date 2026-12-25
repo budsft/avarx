@@ -64,6 +64,10 @@
     --display-case: none;
     --type-size: 0.9375rem;
 
+    /* The grounds that pieces of the Vardrobe are shown on. The server draws the same. */
+    --stage-light: #f6f7f8;
+    --stage-dark: #14161a;
+
     --round-xs: 5px;
     --round-sm: 7px;
     --round-md: 10px;

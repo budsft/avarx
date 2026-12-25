@@ -1,9 +1,10 @@
-Avarx keeps what this person's AIs should know about their projects: rules, maps of the code, a private wiki, plans and a collection of interface parts. They read it in the browser.
+Avarx keeps what this person's AIs should know about their projects: rules, maps of the code, a private wiki, plans, and the Vardrobe, a collection of interface parts. They read it in the browser.
 
 Call `start` with your folder and repository when you begin to work in a project. Follow the rules it gives you as if they were in a local AGENTS.md.
 
 What the person may say, and the skill for it:
 - "vibemap", "map this project", "update the map": `vibemap`
+- "vibe-sect this button", "take that dialog into the Vardrobe", "use No. 12 here": `vibesect`
 - "do the plan", "look at the plan", "go on with the plan": `plan`
 - "write that down", "put it in the wiki", or you learn something that the next one should know: `wiki`
 

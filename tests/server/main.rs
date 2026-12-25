@@ -8,4 +8,5 @@ mod plans;
 mod projects;
 mod steering;
 mod support;
+mod vardrobe;
 mod wiki;

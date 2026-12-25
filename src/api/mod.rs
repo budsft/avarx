@@ -13,6 +13,7 @@ mod scan;
 mod skills;
 mod suggestions;
 mod v1;
+mod vardrobe;
 mod wiki;
 
 use axum::{
@@ -69,6 +70,10 @@ pub fn router(app: AppState) -> Router {
         .route("/suggestions", get(suggestions::open))
         .route("/suggestions/{id}/accept", post(suggestions::accept))
         .route("/suggestions/{id}/decline", post(suggestions::decline))
+        .route("/vardrobe", get(vardrobe::list))
+        .route("/vardrobe/{number}", get(vardrobe::read).put(vardrobe::change).delete(vardrobe::remove))
+        .route("/vardrobe/{number}/preview", get(vardrobe::preview))
+        .route("/vardrobe/{number}/picture", get(vardrobe::picture))
         .route("/events", get(events::follow))
         .fallback(unknown_route)
         .layer(DefaultBodyLimit::max(MAX_BODY))

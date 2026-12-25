@@ -18,6 +18,7 @@ pub mod state;
 pub mod suggestions;
 pub mod text;
 pub mod tools;
+pub mod vardrobe;
 pub mod waiting;
 mod web;
 pub mod wiki;

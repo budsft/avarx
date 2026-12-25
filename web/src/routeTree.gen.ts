@@ -22,6 +22,8 @@ import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsAccountRouteImport } from './routes/settings.account'
 import { Route as SettingsConnectRouteImport } from './routes/settings.connect'
 import { Route as SettingsLookRouteImport } from './routes/settings.look'
+import { Route as VardrobeIndexRouteImport } from './routes/vardrobe.index'
+import { Route as VardrobeNumberRouteImport } from './routes/vardrobe.$number'
 import { Route as ProjectPlansIndexRouteImport } from './routes/$project.plans.index'
 import { Route as ProjectPlansPlanRouteImport } from './routes/$project.plans.$plan'
 import { Route as ProjectPlansNewRouteImport } from './routes/$project.plans.new'
@@ -96,6 +98,16 @@ const SettingsLookRoute = SettingsLookRouteImport.update({
   path: '/look',
   getParentRoute: () => SettingsRoute,
 } as any)
+const VardrobeIndexRoute = VardrobeIndexRouteImport.update({
+  id: '/vardrobe/',
+  path: '/vardrobe/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VardrobeNumberRoute = VardrobeNumberRouteImport.update({
+  id: '/vardrobe/$number',
+  path: '/vardrobe/$number',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectPlansIndexRoute = ProjectPlansIndexRouteImport.update({
   id: '/plans/',
   path: '/plans/',
@@ -153,8 +165,10 @@ export interface FileRoutesByFullPath {
   '/settings/account': typeof SettingsAccountRoute
   '/settings/connect': typeof SettingsConnectRoute
   '/settings/look': typeof SettingsLookRoute
+  '/vardrobe/$number': typeof VardrobeNumberRoute
   '/$project/': typeof ProjectIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/vardrobe/': typeof VardrobeIndexRoute
   '/$project/plans/$plan': typeof ProjectPlansPlanRoute
   '/$project/plans/new': typeof ProjectPlansNewRoute
   '/$project/wiki/$page': typeof ProjectWikiPageRoute
@@ -173,8 +187,10 @@ export interface FileRoutesByTo {
   '/settings/account': typeof SettingsAccountRoute
   '/settings/connect': typeof SettingsConnectRoute
   '/settings/look': typeof SettingsLookRoute
+  '/vardrobe/$number': typeof VardrobeNumberRoute
   '/$project': typeof ProjectIndexRoute
   '/settings': typeof SettingsIndexRoute
+  '/vardrobe': typeof VardrobeIndexRoute
   '/$project/plans/$plan': typeof ProjectPlansPlanRoute
   '/$project/plans/new': typeof ProjectPlansNewRoute
   '/$project/wiki/$page': typeof ProjectWikiPageRoute
@@ -198,8 +214,10 @@ export interface FileRoutesById {
   '/settings/account': typeof SettingsAccountRoute
   '/settings/connect': typeof SettingsConnectRoute
   '/settings/look': typeof SettingsLookRoute
+  '/vardrobe/$number': typeof VardrobeNumberRoute
   '/$project/': typeof ProjectIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/vardrobe/': typeof VardrobeIndexRoute
   '/$project/plans/$plan': typeof ProjectPlansPlanRoute
   '/$project/plans/new': typeof ProjectPlansNewRoute
   '/$project/wiki/$page': typeof ProjectWikiPageRoute
@@ -223,8 +241,10 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/connect'
     | '/settings/look'
+    | '/vardrobe/$number'
     | '/$project/'
     | '/settings/'
+    | '/vardrobe/'
     | '/$project/plans/$plan'
     | '/$project/plans/new'
     | '/$project/wiki/$page'
@@ -243,8 +263,10 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/connect'
     | '/settings/look'
+    | '/vardrobe/$number'
     | '/$project'
     | '/settings'
+    | '/vardrobe'
     | '/$project/plans/$plan'
     | '/$project/plans/new'
     | '/$project/wiki/$page'
@@ -267,8 +289,10 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/connect'
     | '/settings/look'
+    | '/vardrobe/$number'
     | '/$project/'
     | '/settings/'
+    | '/vardrobe/'
     | '/$project/plans/$plan'
     | '/$project/plans/new'
     | '/$project/wiki/$page'
@@ -285,6 +309,8 @@ export interface RootRouteChildren {
   ProjectRoute: typeof ProjectRouteWithChildren
   GuideRoute: typeof GuideRouteWithChildren
   SettingsRoute: typeof SettingsRouteWithChildren
+  VardrobeNumberRoute: typeof VardrobeNumberRoute
+  VardrobeIndexRoute: typeof VardrobeIndexRoute
 }
 
 declare module '@tanstack/solid-router' {
@@ -379,6 +405,20 @@ declare module '@tanstack/solid-router' {
       fullPath: '/settings/look'
       preLoaderRoute: typeof SettingsLookRouteImport
       parentRoute: typeof SettingsRoute
+    }
+    '/vardrobe/': {
+      id: '/vardrobe/'
+      path: '/vardrobe'
+      fullPath: '/vardrobe/'
+      preLoaderRoute: typeof VardrobeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vardrobe/$number': {
+      id: '/vardrobe/$number'
+      path: '/vardrobe/$number'
+      fullPath: '/vardrobe/$number'
+      preLoaderRoute: typeof VardrobeNumberRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/$project/plans/': {
       id: '/$project/plans/'
@@ -524,6 +564,8 @@ const rootRouteChildren: RootRouteChildren = {
   ProjectRoute: ProjectRouteWithChildren,
   GuideRoute: GuideRouteWithChildren,
   SettingsRoute: SettingsRouteWithChildren,
+  VardrobeNumberRoute: VardrobeNumberRoute,
+  VardrobeIndexRoute: VardrobeIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

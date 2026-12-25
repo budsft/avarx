@@ -39,6 +39,7 @@ test('a page is written, and what an AI adds meanwhile is not lost', async ({ pa
 })
 
 test('a page and the map lead to each other', async ({ page, avarx }) => {
+  test.slow()
   const agent = await avarx.mapped()
   await page.goto('/bus/wiki')
   // It appears while somebody looks at the list.

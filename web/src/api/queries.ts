@@ -5,6 +5,8 @@ import type {
   Device,
   MapView,
   PageVersion,
+  Piece,
+  PieceCard,
   PlanCard,
   PlanView,
   Project,
@@ -110,6 +112,18 @@ export const suggestionsQuery = () =>
   queryOptions({
     queryKey: ['suggestions'],
     queryFn: ({ signal }) => get<Suggestion[]>('/suggestions', signal),
+  })
+
+export const vardrobeQuery = () =>
+  queryOptions({
+    queryKey: ['vardrobe'],
+    queryFn: ({ signal }) => get<PieceCard[]>('/vardrobe', signal),
+  })
+
+export const pieceQuery = (number: number) =>
+  queryOptions({
+    queryKey: ['vardrobe', number],
+    queryFn: ({ signal }) => get<Piece>(`/vardrobe/${number}`, signal),
   })
 
 /** What needs a person, for the front page and the marks on the menu. */
