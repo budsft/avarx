@@ -1,4 +1,3 @@
-import { Color } from 'three'
 import type { Theme } from '~/api/types'
 
 /** The colours of one region: strong for its files, the others for its ground. */
@@ -70,9 +69,6 @@ export function rgb(css: string): [number, number, number] {
   known.set(css, value)
   return value
 }
-
-/** The same for light that is still to be added up, before it goes to a screen. */
-export const linear = (css: string) => new Color().setRGB(...rgb(css)).convertSRGBToLinear()
 
 /** What a token such as `--mark` is in the current theme. */
 export const token = (name: string) =>

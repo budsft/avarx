@@ -153,7 +153,9 @@ function Sections(props: {
         >
           <i class="icon-[lucide--shirt] size-4 shrink-0" aria-hidden="true" />
           Everything
-          <span class="figures ml-auto font-normal text-faint group-aria-pressed:text-muted">{props.pieces.length}</span>
+          <span class="figures ml-auto font-normal text-faint group-aria-pressed:text-muted">
+            {props.pieces.length}
+          </span>
         </button>
       </li>
       <For each={kinds}>
@@ -168,7 +170,9 @@ function Sections(props: {
             >
               <i class={[icon, 'size-4 shrink-0']} aria-hidden="true" />
               {name}
-              <span class="figures ml-auto font-normal text-faint group-aria-pressed:text-muted">{counts().get(kind)}</span>
+              <span class="figures ml-auto font-normal text-faint group-aria-pressed:text-muted">
+                {counts().get(kind)}
+              </span>
             </button>
           </li>
         )}

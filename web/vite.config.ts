@@ -27,6 +27,7 @@ export default defineConfig(({ mode }) => ({
           groups: [
             { name: 'framework', test: /node_modules.*(solid-js|@solidjs|@tanstack)/ },
             { name: 'scenery', test: /node_modules.three/ },
+            { name: 'text', test: /node_modules.marked/ },
             { name: 'interface', test: /node_modules/ },
           ],
         },
