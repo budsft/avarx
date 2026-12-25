@@ -282,8 +282,10 @@ fn check(text: &PageText) -> Result<(&str, String)> {
 
 /// The front page shows what was written. The title of a sensitive page may
 /// already say too much there.
+const SENSITIVE_PAGE: &str = "a sensitive page";
+
 fn shown(title: &str, sensitive: bool) -> &str {
-    if sensitive { "a sensitive page" } else { title }
+    if sensitive { SENSITIVE_PAGE } else { title }
 }
 
 /// Adds a page and gives its address.
@@ -359,10 +361,32 @@ pub async fn change(
     .bind(id)
     .execute(&mut *tx)
     .await?;
+    if sensitive && !was_sensitive {
+        hide_titles(&mut tx, project.id, id).await?;
+    }
     let subject = shown(title, sensitive);
     activity::note(&mut tx, caller, Some(project.id), Action::Wrote, subject, 1).await?;
     tx.commit().await?;
     app.events.send(caller, Topic::Wiki, Some(&project.slug));
+    Ok(())
+}
+
+/// Takes the titles that a page had while it was open off the front page.
+async fn hide_titles(
+    tx: &mut Transaction<'static, Sqlite>,
+    project_id: i64,
+    page_id: i64,
+) -> Result<()> {
+    sqlx::query(
+        "UPDATE activity SET subject = ?1 WHERE project_id = ?2 AND action = ?3
+            AND subject IN (SELECT title FROM page_versions WHERE page_id = ?4)",
+    )
+    .bind(SENSITIVE_PAGE)
+    .bind(project_id)
+    .bind(Action::Wrote)
+    .bind(page_id)
+    .execute(&mut **tx)
+    .await?;
     Ok(())
 }
 
