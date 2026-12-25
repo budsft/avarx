@@ -1,0 +1,10 @@
+/target
+data/
+/web/node_modules
+/web/dist
+/web/.tanstack
+/web/test-results
+/web/playwright-report
+.env
+.env.*
+!.env.example

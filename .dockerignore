@@ -1,0 +1,14 @@
+*
+!Cargo.toml
+!Cargo.lock
+!migrations
+!skills
+!src
+!web
+web/node_modules
+web/dist
+web/e2e
+web/test-results
+web/playwright-report
+# Where somebody has started the server, there is a database.
+**/data

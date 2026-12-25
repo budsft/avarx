@@ -1,0 +1,38 @@
+name: avarx
+
+services:
+  avarx:
+    image: ghcr.io/budsft/avarx:${AVARX_VERSION:-latest}
+    build: .
+    # Only matters when AVARX_DATA is a folder: it has to belong to this user.
+    user: "${PUID:-1000}:${PGID:-1000}"
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+      AVARX_URL: ${AVARX_URL:-}
+      AVARX_IMAGE: ghcr.io/budsft/avarx:${AVARX_VERSION:-latest}
+    ports:
+      - "${AVARX_ADDRESS:-127.0.0.1}:${AVARX_PORT:-8900}:8900"
+    volumes:
+      - ${AVARX_DATA:-data}:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # HTTPS with a certificate that renews itself. Set AVARX_HOST and
+  # COMPOSE_PROFILES=https in .env.
+  caddy:
+    profiles: [https]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${AVARX_HOST:-localhost} --to avarx:8900
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - certificates:/data
+    depends_on: [avarx]
+
+volumes:
+  data:
+  certificates:

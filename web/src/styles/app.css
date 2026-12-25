@@ -1,0 +1,442 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/hanken-grotesk/wght.css';
+@import '@fontsource-variable/hanken-grotesk/wght-italic.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+@import '@fontsource/alegreya-sans/400.css';
+@import '@fontsource/alegreya-sans/400-italic.css';
+@import '@fontsource/alegreya-sans/500.css';
+@import '@fontsource/alegreya-sans/700.css';
+@import '@fontsource/im-fell-english-sc/400.css';
+@import '@fontsource/chakra-petch/400.css';
+@import '@fontsource/chakra-petch/500.css';
+@import '@fontsource/chakra-petch/600.css';
+@import '@fontsource/chakra-petch/700.css';
+@import './atlas.css';
+@import './cyberpunk.css';
+
+@plugin '@iconify/tailwind4';
+
+/* Themes -------------------------------------------------------------------
+   Every theme sets the same tokens, and nothing takes a colour from anywhere
+   else. `mark` is the X on the map: what is selected, and what is news. */
+
+@custom-variant dark {
+  &:where([data-theme='atlas'] *, [data-theme='cyberpunk'] *, [data-mode='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-mode='system'] *) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant atlas (&:where([data-theme='atlas'], [data-theme='atlas'] *));
+@custom-variant cyberpunk (&:where([data-theme='cyberpunk'], [data-theme='cyberpunk'] *));
+
+@layer base {
+  [data-theme] {
+    color-scheme: light;
+    --background: oklch(0.98 0.003 230);
+    --surface: oklch(1 0 0);
+    --raised: oklch(1 0 0);
+    --foreground: oklch(0.235 0.02 250);
+    --muted-foreground: oklch(0.47 0.018 250);
+    --faint-foreground: oklch(0.55 0.016 250);
+    --line: oklch(0.235 0.02 250 / 0.11);
+    --line-strong: oklch(0.235 0.02 250 / 0.24);
+    --wash: oklch(0.235 0.02 250 / 0.045);
+    --wash-strong: oklch(0.235 0.02 250 / 0.09);
+    --mark: oklch(0.585 0.21 32);
+    --on-mark: oklch(1 0 0);
+    --primary: var(--foreground);
+    --on-primary: oklch(0.985 0.003 230);
+    --good: oklch(0.52 0.12 158);
+    --warn: oklch(0.56 0.125 68);
+    --danger: oklch(0.52 0.19 20);
+    --shadow: oklch(0.235 0.03 250 / 0.14);
+
+    --type-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+    --type-display: var(--type-sans);
+    --display-weight: 620;
+    --display-tracking: -0.022em;
+    --display-case: none;
+    --type-size: 0.9375rem;
+
+    /* The grounds that pieces of the Vardrobe are shown on. The server draws the same. */
+    --stage-light: #f6f7f8;
+    --stage-dark: #14161a;
+
+    --round-xs: 5px;
+    --round-sm: 7px;
+    --round-md: 10px;
+    --round-lg: 14px;
+    --round-xl: 18px;
+  }
+
+  [data-theme='default'][data-mode='dark'] {
+    @apply dark-tokens;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    [data-theme='default'][data-mode='system'] {
+      @apply dark-tokens;
+    }
+  }
+
+  [data-theme='atlas'] {
+    color-scheme: dark;
+    --background: oklch(0.158 0.014 60);
+    --surface: oklch(0.19 0.017 62);
+    --raised: oklch(0.212 0.02 64);
+    --foreground: oklch(0.885 0.036 84);
+    --muted-foreground: oklch(0.715 0.042 78);
+    --faint-foreground: oklch(0.61 0.042 74);
+    --line: oklch(0.74 0.075 78 / 0.19);
+    --line-strong: oklch(0.74 0.075 78 / 0.42);
+    --wash: oklch(0.8 0.08 78 / 0.06);
+    --wash-strong: oklch(0.8 0.08 78 / 0.12);
+    --mark: oklch(0.8 0.135 76);
+    --on-mark: oklch(0.19 0.03 60);
+    --primary: oklch(0.75 0.095 76);
+    --on-primary: oklch(0.18 0.03 60);
+    --good: oklch(0.74 0.095 150);
+    --warn: oklch(0.8 0.125 82);
+    --danger: oklch(0.67 0.16 32);
+    --shadow: oklch(0.05 0.01 60 / 0.7);
+
+    --type-sans: 'Alegreya Sans', ui-sans-serif, system-ui, sans-serif;
+    --type-display: 'IM Fell English SC', 'Iowan Old Style', Georgia, serif;
+    --display-weight: 400;
+    --display-tracking: 0.005em;
+
+    --round-xs: 2px;
+    --round-sm: 2px;
+    --round-md: 3px;
+    --round-lg: 3px;
+    --round-xl: 4px;
+  }
+
+  [data-theme='cyberpunk'] {
+    color-scheme: dark;
+    --background: oklch(0.135 0.038 286);
+    --surface: oklch(0.172 0.048 284);
+    --raised: oklch(0.198 0.056 283);
+    --foreground: oklch(0.945 0.028 205);
+    --muted-foreground: oklch(0.755 0.06 228);
+    --faint-foreground: oklch(0.65 0.075 250);
+    --line: oklch(0.84 0.14 202 / 0.19);
+    --line-strong: oklch(0.84 0.14 202 / 0.46);
+    --wash: oklch(0.84 0.14 202 / 0.07);
+    --wash-strong: oklch(0.84 0.14 202 / 0.14);
+    --mark: oklch(0.7 0.255 352);
+    --on-mark: oklch(0.14 0.04 340);
+    --primary: oklch(0.87 0.145 202);
+    --on-primary: oklch(0.16 0.05 260);
+    --good: oklch(0.86 0.2 152);
+    --warn: oklch(0.91 0.18 102);
+    --danger: oklch(0.69 0.225 22);
+    --shadow: oklch(0.05 0.04 290 / 0.75);
+
+    --type-sans: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
+    --type-display: var(--type-sans);
+    --display-weight: 700;
+    --display-tracking: 0.01em;
+
+    --round-xs: 0px;
+    --round-sm: 0px;
+    --round-md: 0px;
+    --round-lg: 0px;
+    --round-xl: 0px;
+  }
+
+  * {
+    border-color: var(--line);
+  }
+
+  /* Alegreya is drawn small on its body. */
+  html[data-theme='atlas'] {
+    font-size: 107%;
+  }
+
+  html {
+    background: var(--background);
+    scrollbar-color: var(--line-strong) transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--type-sans);
+    font-size: var(--type-size);
+    line-height: 1.5;
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--mark);
+    outline-offset: 2px;
+  }
+
+  button,
+  [role='button'],
+  summary {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--mark);
+    color: var(--on-mark);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      transition-delay: 0s !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@utility dark-tokens {
+  color-scheme: dark;
+  --background: oklch(0.175 0.011 250);
+  --surface: oklch(0.21 0.012 250);
+  --raised: oklch(0.24 0.013 250);
+  --foreground: oklch(0.94 0.007 240);
+  --muted-foreground: oklch(0.735 0.014 245);
+  --faint-foreground: oklch(0.64 0.015 245);
+  --line: oklch(0.94 0.007 240 / 0.105);
+  --line-strong: oklch(0.94 0.007 240 / 0.25);
+  --wash: oklch(0.94 0.007 240 / 0.05);
+  --wash-strong: oklch(0.94 0.007 240 / 0.1);
+  --mark: oklch(0.7 0.19 36);
+  --on-mark: oklch(0.17 0.03 36);
+  --on-primary: oklch(0.19 0.012 250);
+  --good: oklch(0.76 0.13 158);
+  --warn: oklch(0.82 0.125 82);
+  --danger: oklch(0.71 0.16 20);
+  --shadow: oklch(0.05 0.01 250 / 0.6);
+}
+
+@theme inline {
+  --font-sans: var(--type-sans);
+  --font-display: var(--type-display);
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted-foreground);
+  --color-faint: var(--faint-foreground);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-wash: var(--wash);
+  --color-wash-strong: var(--wash-strong);
+  --color-mark: var(--mark);
+  --color-on-mark: var(--on-mark);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+
+  --radius-xs: var(--round-xs);
+  --radius-sm: var(--round-sm);
+  --radius-md: var(--round-md);
+  --radius-lg: var(--round-lg);
+  --radius-xl: var(--round-xl);
+
+  --shadow-float: 0 1px 2px var(--shadow), 0 14px 36px -10px var(--shadow);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* State attributes the headless components set. */
+@custom-variant data-open (&:where([data-open]:not([data-open='false'])));
+@custom-variant data-checked (&:where([data-checked]:not([data-checked='false'])));
+@custom-variant data-disabled (&:where([data-disabled]:not([data-disabled='false'])));
+@custom-variant data-highlighted (&:where([data-highlighted]:not([data-highlighted='false'])));
+@custom-variant data-selected (&:where([data-selected]:not([data-selected='false'])));
+
+/* Type --------------------------------------------------------------------- */
+
+@utility display {
+  font-family: var(--type-display);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  line-height: 1.12;
+}
+
+/* Numbers that change or stand below each other. */
+@utility figures {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Paths and names from code, a little smaller because mono runs wide. */
+@utility code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  font-variant-ligatures: none;
+}
+
+/* Surfaces ------------------------------------------------------------------ */
+
+/* What lies on the page or floats above the map. Its frame is the theme's. */
+@utility panel {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: var(--round-lg);
+  background: var(--raised);
+}
+
+/* A region's colour. Set `--tone` from `toneOf()`. */
+@utility bg-tone {
+  background-color: var(--tone);
+}
+
+@utility bg-tone-soft {
+  background-color: color-mix(in oklab, var(--tone) 16%, transparent);
+}
+
+/* A text that people and AIs have written in Markdown. */
+@utility prose {
+  overflow-wrap: break-word;
+
+  & > * + * {
+    margin-top: 1em;
+  }
+
+  & h2,
+  & h3,
+  & h4 {
+    font-family: var(--type-display);
+    font-weight: var(--display-weight);
+    letter-spacing: var(--display-tracking);
+    line-height: 1.2;
+  }
+
+  & h2 {
+    margin-top: 1.9em;
+    font-size: 1.3em;
+  }
+
+  & h3 {
+    margin-top: 1.6em;
+    font-size: 1.1em;
+  }
+
+  & h4 {
+    margin-top: 1.4em;
+    font-size: 1em;
+  }
+
+  & > :first-child {
+    margin-top: 0;
+  }
+
+  & ul,
+  & ol {
+    padding-left: 1.35em;
+  }
+
+  & ul {
+    list-style: disc;
+  }
+
+  & li:not(.step) > :is(div, p) {
+    margin-block: 0.6em;
+  }
+
+  /* Steps of a plan bring their own mark. */
+  & :is(ul, ol):has(> .step) {
+    padding-left: 0;
+  }
+
+  & .step + .step,
+  & .step > div > :is(ul, ol) {
+    margin-top: 0.7em;
+  }
+
+  & ol {
+    list-style: decimal;
+  }
+
+  & li::marker {
+    color: var(--faint-foreground);
+  }
+
+  & li + li,
+  & li > :is(ul, ol) {
+    margin-top: 0.35em;
+  }
+
+  & a {
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 3px;
+
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  & strong {
+    font-weight: 650;
+  }
+
+  & code:not(pre > code) {
+    border-radius: var(--round-xs);
+    background: var(--wash-strong);
+    padding: 0.12em 0.35em;
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+  }
+
+  & blockquote {
+    border-left: 1px solid var(--line-strong);
+    padding-left: 1.1em;
+    color: var(--muted-foreground);
+  }
+
+  & hr {
+    margin-block: 2em;
+  }
+
+  & table {
+    width: 100%;
+    font-size: 0.94em;
+  }
+
+  & th {
+    border-bottom: 1px solid var(--line-strong);
+    padding: 0.4em 1.2em 0.4em 0;
+    text-align: left;
+    font-weight: 600;
+  }
+
+  & td {
+    border-bottom: 1px solid var(--line);
+    padding: 0.4em 1.2em 0.4em 0;
+    vertical-align: top;
+  }
+}

@@ -1,0 +1,59 @@
+/* Cyberpunk: glass with cut corners, lit from its edge. Where a browser does
+   not know cut corners, they stay square. */
+
+@layer utilities {
+  [data-theme='cyberpunk'] .panel {
+    border-color: var(--line-strong);
+    background-color: color-mix(in oklab, var(--raised) 93%, transparent);
+    background-image:
+      linear-gradient(180deg, oklch(0.84 0.14 202 / 0.07), transparent 5.5rem),
+      repeating-linear-gradient(0deg, oklch(0.95 0.03 210 / 0.022) 0 1px, transparent 1px 3px);
+    box-shadow:
+      0 0 0 1px oklch(0.1 0.04 286 / 0.8),
+      0 0 26px -8px oklch(0.84 0.14 202 / 0.42),
+      inset 0 0 22px -12px oklch(0.84 0.14 202 / 0.5);
+  }
+
+  @supports (corner-shape: bevel) {
+    [data-theme='cyberpunk'] .panel {
+      border-radius: 0 16px 0 16px;
+      corner-shape: bevel;
+    }
+
+    [data-theme='cyberpunk'] [data-slot='button'] {
+      border-radius: 0 9px 0 9px;
+      corner-shape: bevel;
+    }
+  }
+
+  [data-theme='cyberpunk'] .rail {
+    border-color: var(--line-strong);
+    box-shadow: 0 0 22px -6px oklch(0.84 0.14 202 / 0.35);
+    background-image: repeating-linear-gradient(
+      0deg,
+      oklch(0.95 0.03 210 / 0.022) 0 1px,
+      transparent 1px 3px
+    );
+  }
+
+  [data-theme='cyberpunk'] .display {
+    text-shadow:
+      1.5px 0 0 oklch(0.7 0.255 352 / 0.42),
+      -1.5px 0 0 oklch(0.87 0.145 202 / 0.42);
+  }
+
+  [data-theme='cyberpunk'] [data-slot='button'].bg-primary {
+    box-shadow: 0 0 18px -4px oklch(0.87 0.145 202 / 0.65);
+  }
+
+  /* The way in, on pages that are not a map. */
+  [data-theme='cyberpunk'] main {
+    background-image: radial-gradient(70rem 30rem at 78% -8rem, oklch(0.4 0.18 330 / 0.17), transparent 70%);
+  }
+
+  [data-theme='cyberpunk'] .prose :is(h2, h3)::before {
+    margin-right: 0.45em;
+    color: var(--mark);
+    content: '//' / '';
+  }
+}

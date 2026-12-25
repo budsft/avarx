@@ -1,0 +1,37 @@
+import { expect, test } from './test'
+
+test('a person writes a plan and watches an AI do it', async ({ page, avarx }) => {
+  const agent = await avarx.mapped()
+  await page.goto('/bus/plans')
+  await page.getByRole('link', { name: 'New plan' }).click()
+  await page.getByLabel('What it is about').fill('Remember the stop')
+  const text = page.getByRole('textbox', { name: 'Plan' })
+  await text.fill('Riders lose their place.')
+  await page.getByRole('button', { name: 'Add a step' }).click()
+  await text.press('Control+End')
+  await text.pressSequentially('Keep the last stop\nOffer it again\n\n')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('0 of 2 steps')).toBeVisible()
+
+  const read = await agent.call('plan_read', { project: 'bus' })
+  const [plan] = /(?<=Plan )\d+/.exec(read) ?? []
+  const [first, second] = [...read.matchAll(/⟦(\d+) todo⟧/g)].map(([, id]) => Number(id))
+  const update = (step: number | undefined, state: string, note?: string) =>
+    agent.call('plan_update', { project: 'bus', plan: Number(plan), steps: [{ step, state, note }] })
+  await update(first, 'doing')
+  await expect(page.getByText('Claude began just now')).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Doing' })).toBeChecked()
+  await update(first, 'done')
+  await expect(page.getByRole('checkbox', { name: 'Keep the last stop' })).toBeChecked()
+  await update(second, 'blocked', 'The design in `web/app.ts` is missing.')
+  await expect(page.getByRole('link', { name: 'web/app.ts' })).toBeVisible()
+
+  // It stands on the front page until the person has dealt with it.
+  await page.getByRole('link', { name: 'Projects' }).click()
+  await page.getByRole('link', { name: 'Offer it again' }).click()
+  await page.getByRole('checkbox', { name: 'Offer it again' }).click()
+  await expect(page.getByText('Finished just now')).toBeVisible()
+  await page.getByRole('link', { name: 'Projects' }).click()
+  await expect(page.getByRole('heading', { name: 'bus', exact: false }).first()).toBeVisible()
+  await expect(page.getByText('Needs you')).toBeHidden()
+})
