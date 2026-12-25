@@ -15,11 +15,9 @@ import { rgb, token, type Tone, toneAt } from '../palette'
 import { between, type Ribbon, Ribbons } from '../ribbon'
 import { areas, borders, painted, squares } from '../shapes'
 import type { Focus, Frame, Skin } from '../skin'
+import { shapeOf, spotVertex } from './spots'
 
 type Painted = Mesh<BufferGeometry, ShaderMaterial>
-
-/** Pixels around a place in which its rings are drawn. */
-const RIM = 9
 
 const paper = /* glsl */ `
   uniform vec3 line;
@@ -75,31 +73,6 @@ const borderVertex = /* glsl */ `
     vShown = 1.0 - hush * 0.6 * step(0.5, abs(part - chosen));
     vAcross = outward.z * 1.75;
     vec2 p = position.xz + outward.xy * vAcross * unit;
-    gl_Position = projectionMatrix * viewMatrix * vec4(p.x, 0.0, p.y, 1.0);
-  }
-`
-
-const spotVertex = /* glsl */ `
-  attribute vec3 spot;
-  attribute vec3 strong;
-  attribute vec3 soft;
-  attribute vec4 traits;
-  attribute float lit;
-  uniform float unit;
-  varying vec2 vAt;
-  varying float vRadius;
-  varying vec3 vStrong;
-  varying vec3 vSoft;
-  varying vec4 vTraits;
-  varying float vLit;
-  void main() {
-    vRadius = spot.z / unit;
-    vAt = position.xz * (vRadius + ${RIM}.0);
-    vStrong = strong;
-    vSoft = soft;
-    vTraits = traits;
-    vLit = lit;
-    vec2 p = spot.xy + vAt * unit;
     gl_Position = projectionMatrix * viewMatrix * vec4(p.x, 0.0, p.y, 1.0);
   }
 `
@@ -208,15 +181,11 @@ const nameFragment = /* glsl */ `
   }
 `
 
-const shapeOf = ({ kind, r }: Name) => {
-  if (['class', 'struct', 'trait', 'interface', 'enum'].includes(kind) && r > 6.5) return 1
-  if (kind === 'component') return 2
-  return ['type', 'constant', 'enum', 'interface', 'trait'].includes(kind) ? 3 : 0
-}
-
 /** The default look: a clean diagram, flat and quiet. */
 export class DiagramSkin implements Skin {
   readonly tilt = 0
+  readonly reach = 0
+  readonly opens = 44
   readonly fonts = ["600 16px 'Hanken Grotesk Variable'", "500 12px 'JetBrains Mono Variable'"]
   private readonly scene = new Scene()
   private readonly shared = {

@@ -72,7 +72,11 @@ export class MapEngine {
     const leaned = this.camera.tilt !== skin.tilt
     this.camera.tilt = skin.tilt
     this.camera.limit(this.model.bounds)
-    if (leaned && !before) this.fit(true)
+    // The first skin decides how the camera leans, and so what fits.
+    if (leaned && !before) {
+      if (this.selected) this.show(this.selected, true)
+      else this.fit(true)
+    }
     this.camera.apply()
     this.applyFocus()
     before?.dispose()
@@ -94,7 +98,10 @@ export class MapEngine {
     this.selected = this.selected && model.find(keyOf(this.selected))
     this.hovered = null
     this.applyFocus()
-    if (!isSame || !this.placed) this.fit(true)
+    if (!isSame || !this.placed) {
+      if (this.selected) this.show(this.selected, true)
+      else this.fit(true)
+    }
     this.placed = model.places.length > 0
     this.wake()
   }
@@ -116,20 +123,23 @@ export class MapEngine {
   }
 
   /** Brings something into view, with what it is linked to. */
-  show(thing: Thing) {
+  show(thing: Thing, instantly = false) {
     const { camera } = this
-    if (thing.kind === 'region') return this.flyTo(camera.fitting(boundsOf([thing.region]), 40))
+    if (thing.kind === 'region') return this.flyTo(camera.fitting(boundsOf([thing.region]), 40), instantly)
     if (thing.kind === 'name') {
       const { x, y, r, place } = thing.name
-      if (place.r * camera.scale > 44 && this.sees(x, y)) return
-      return this.flyTo(camera.centred(x, y, clamp(13 / r, 90 / place.r, camera.maxScale)))
+      const opens = this.skin?.opens ?? 60
+      if (place.r * camera.scale > opens && this.sees(x, y)) return
+      return this.flyTo(
+        camera.centred(x, y, clamp(13 / r, (opens * 1.7) / place.r, camera.maxScale)),
+        instantly,
+      )
     }
     const { place } = thing
     const linked = [place, ...place.out.map(({ to }) => to), ...place.in.map(({ from }) => from)]
     if (this.sees(place.x, place.y) && linked.every(({ x, y }) => this.sees(x, y, 0))) return
     const view = camera.fitting(boundsOf(linked), 70)
-    if (view.scale > 2.4) return this.flyTo(camera.centred(place.x, place.y, 2.4))
-    this.flyTo(view)
+    this.flyTo(view.scale > 2.4 ? camera.centred(place.x, place.y, 2.4) : view, instantly)
   }
 
   /** Whether a point of the map is where nothing covers it. */
@@ -146,7 +156,10 @@ export class MapEngine {
   }
 
   fit(instantly = false) {
-    this.flyTo(this.camera.fitting(this.model.bounds), instantly)
+    const { left, top, right, bottom } = this.model.bounds
+    const reach = this.skin?.reach ?? 0
+    const all = { left: left - reach, top: top - reach, right: right + reach, bottom: bottom + reach }
+    this.flyTo(this.camera.fitting(all), instantly)
   }
 
   zoom(by: number) {
@@ -235,7 +248,7 @@ export class MapEngine {
       if (distance < best) [nearest, best] = [place, distance]
     }
     if (nearest) {
-      if (nearest.r * camera.scale > 40) {
+      if (skin && nearest.r * camera.scale > skin.opens) {
         let inner: Name | null = null
         let smallest = Number.POSITIVE_INFINITY
         for (const name of nearest.names) {
@@ -377,6 +390,10 @@ export class MapEngine {
     this.hovered = thing
     this.host.dataset.pointing = thing && thing.kind !== 'region' ? 'true' : 'false'
     this.callbacks.onHover(thing, x, y)
+    if (this.skin?.point) {
+      this.skin.point(x < 0 ? null : this.camera.ground(x, y))
+      this.wake()
+    }
     if (before === after || this.selected) return
     this.applyFocus()
     this.wake()

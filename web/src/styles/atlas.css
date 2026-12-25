@@ -1,0 +1,40 @@
+/* Atlas: dark wood and bronze, with an ornament in every corner. Everything is
+   drawn with backgrounds, because panels scroll and must not take the frame
+   with them. */
+
+@layer utilities {
+  [data-theme='atlas'] .panel {
+    --corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' fill='none' stroke='%23b48f55'%3E%3Cpath d='M1 26V8a7 7 0 0 1 7-7h18'/%3E%3Cpath d='M5 26V11a6 6 0 0 0 6-6h15' stroke-opacity='.55'/%3E%3Cpath d='m9 5.6 3.4 3.4L9 12.4 5.6 9z' fill='%23d9b271' stroke='none'/%3E%3C/svg%3E");
+    border-color: oklch(0.36 0.045 70);
+    border-radius: 9px;
+    background-image:
+      var(--corner), radial-gradient(130% 90% at 50% 0%, oklch(0.255 0.028 66), transparent 72%),
+      repeating-linear-gradient(94deg, oklch(0.9 0.05 80 / 0.012) 0 2px, transparent 2px 7px);
+    background-position:
+      -1px -1px,
+      0 0,
+      0 0;
+    background-repeat: no-repeat, no-repeat, repeat;
+    box-shadow:
+      0 0 0 1px oklch(0.09 0.01 60),
+      inset 0 0 0 1px oklch(0.09 0.01 60 / 0.6),
+      inset 0 0 34px oklch(0.08 0.01 60 / 0.55),
+      0 18px 44px -14px var(--shadow);
+  }
+
+  [data-theme='atlas'] .rail {
+    background-image:
+      linear-gradient(90deg, transparent 55%, oklch(0.09 0.01 60 / 0.6)),
+      repeating-linear-gradient(91deg, oklch(0.9 0.05 80 / 0.009) 0 2px, transparent 2px 9px);
+    border-color: oklch(0.36 0.045 70);
+  }
+
+  /* Buttons as small plates of metal. */
+  [data-theme='atlas'] [data-slot='button'].bg-primary {
+    background-image: linear-gradient(180deg, oklch(0.83 0.1 80), oklch(0.63 0.095 68));
+    border-color: oklch(0.88 0.08 84);
+    box-shadow:
+      0 0 0 1px oklch(0.12 0.02 60),
+      inset 0 1px 0 oklch(0.96 0.05 88 / 0.6);
+  }
+}

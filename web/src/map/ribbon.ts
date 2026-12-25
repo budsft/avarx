@@ -22,6 +22,8 @@ export type Ribbon = {
   width: number
   color: readonly [number, number, number]
   alpha: number
+  /** How high it begins and ends, if not on the ground. */
+  rise?: readonly [number, number]
 }
 
 const SEGMENTS = 22
@@ -30,6 +32,7 @@ const vertex = /* glsl */ `
   attribute vec4 ends;
   attribute vec3 curve; // control point, width in pixels
   attribute vec4 tint;
+  attribute vec2 rise;
   uniform float unit; // of the map, for one pixel
   uniform float height;
   uniform float arch;
@@ -52,7 +55,7 @@ const vertex = /* glsl */ `
     vAcross = position.y * reach;
     vWidth = curve.z;
     vAlong = t;
-    float up = height + arch * vLength * 4.0 * t * (1.0 - t);
+    float up = height + mix(rise.x, rise.y, t) + arch * vLength * 4.0 * t * (1.0 - t);
     gl_Position = projectionMatrix * viewMatrix * vec4(p.x, up, p.y, 1.0);
   }
 `
@@ -89,6 +92,8 @@ export class Ribbons {
     fragment?: string
     blending?: Blending
     uniforms?: Record<string, IUniform>
+    /** Whether things that stand in front hide it. */
+    solid?: boolean
   }) {
     this.uniforms = {
       unit: { value: 1 },
@@ -105,7 +110,7 @@ export class Ribbons {
       fragmentShader: options.fragment ?? plain,
       uniforms: this.uniforms,
       transparent: true,
-      depthTest: false,
+      depthTest: options.solid ?? false,
       depthWrite: false,
       blending: options.blending ?? NormalBlending,
     })
@@ -128,10 +133,12 @@ export class Ribbons {
     const ends = new Float32Array(count * 4)
     const curve = new Float32Array(count * 3)
     const tint = new Float32Array(count * 4)
-    ribbons.forEach(({ ax, ay, bx, by, bend, width, color, alpha }, at) => {
+    const heights = new Float32Array(count * 2)
+    ribbons.forEach(({ ax, ay, bx, by, bend, width, color, alpha, rise }, at) => {
       ends.set([ax, ay, bx, by], at * 4)
       curve.set([(ax + bx) / 2 + (by - ay) * bend, (ay + by) / 2 - (bx - ax) * bend, width], at * 3)
       tint.set([...color, alpha], at * 4)
+      if (rise) heights.set(rise, at * 2)
     })
     const geometry = new InstancedBufferGeometry()
     geometry.setAttribute('position', new BufferAttribute(strip, 3))
@@ -139,6 +146,7 @@ export class Ribbons {
     geometry.setAttribute('ends', new InstancedBufferAttribute(ends, 4))
     geometry.setAttribute('curve', new InstancedBufferAttribute(curve, 3))
     geometry.setAttribute('tint', new InstancedBufferAttribute(tint, 4))
+    geometry.setAttribute('rise', new InstancedBufferAttribute(heights, 2))
     geometry.instanceCount = count
     this.mesh.geometry.dispose()
     this.mesh.geometry = geometry

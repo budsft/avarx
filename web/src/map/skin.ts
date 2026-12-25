@@ -31,13 +31,19 @@ export type Frame = {
 export interface Skin {
   /** How far the camera leans, in radians from straight above. */
   readonly tilt: number
+  /** How far the picture reaches beyond the regions, in units of the map. */
+  readonly reach: number
+  /** From this radius in pixels, a file shows the names inside of it. */
+  readonly opens: number
   build(model: MapModel, tones: Tone[]): void
   focus(focus: Focus | null): void
   /** Draws a frame. Says whether another one is needed even if nothing moves. */
   draw(renderer: WebGLRenderer, frame: Frame): boolean
   /** What is under a point of the screen, if the ground alone does not tell. */
   pick?(camera: Camera, x: number, y: number): Place | null
-  /** How high above the ground the label of a place is. */
+  /** Where on the ground the pointer is, or nothing when it is gone. */
+  point?(at: { x: number; y: number } | null): void
+  /** How high things stand. Their labels are above them then, and not below. */
   height?(place: Place): number
   label(label: Label, context: CanvasRenderingContext2D): void
   /** Fonts have to be there before the first label is measured. */

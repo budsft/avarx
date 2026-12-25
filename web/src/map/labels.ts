@@ -128,17 +128,18 @@ export class Labels {
       const visible = at.x > -160 && at.x < camera.width + 160 && at.y > -60 && at.y < camera.height + 60
       const rank = placeFirst(entry)
       entry.look = rank === 2 && focus?.firm ? 'marked' : rank > 0 ? 'lit' : focus?.firm ? 'hushed' : 'plain'
-      const open = radius > 34
+      const open = radius > (skin.height ? skin.opens : 34)
       entry.size = rank === 2 ? 14 : open ? 13.5 : Math.min(13, 10.5 + radius / 9)
       entry.more = (radius > 62 || rank === 2) && !place.outside ? place.key : ''
       entry.x = at.x
-      entry.y = open ? at.y - radius - (entry.more ? 23 : 13) : at.y + radius + entry.size * 0.5 + 4
+      if (skin.height && !open) entry.y = at.y - entry.size * 0.5 - 7
+      else entry.y = open ? at.y - radius - (entry.more ? 23 : 13) : at.y + radius + entry.size * 0.5 + 4
       // From afar only the most important files of a region have room.
       const room = (place.area.r * at.scale) / 26
       const wanted = rank > 0 || (place.standing < room && radius > 5 && !(focus?.firm && radius < 9))
       entry.wanted = visible && wanted && this.fits(entry, 5)
       all.push(entry)
-      if (visible && radius > 40) near.push(...(this.names.get(place) ?? []))
+      if (visible && radius > skin.opens) near.push(...(this.names.get(place) ?? []))
       else for (const name of this.names.get(place) ?? []) if (name.shown > 0) near.push(name)
     }
     for (const entry of near) {
@@ -147,12 +148,13 @@ export class Labels {
       const radius = name.r * at.scale
       const isChosen = chosen?.kind === 'name' && chosen.name === name
       const lit = focus?.names.has(name) ?? false
-      entry.look = isChosen && focus?.firm ? 'marked' : lit ? 'lit' : focus?.names.size ? 'hushed' : 'plain'
+      const quiet = focus?.names.size || (focus?.firm && !focus.places.has(name.place))
+      entry.look = isChosen && focus?.firm ? 'marked' : lit ? 'lit' : quiet ? 'hushed' : 'plain'
       entry.size = Math.min(12.5, 9.5 + radius / 12)
       entry.x = at.x
       // A class is named at its top, with its methods below.
       entry.y = name.r > 11 ? at.y - radius + 9 : at.y + radius + entry.size * 0.5 + 1.5
-      entry.wanted = (radius > 7 || isChosen) && name.place.r * at.scale > 40 && this.fits(entry, 2)
+      entry.wanted = (radius > 7 || isChosen) && name.place.r * at.scale > skin.opens && this.fits(entry, 2)
       all.push(entry)
     }
 
@@ -186,7 +188,7 @@ export class Labels {
     const isChosen = focus?.thing.kind === 'region' && focus.thing.region === region
     entry.look = isChosen ? (focus?.firm ? 'marked' : 'lit') : focus?.firm ? 'hushed' : 'plain'
     // From close up, the files speak for themselves.
-    const farthest = focus?.firm && !isChosen ? 190 : 340
+    const farthest = focus?.firm ? 190 : 340
     const spot = focus?.firm && focus.thing.kind === 'place' ? focus.thing.place : null
     const hidden = spot
       ? Math.hypot(spot.x - region.x, spot.y - region.y) * at.scale < spot.r * at.scale + entry.size * 2.4
