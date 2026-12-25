@@ -38,6 +38,14 @@ export const queryClient = new QueryClient({
   },
 })
 
+/**
+ * For texts and what they refer to: what has changed is new as a whole, and not
+ * merged into what is shown. With Solid 2.0.6, whatever is drawn in the moment of a
+ * merge takes a list to be as long as it was before, and never hears of the rest.
+ * The first path in a text would not lead to the map.
+ */
+const asAWhole = { reconcile: () => Symbol() }
+
 /** An address below that of a project. */
 export const projectPath = (slug: string, ...parts: (string | number)[]) =>
   ['/projects', slug, ...parts].map((part, index) => (index ? encodeURIComponent(part) : part)).join('/')
@@ -66,12 +74,14 @@ export const wikiQuery = (slug: string) =>
   queryOptions({
     queryKey: ['wiki', slug],
     queryFn: ({ signal }) => get<Wiki>(projectPath(slug, 'wiki'), signal),
+    ...asAWhole,
   })
 
 export const wikiPageQuery = (slug: string, page: string) =>
   queryOptions({
     queryKey: ['wiki', slug, page],
     queryFn: ({ signal }) => get<WikiPage>(projectPath(slug, 'wiki', page), signal),
+    ...asAWhole,
   })
 
 export const pageVersionsQuery = (slug: string, page: string) =>
@@ -84,6 +94,7 @@ export const adviceQuery = (slug: string) =>
   queryOptions({
     queryKey: ['advice', slug],
     queryFn: ({ signal }) => get<Advice[]>(projectPath(slug, 'advice'), signal),
+    ...asAWhole,
   })
 
 export const plansQuery = (slug: string) =>
@@ -96,6 +107,7 @@ export const planQuery = (slug: string, plan: number) =>
   queryOptions({
     queryKey: ['plans', slug, plan],
     queryFn: ({ signal }) => get<PlanView>(projectPath(slug, 'plans', plan), signal),
+    ...asAWhole,
   })
 
 /** The rules of a project, or without one those for all of them. */

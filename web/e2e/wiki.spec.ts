@@ -44,8 +44,10 @@ test('a page and the map lead to each other', async ({ page, avarx }) => {
   await page.goto('/bus/wiki')
   // It appears while somebody looks at the list.
   await expect(page.getByText('Nothing written yet')).toBeVisible()
-  await agent.call('wiki_write', { project: 'bus', title: 'Storage', body: 'One file, see @src/db.rs.' })
+  await agent.call('wiki_write', { project: 'bus', title: 'Storage', body: 'One file.' })
   await page.getByRole('listitem').getByRole('heading').getByRole('link', { name: 'Storage' }).click()
+  await expect(page.locator('.prose')).toHaveText('One file.')
+  await agent.call('wiki_write', { project: 'bus', page: 'Storage', body: 'One file, see @src/db.rs.' })
   await page.getByRole('link', { name: 'src/db.rs' }).click()
   const details = page.getByRole('complementary', { name: 'Details' })
   await expect(details.getByRole('heading', { name: 'Storage' })).toBeVisible()

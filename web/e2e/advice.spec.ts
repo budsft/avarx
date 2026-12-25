@@ -36,10 +36,12 @@ test('advice gets a number, leads to the map, and is carried out when asked for'
     agent.call('advice_update', { project: 'bus', advice: [{ number: 2, state, note }] })
   await update('doing')
   await expect(fixing).toContainText('Claude began just now.')
-  await update('done', 'The folder ignores itself now.')
+  await update('done', 'It ignores itself now, because of `src/db.rs`.')
   await expect(fixing).toBeHidden()
   await page.getByText('Settled').click()
-  await expect(page.getByText('The folder ignores itself now.')).toBeVisible()
+  await expect(page.getByText('It ignores itself now')).toBeVisible()
+  await page.locator('details').getByRole('link', { name: 'src/db.rs' }).click()
+  await expect(details.getByRole('heading', { name: 'Storage' })).toBeVisible()
 })
 
 test('a person settles advice, and can take that back', async ({ page, avarx }) => {

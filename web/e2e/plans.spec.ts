@@ -23,8 +23,8 @@ test('a person writes a plan and watches an AI do it', async ({ page, avarx }) =
   await expect(page.getByRole('radio', { name: 'Doing' })).toBeChecked()
   await update(first, 'done')
   await expect(page.getByRole('checkbox', { name: 'Keep the last stop' })).toBeChecked()
-  await update(second, 'blocked', 'The design is missing.')
-  await expect(page.getByText('The design is missing.')).toBeVisible()
+  await update(second, 'blocked', 'The design in `web/app.ts` is missing.')
+  await expect(page.getByRole('link', { name: 'web/app.ts' })).toBeVisible()
 
   // It stands on the front page until the person has dealt with it.
   await page.getByRole('link', { name: 'Projects' }).click()
