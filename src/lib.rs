@@ -34,6 +34,8 @@ use state::App;
 /// Runs the server until it is asked to stop.
 pub async fn serve(config: Config) -> Result<()> {
     let address = config.bind;
+    // Whoever starts it in another folder finds an empty Avarx there, and has to see why.
+    let data = std::path::absolute(&config.data_dir).unwrap_or_else(|_| config.data_dir.clone());
     let app = App::new(config).await?;
     if app.accounts.needs_setup().await?
         && let Some(code) = app.accounts.setup_code()
@@ -45,7 +47,7 @@ pub async fn serve(config: Config) -> Result<()> {
         .map_err(|error| Error::internal("could not listen on the configured address", error))?;
     // Port 0 lets the system choose one, so the log has to name it.
     let address = listener.local_addr().unwrap_or(address);
-    tracing::info!(version = env!("CARGO_PKG_VERSION"), %address, "Avarx is running");
+    tracing::info!(version = env!("CARGO_PKG_VERSION"), %address, data = %data.display(), "Avarx is running");
 
     let shutdown = app.shutdown.clone();
     let service = api::router(app.clone()).into_make_service_with_connect_info::<SocketAddr>();

@@ -48,6 +48,8 @@ You need [Rust](https://rustup.rs) 1.100 or later and [Bun](https://bun.sh) 1.4.
 cargo run                                  # http://localhost:8900
 ```
 
+The data lies in `data/`, in the folder you start it from.
+
 For work on the web app, keep the server running and use `bun run dev` in `web/`. [AGENTS.md](AGENTS.md) has the conventions and checks, for people and for coding agents, and [docs/architecture.md](docs/architecture.md) says how the parts fit together.
 
 ## Licence
