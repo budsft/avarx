@@ -59,8 +59,8 @@ pub async fn note(
     count: i64,
 ) -> Result<()> {
     let now = now_ms();
-    let last: Option<(i64, Action, String, i64)> = sqlx::query_as(
-        "SELECT id, action, subject, at FROM activity
+    let last: Option<(i64, Action, String, i64, i64)> = sqlx::query_as(
+        "SELECT id, action, subject, count, at FROM activity
           WHERE workspace_id = ?1 AND project_id IS ?2 AND user_id = ?3 AND via = ?4
           ORDER BY at DESC, id DESC LIMIT 1",
     )
@@ -70,12 +70,14 @@ pub async fn note(
     .bind(caller.via())
     .fetch_optional(&mut **tx)
     .await?;
-    if let Some((id, last_action, last_subject, at)) = last
+    if let Some((id, last_action, last_subject, last_count, at)) = last
         && last_action == action
         && last_subject == subject
         && now - at < SAME_WORK
     {
-        sqlx::query("UPDATE activity SET count = count + ?1, at = ?2 WHERE id = ?3")
+        // Another scan counts the same files again.
+        let count = if action == Action::Scanned { count } else { last_count + count };
+        sqlx::query("UPDATE activity SET count = ?1, at = ?2 WHERE id = ?3")
             .bind(count)
             .bind(now)
             .bind(id)

@@ -35,6 +35,43 @@ export class Avarx {
     return (response.status() === 204 ? undefined : await response.json()) as T
   }
 
+  /** A small project with a map, as an AI would leave it. */
+  async mapped(): Promise<Agent> {
+    const agent = await this.agent()
+    await agent.call('start', { folder: '/code/bus', create: true, name: 'Bus' })
+    const command = await agent.call('map_scan', { project: 'bus' })
+    const address = /--to (\S+)/.exec(command)?.[1] ?? ''
+    const name = (name: string, kind = 'function') => ({ name, kind, line: 4, lines: 20, public: true })
+    const file = (path: string, names: object[], links: object[]) => ({
+      path,
+      language: 'rust',
+      lines: 120,
+      hash: path,
+      names,
+      links,
+    })
+    const files = [
+      file('src/main.rs', [name('main')], [{ from: 'main', to: 'src/api.rs#router', kind: 'uses' }]),
+      file('src/api.rs', [name('router')], [{ from: 'router', to: 'src/db.rs#Db::open', kind: 'uses' }]),
+      file('src/db.rs', [name('Db', 'struct'), name('Db::open', 'method')], []),
+      file('web/app.ts', [name('post')], []),
+    ]
+    const sent = await this.api.post(address, { data: { files } })
+    expect(sent.ok(), await sent.text()).toBe(true)
+    await agent.call('map_write', {
+      project: 'bus',
+      regions: ['server | Server | Answers requests.', 'app | App | What people see.'],
+      files: [
+        'src/main.rs | server | Start | Starts the server.',
+        'src/api.rs | server | Routes | Knows every address.',
+        'src/db.rs | server | Storage | Keeps everything in one file.',
+        'web/app.ts | app | Form | Lets people write.',
+      ],
+      links: ['web/app.ts#post > src/api.rs#router | calls | POST /save'],
+    })
+    return agent
+  }
+
   async agent(name = 'Claude'): Promise<Agent> {
     const { secret } = await this.post<CreatedToken>('/account/tokens', {
       name,
@@ -111,6 +148,8 @@ export const test = base.extend<Fixtures>({
       page.on('pageerror', (error) => problems.push(error.message))
       page.on('console', (message) => {
         if (!['error', 'warning'].includes(message.type())) return
+        // The browser draws maps without a graphics card here, and says so.
+        if (message.text().includes('GL Driver Message')) return
         const { pathname } = new URL(message.location().url || 'http://-/')
         problems.push(message.text() + (pathname === '/' ? '' : ` (${pathname})`))
       })

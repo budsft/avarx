@@ -43,6 +43,8 @@ address: string, };
  */
 export type Device = { id: number, userAgent: string, createdAt: number, lastSeenAt: number, current: boolean, };
 
+export type Kind = "class" | "component" | "constant" | "enum" | "function" | "interface" | "macro" | "method" | "struct" | "test" | "trait" | "type";
+
 export type Look = { theme: Theme, mode: Mode, 
 /**
  * Rain, drifting fog and traffic on the map.
@@ -50,9 +52,42 @@ export type Look = { theme: Theme, mode: Mode,
 ambience: boolean, };
 
 /**
+ * From, to, kind, why, and whether an AI added it.
+ */
+export type MapLink = [number, number, string, string, boolean];
+
+/**
+ * Id, id of the place or class it is in, name, kind, line, lines, whether
+ * others can use it, summary, and where it is from the middle of its file.
+ */
+export type MapName = [number, number, string, string, number, number, boolean, string, number, number, number];
+
+/**
+ * A file, or something outside of the code.
+ */
+export type MapPlace = { id: number, 
+/**
+ * Its path, or `outside:key`.
+ */
+key: string, name: string, title: string, summary: string, region: number, outside: boolean, 
+/**
+ * The language, or what kind of thing it is if it is outside.
+ */
+language: string, lines: number, test: boolean, entry: boolean, state: State, x: number, y: number, r: number, };
+
+export type MapRegion = { id: number, key: string, name: string, summary: string, origin: Origin, tone: number, x: number, y: number, r: number, };
+
+export type MapView = { regions: Array<MapRegion>, places: Array<MapPlace>, names: Array<MapName>, links: Array<MapLink>, };
+
+/**
  * Light or dark, for the theme that has both.
  */
 export type Mode = "system" | "light" | "dark";
+
+/**
+ * Where a region, or a link, comes from.
+ */
+export type Origin = "folder" | "scan" | "ai" | "person";
 
 export type Project = { slug: string, name: string, summary: string, repoUrl: string, commitId: string, scannedAt: number | null, createdAt: number, };
 
@@ -72,6 +107,8 @@ sketch: Array<[number, number, number, number, number]>, slug: string, name: str
 
 export type ProjectChange = { name: string, summary: string, repoUrl: string, };
 
+export type Relation = "extends" | "imports" | "renders" | "styles" | "uses";
+
 /**
  * What a person may do in a workspace. Each role includes the ones before it.
  */
@@ -82,6 +119,11 @@ export type ServerEvent = { topic: Topic,
  * The slug of the project it is about, if it is about one.
  */
 project: string | null, };
+
+/**
+ * How much is known about a file.
+ */
+export type State = "unknown" | "described" | "changed";
 
 export type Theme = "default" | "atlas" | "cyberpunk";
 

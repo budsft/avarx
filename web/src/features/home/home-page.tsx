@@ -4,6 +4,7 @@ import { createSignal, For, Show } from 'solid-js'
 import { activityQuery, projectsQuery } from '~/api/queries'
 import type { ProjectCard } from '~/api/types'
 import { Async, Page, PageHead, Skeleton } from '~/components/shell/page'
+import { Sketch } from '~/components/sketch'
 import { Button, buttonVariants } from '~/components/ui/button'
 import { now } from '~/lib/clock'
 import { since } from '~/lib/dates'
@@ -60,20 +61,47 @@ function Projects() {
 
 function Card(props: { card: ProjectCard }) {
   return (
-    <li class="panel group transition-colors hover:border-line-strong">
-      <div class="aspect-[16/10] border-b bg-wash" />
+    <li class="panel group overflow-hidden transition-colors focus-within:border-line-strong hover:border-line-strong">
+      <div class="aspect-[16/10] border-b bg-background">
+        <Show
+          when={props.card.sketch.length > 0}
+          fallback={
+            <p class="flex size-full items-center justify-center px-8 text-center text-sm text-faint">
+              Not mapped yet. Say “vibemap this” in its folder.
+            </p>
+          }
+        >
+          <Sketch files={props.card.sketch} class="size-full" />
+        </Show>
+      </div>
       <div class="px-4.5 pb-4 pt-3.5">
-        <h2 class="display text-lg">{props.card.name}</h2>
+        <h2 class="display text-lg">
+          <Link
+            to="/$project"
+            params={{ project: props.card.slug }}
+            class="outline-none after:absolute after:inset-0"
+          >
+            {props.card.name}
+          </Link>
+        </h2>
         <Show when={props.card.summary}>
           <p class="mt-1 line-clamp-2 text-sm text-muted">{props.card.summary}</p>
         </Show>
-        <p class="figures mt-3 text-[0.8125rem] text-muted">
-          {props.card.files > 0 ? plural(props.card.files, 'file') : 'Not mapped yet'}
-          <Show when={props.card.lastActivityAt}>{(at) => <>, changed {since(at(), now())}</>}</Show>
-        </p>
+        <p class="figures mt-3 text-[0.8125rem] text-muted">{stateOf(props.card)}</p>
       </div>
     </li>
   )
+}
+
+/** `237 files, 14 changed since the map was drawn`. */
+function stateOf(card: ProjectCard) {
+  const at = card.lastActivityAt === null ? '' : since(card.lastActivityAt, now())
+  if (!card.files) return at && `Added ${at}`
+  const parts = [plural(card.files, 'file')]
+  if (card.described < card.files) parts.push(`${card.files - card.described} not described yet`)
+  else if (card.stale > 0) parts.push(`${card.stale} changed since the map was drawn`)
+  else if (at) parts.push(`last worked on ${at}`)
+  return parts.join(', ')
 }
 
 /** What to do on a new Avarx. */

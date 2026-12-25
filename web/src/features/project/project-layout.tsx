@@ -21,8 +21,8 @@ export function ProjectLayout() {
 function Head(props: { slug: string }) {
   const query = useQuery(() => projectQuery(props.slug))
   return (
-    <header class="flex flex-wrap items-center gap-x-8 border-b bg-surface px-5 sm:px-8">
-      <h1 class="display py-3 text-lg">{query.data.name}</h1>
+    <header class="flex h-(--head) items-end gap-x-8 border-b bg-surface px-5 sm:px-6">
+      <h1 class="display truncate py-2.5 text-lg">{query.data.name}</h1>
       <Tabs label={query.data.name}>
         <Link to="/$project" params={{ project: props.slug }} activeOptions={{ exact: true }} class={tab}>
           Map

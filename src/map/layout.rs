@@ -6,9 +6,9 @@ use std::collections::HashMap;
 
 use super::pack::{Circle, enclose, pack};
 
-/// Room between two files, and between two regions.
+/// Room between two files of a region, and between files of different ones.
 const FILE_GAP: f64 = 15.0;
-const REGION_GAP: f64 = 58.0;
+const REGION_GAP: f64 = 62.0;
 /// Room between the files of a region and its edge.
 const REGION_EDGE: f64 = 24.0;
 
@@ -75,15 +75,46 @@ pub fn arrange(regions: &mut [Region], places: &mut [Place], links: &[(usize, us
             *between.entry((from.min(to), from.max(to))).or_default() += pull(*a, *b);
         }
     }
-    arrange_regions(regions, &between);
+    let mut springs: Vec<_> =
+        between.iter().map(|((a, b), weight)| Spring { a: *a, b: *b, weight: weight.ln_1p() }).collect();
+    // A map has no order, but the same project has to give the same picture.
+    springs.sort_by_key(|spring| (spring.a, spring.b));
+    arrange_regions(regions, &springs);
 
     // Everything was laid out around the middle of its region until now.
     let known: Vec<_> =
         members.iter().map(|members| members.iter().any(|index| places[*index].at.is_some())).collect();
     turn_regions(regions, places, &members, links, &known);
-    for place in places {
-        place.place.x += regions[place.region].place.x;
-        place.place.y += regions[place.region].place.y;
+    let stayed = places.iter().filter(|place| matches!(place.at, Some((.., true)))).count();
+    join_regions(regions, places, &members, &springs, heat(stayed, places.len()));
+    for (region, members) in regions.iter().zip(&members) {
+        for member in members {
+            places[*member].place.x += region.place.x;
+            places[*member].place.y += region.place.y;
+        }
+    }
+    hold_still(regions, places);
+}
+
+/// Takes back what the map as a whole has moved, which is nobody's intention.
+fn hold_still(regions: &mut [Region], places: &mut [Place]) {
+    let mut sum = (0.0, 0.0, 0.0);
+    for place in places.iter() {
+        if let Some((x, y, true)) = place.at {
+            sum = (sum.0 + place.place.x - x, sum.1 + place.place.y - y, sum.2 + 1.0);
+        }
+    }
+    if sum.2 == 0.0 {
+        return;
+    }
+    let (dx, dy) = (sum.0 / sum.2, sum.1 / sum.2);
+    let circles = regions
+        .iter_mut()
+        .map(|region| &mut region.place)
+        .chain(places.iter_mut().map(|place| &mut place.place));
+    for circle in circles {
+        circle.x -= dx;
+        circle.y -= dy;
     }
 }
 
@@ -154,43 +185,28 @@ fn arrange_region(
         .collect();
 
     let before: Vec<_> = members.iter().filter_map(|place| places[*place].at).collect();
-    let middle = (!before.is_empty()).then(|| {
-        let count = before.len() as f64;
-        (
-            before.iter().map(|(x, ..)| x).sum::<f64>() / count,
-            before.iter().map(|(_, y, _)| y).sum::<f64>() / count,
-        )
-    });
-    if at.is_none() {
-        *at = middle;
-    }
-    let stayed = before.iter().filter(|(.., stayed)| *stayed).count() * 2 > members.len();
+    let stayed = before.iter().filter(|(.., stayed)| *stayed).count();
     let mut bodies: Vec<_> = members.iter().map(|place| Circle::new(places[*place].place.r)).collect();
-    match (*at, middle) {
-        (Some(around), Some(_)) => {
-            for (body, place) in bodies.iter_mut().zip(members) {
-                // New files come in from the edge.
-                let (x, y) = places[*place].at.map_or_else(
-                    || {
-                        let angle = *place as f64 * GOLDEN_ANGLE;
-                        (angle.cos() * 260.0, angle.sin() * 260.0)
-                    },
-                    |(x, y, _)| (x - around.0, y - around.1),
-                );
-                // Files from all over the map have to come together first.
-                let nearer = if stayed { 1.0 } else { 0.35 };
-                (body.x, body.y) = (x * nearer, y * nearer);
-            }
-        }
-        _ => spiral(&mut bodies, FILE_GAP),
+    if before.is_empty() {
+        spiral(&mut bodies, FILE_GAP);
+    } else {
+        let count = before.len() as f64;
+        let around = at.unwrap_or_else(|| {
+            let sum = before.iter().fold((0.0, 0.0), |sum, (x, y, _)| (sum.0 + x, sum.1 + y));
+            (sum.0 / count, sum.1 / count)
+        });
+        *at = Some(around);
+        gather(&mut bodies, members, places, around);
     }
-    settle(&mut bodies, &springs, FILE_GAP, if stayed { 0.12 } else { 1.0 }, 1.0);
+    settle(&mut bodies, &springs, FILE_GAP, heat(stayed, members.len()), 1.0);
     let around = enclose(&bodies);
     for (body, place) in bodies.iter().zip(members) {
         let place = &mut places[*place].place;
         (place.x, place.y) = (body.x - around.x, body.y - around.y);
     }
-    if stayed && let Some(at) = at {
+    if stayed > 0
+        && let Some(at) = at
+    {
         // The middle moved with the files, and not the files with the middle.
         at.0 += around.x;
         at.1 += around.y;
@@ -198,26 +214,154 @@ fn arrange_region(
     Circle::new(around.r + REGION_EDGE)
 }
 
-fn arrange_regions(regions: &mut [Region], between: &HashMap<(usize, usize), f64>) {
-    let mut springs: Vec<_> =
-        between.iter().map(|((a, b), weight)| Spring { a: *a, b: *b, weight: weight.ln_1p() }).collect();
-    // A map has no order, but the same project has to give the same picture.
-    springs.sort_by_key(|spring| (spring.a, spring.b));
-    let mut bodies: Vec<_> = regions.iter().map(|region| Circle::new(region.place.r)).collect();
+/// How far things may move: freely on a new map, and hardly at all when most of
+/// it is as it was.
+fn heat(stayed: usize, all: usize) -> f64 {
+    let new = 1.0 - stayed as f64 / all.max(1) as f64;
+    (new * 2.5).clamp(0.01, 1.0)
+}
+
+/// Files that were in this region stay where they were. The others come to its
+/// edge from the side where they were, however far that is.
+fn gather(bodies: &mut [Circle], members: &[usize], places: &[Place], around: (f64, f64)) {
+    let mut area = 0.0;
+    let mut coming = Vec::new();
+    for (index, (body, place)) in bodies.iter_mut().zip(members).enumerate() {
+        match places[*place].at {
+            Some((x, y, true)) => {
+                (body.x, body.y) = (x - around.0, y - around.1);
+                area += (body.r + FILE_GAP / 2.0).powi(2);
+            }
+            Some((x, y, false)) => {
+                let (dx, dy) = (x - around.0, y - around.1);
+                coming.push((dx.hypot(dy), dy.atan2(dx), index));
+            }
+            None => coming.push((f64::MAX, index as f64 * GOLDEN_ANGLE, index)),
+        }
+    }
+    coming.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.2.cmp(&b.2)));
+    for (_, angle, index) in coming {
+        let distance = f64::sqrt(area) * 1.15 + bodies[index].r;
+        (bodies[index].x, bodies[index].y) = (angle.cos() * distance, angle.sin() * distance);
+        area += (bodies[index].r + FILE_GAP / 2.0).powi(2);
+    }
+}
+
+/// Gives every region a first place. Those that had one keep it.
+fn arrange_regions(regions: &mut [Region], springs: &[Spring]) {
     let placed = regions.iter().filter(|region| region.at.is_some()).count();
     if placed * 2 > regions.len() {
-        for (index, (body, region)) in bodies.iter_mut().zip(regions.iter()).enumerate() {
+        for (index, region) in regions.iter_mut().enumerate() {
             let angle = index as f64 * GOLDEN_ANGLE;
-            (body.x, body.y) = region.at.unwrap_or((angle.cos() * 900.0, angle.sin() * 900.0));
+            (region.place.x, region.place.y) =
+                region.at.unwrap_or((angle.cos() * 900.0, angle.sin() * 900.0));
         }
-        settle(&mut bodies, &springs, REGION_GAP, 0.05, 1.7);
-    } else {
-        spiral(&mut bodies, REGION_GAP);
-        settle(&mut bodies, &springs, REGION_GAP, 1.0, 1.7);
+        return;
     }
+    let mut bodies: Vec<_> = regions.iter().map(|region| Circle::new(region.place.r)).collect();
+    spiral(&mut bodies, 0.0);
+    settle(&mut bodies, springs, 0.0, 1.0, 2.6);
     for (region, body) in regions.iter_mut().zip(&bodies) {
         region.place = *body;
     }
+}
+
+/// Moves regions together until their files are as close as they may be. They
+/// touch by their real shape, as countries do, and not by a circle around it.
+fn join_regions(
+    regions: &mut [Region],
+    places: &[Place],
+    members: &[Vec<usize>],
+    springs: &[Spring],
+    heat: f64,
+) {
+    const STEPS: u32 = 220;
+    let shapes: Vec<Vec<Circle>> = members
+        .iter()
+        .map(|members| members.iter().map(|index| places[*index].place).collect())
+        .collect();
+    let weight: Vec<f64> = shapes
+        .iter()
+        .map(|shape| shape.iter().map(|file| file.r.powi(2)).sum::<f64>().max(1.0))
+        .collect();
+    let all: f64 = weight.iter().sum();
+    for step in 0..STEPS {
+        let cool = heat * (1.0 - f64::from(step) / f64::from(STEPS));
+        let middle = regions.iter().zip(&weight).fold((0.0, 0.0), |sum, (region, weight)| {
+            (sum.0 + region.place.x * weight / all, sum.1 + region.place.y * weight / all)
+        });
+        for region in regions.iter_mut() {
+            region.place.x -= (region.place.x - middle.0) * 0.009 * cool;
+            region.place.y -= (region.place.y - middle.1) * 0.034 * cool;
+        }
+        for spring in springs {
+            let (a, b) = (regions[spring.a].place, regions[spring.b].place);
+            let pull = 0.004 * spring.weight.min(3.0) * cool;
+            let share = weight[spring.b] / (weight[spring.a] + weight[spring.b]);
+            let (dx, dy) = ((b.x - a.x) * pull, (b.y - a.y) * pull);
+            regions[spring.a].place.x += dx * share;
+            regions[spring.a].place.y += dy * share;
+            regions[spring.b].place.x -= dx * (1.0 - share);
+            regions[spring.b].place.y -= dy * (1.0 - share);
+        }
+        keep_apart(regions, &shapes, &weight);
+    }
+    for _ in 0..200 {
+        if !keep_apart(regions, &shapes, &weight) {
+            break;
+        }
+    }
+}
+
+/// Pushes regions apart where files of both are too close. Whether any were.
+fn keep_apart(regions: &mut [Region], shapes: &[Vec<Circle>], weight: &[f64]) -> bool {
+    let mut moved = false;
+    for a in 0..regions.len() {
+        for b in a + 1..regions.len() {
+            let (from, to) = (regions[a].place, regions[b].place);
+            let reach = from.r + to.r + REGION_GAP - 2.0 * REGION_EDGE;
+            if (to.x - from.x).hypot(to.y - from.y) >= reach {
+                continue;
+            }
+            // The two files that are closest say in which direction to go.
+            let mut worst = (0.05, 0.0, 0.0);
+            for one in &shapes[a] {
+                let (x, y) = (from.x + one.x, from.y + one.y);
+                if (to.x - x).hypot(to.y - y) >= one.r + to.r + REGION_GAP {
+                    continue;
+                }
+                for other in &shapes[b] {
+                    let (dx, dy) = (to.x + other.x - x, to.y + other.y - y);
+                    let distance = dx.hypot(dy);
+                    let overlap = one.r + other.r + REGION_GAP - distance;
+                    if overlap > worst.0 {
+                        worst = if distance > 1e-6 {
+                            (overlap, dx / distance, dy / distance)
+                        } else {
+                            (overlap, 1.0, 0.0)
+                        };
+                    }
+                }
+            }
+            let (overlap, dx, dy) = worst;
+            if overlap <= 0.05 {
+                continue;
+            }
+            // Deep inside of each other, the way out is away from the middle.
+            let (mx, my) = (to.x - from.x, to.y - from.y);
+            let far = mx.hypot(my);
+            let (dx, dy) =
+                if overlap > REGION_GAP && far > 1e-6 { (mx / far, my / far) } else { (dx, dy) };
+            let share = weight[b] / (weight[a] + weight[b]);
+            let step = overlap * 0.7;
+            regions[a].place.x -= dx * step * share;
+            regions[a].place.y -= dy * step * share;
+            regions[b].place.x += dx * step * (1.0 - share);
+            regions[b].place.y += dy * step * (1.0 - share);
+            moved = true;
+        }
+    }
+    moved
 }
 
 const GOLDEN_ANGLE: f64 = 2.399_963_229_728_653;
@@ -447,6 +591,7 @@ mod tests {
             .collect();
         moved.sort_by(f64::total_cmp);
         // Half of a small file, on a map that is thousands wide.
+        println!("moved {:.1} and {:.1}", moved[moved.len() / 2], moved[moved.len() * 9 / 10]);
         assert!(moved[moved.len() / 2] < 12.0, "half of them moved {}", moved[moved.len() / 2]);
         assert!(moved[moved.len() * 9 / 10] < 45.0, "a tenth moved {}", moved[moved.len() * 9 / 10]);
     }

@@ -1,0 +1,47 @@
+import type { WebGLRenderer } from 'three'
+import type { Camera } from './camera'
+import type { Label } from './labels'
+import type { Link, MapModel, Name, Place, Region, Thing } from './model'
+import type { Tone } from './palette'
+
+/** What is selected or pointed at, and everything that belongs to it. */
+export type Focus = {
+  thing: Thing
+  /** Whether it is selected. Otherwise the pointer is only passing by. */
+  firm: boolean
+  region: Region | null
+  places: Set<Place>
+  names: Set<Name>
+  links: Link[]
+}
+
+export type Frame = {
+  camera: Camera
+  /** Seconds since the map was opened, and since the last frame. */
+  time: number
+  delta: number
+  /** Whether things may move by themselves. */
+  lively: boolean
+}
+
+/**
+ * How a theme draws a map. A skin gets the same model, camera and focus as any
+ * other, so that changing the theme changes nothing but the looks.
+ */
+export interface Skin {
+  /** How far the camera leans, in radians from straight above. */
+  readonly tilt: number
+  build(model: MapModel, tones: Tone[]): void
+  focus(focus: Focus | null): void
+  /** Draws a frame. Says whether another one is needed even if nothing moves. */
+  draw(renderer: WebGLRenderer, frame: Frame): boolean
+  /** What is under a point of the screen, if the ground alone does not tell. */
+  pick?(camera: Camera, x: number, y: number): Place | null
+  /** How high above the ground the label of a place is. */
+  height?(place: Place): number
+  label(label: Label, context: CanvasRenderingContext2D): void
+  /** Fonts have to be there before the first label is measured. */
+  readonly fonts: string[]
+  resize(width: number, height: number, ratio: number): void
+  dispose(): void
+}

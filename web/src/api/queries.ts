@@ -1,6 +1,6 @@
 import { QueryClient, queryOptions } from '@tanstack/solid-query'
 import { ApiError, get } from './client'
-import type { Activity, Device, Project, ProjectCard, Token } from './types'
+import type { Activity, Device, MapView, Project, ProjectCard, Token } from './types'
 
 const MINUTE = 60_000
 
@@ -26,6 +26,14 @@ export const projectQuery = (slug: string) =>
   queryOptions({
     queryKey: ['project', slug],
     queryFn: ({ signal }) => get<Project>(`/projects/${encodeURIComponent(slug)}`, signal),
+  })
+
+export const mapQuery = (slug: string) =>
+  queryOptions({
+    queryKey: ['map', slug],
+    queryFn: ({ signal }) => get<MapView>(`/projects/${encodeURIComponent(slug)}/map`, signal),
+    // A new state of a map is compared as a whole, and not piece by piece.
+    structuralSharing: false,
   })
 
 export const activityQuery = () =>

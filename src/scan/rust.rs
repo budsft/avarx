@@ -209,10 +209,7 @@ fn path_of(node: Node<'_>, source: &str) -> Option<Vec<String>> {
             Some(vec![text(node, source).to_owned()])
         }
         "scoped_identifier" | "scoped_type_identifier" => {
-            let mut path = match node.child_by_field_name("path") {
-                Some(before) => path_of(before, source)?,
-                None => return None,
-            };
+            let mut path = path_of(node.child_by_field_name("path")?, source)?;
             path.push(field(node, "name", source)?.to_owned());
             Some(path)
         }
