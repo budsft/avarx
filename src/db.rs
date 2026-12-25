@@ -1,16 +1,19 @@
 use std::{
     io::{self, ErrorKind},
-    path::Path,
+    path::{Path, PathBuf},
     time::Duration,
 };
 
 use sqlx::{
     Sqlite, SqlitePool, Transaction,
+    migrate::Migrator,
     sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous},
 };
 use tokio::{fs, io::AsyncWriteExt};
 
 use crate::error::{Error, Result};
+
+static MIGRATIONS: Migrator = sqlx::migrate!("./migrations");
 
 /// SQLite in WAL mode. Reads share a pool; writes queue for one connection, so
 /// two writers never compete for the lock.
@@ -42,7 +45,14 @@ impl Db {
             .acquire_timeout(Duration::from_secs(20))
             .connect_with(options.clone())
             .await?;
-        sqlx::migrate!("./migrations").run(&writer).await?;
+        if let Some(version) = next_migration(&writer).await? {
+            let copy = path.with_file_name(format!("avarx-before-{version}.db"));
+            copy_to(&writer, path, &copy).await.map_err(|error| {
+                Error::internal("the database was not updated, because it could not be copied", error)
+            })?;
+            tracing::info!(copy = %copy.display(), "the database is updated; this is how it was before");
+        }
+        MIGRATIONS.run(&writer).await?;
         let read = SqlitePoolOptions::new()
             .min_connections(1)
             .max_connections(8)
@@ -67,6 +77,68 @@ impl Db {
         sqlx::query("SELECT 1").execute(&self.read).await?;
         Ok(())
     }
+}
+
+/// The first change that a database with data in it still has to go through.
+async fn next_migration(pool: &SqlitePool) -> Result<Option<i64>> {
+    let is_new: bool = sqlx::query_scalar(
+        "SELECT NOT EXISTS (SELECT 1 FROM sqlite_schema WHERE name = '_sqlx_migrations')",
+    )
+    .fetch_one(pool)
+    .await?;
+    if is_new {
+        return Ok(None);
+    }
+    let last: Option<i64> =
+        sqlx::query_scalar("SELECT MAX(version) FROM _sqlx_migrations").fetch_one(pool).await?;
+    // Without one, the very first start was interrupted, and there is no data yet.
+    let Some(last) = last else { return Ok(None) };
+    Ok(MIGRATIONS.iter().map(|migration| migration.version).find(|version| *version > last))
+}
+
+/// Copies the database of an Avarx into a file. The Avarx may be running.
+pub async fn back_up(database: &Path, to: &Path) -> io::Result<()> {
+    let database = fs::canonicalize(database).await?;
+    if fs::canonicalize(to).await.is_ok_and(|to| to == database) {
+        return Err(io::Error::new(ErrorKind::InvalidInput, "a backup needs a file of its own"));
+    }
+    let options = SqliteConnectOptions::new().filename(&database).busy_timeout(Duration::from_secs(5));
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(options)
+        .await
+        .map_err(io::Error::other)?;
+    let result = copy_to(&pool, &database, to).await;
+    pool.close().await;
+    result
+}
+
+/// SQLite writes the copy, because what is new may still be in the write-ahead
+/// log. It gets its name when it is complete, and only then replaces an older one.
+async fn copy_to(pool: &SqlitePool, database: &Path, to: &Path) -> io::Result<()> {
+    let mut part = to.as_os_str().to_owned();
+    part.push(".part");
+    let part = PathBuf::from(part);
+    let name = part.to_str().ok_or_else(|| {
+        io::Error::new(ErrorKind::InvalidInput, "the name of the file has to be valid Unicode")
+    })?;
+    // Left behind if a copy was interrupted, and SQLite writes over nothing.
+    match fs::remove_file(&part).await {
+        Err(error) if error.kind() != ErrorKind::NotFound => return Err(error),
+        _ => {}
+    }
+    let written = async {
+        sqlx::query("VACUUM INTO ?1").bind(name).execute(pool).await.map_err(io::Error::other)?;
+        // Whoever may not read the database may not read its copy.
+        fs::set_permissions(&part, fs::metadata(database).await?.permissions()).await?;
+        fs::OpenOptions::new().write(true).open(&part).await?.sync_all().await?;
+        fs::rename(&part, to).await
+    }
+    .await;
+    if written.is_err() {
+        let _ = fs::remove_file(&part).await;
+    }
+    written
 }
 
 /// Accounts and private pages lie in this folder, and people start Avarx inside
@@ -99,5 +171,81 @@ mod tests {
         std::fs::write(folder.join(".gitignore"), "mine").unwrap();
         open().await;
         assert_eq!(rules(), "mine");
+    }
+
+    async fn titles(path: &Path) -> Vec<String> {
+        let options = SqliteConnectOptions::new().filename(path);
+        let pool = SqlitePool::connect_with(options).await.unwrap();
+        let titles = sqlx::query_scalar("SELECT subject FROM activity ORDER BY id").fetch_all(&pool);
+        let titles = titles.await.unwrap();
+        pool.close().await;
+        titles
+    }
+
+    #[tokio::test]
+    async fn an_update_keeps_a_copy_of_how_the_database_was() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("avarx.db");
+        let copy = dir.path().join("avarx-before-3.db");
+        let old = MIGRATIONS.iter().filter(|migration| migration.version < 3).cloned().collect();
+        let options = SqliteConnectOptions::new().filename(&path).create_if_missing(true);
+        let pool = SqlitePool::connect_with(options).await.unwrap();
+        Migrator::with_migrations(old).run(&pool).await.unwrap();
+        sqlx::raw_sql(
+            "INSERT INTO workspaces(id, name, created_at) VALUES (1, 'Home', 0);
+             INSERT INTO projects(id, workspace_id, slug, name, created_at, updated_at)
+             VALUES (1, 1, 'bus', 'Bus', 0, 0);
+             INSERT INTO pages(id, project_id, slug, title, sensitive, created_at, updated_at)
+             VALUES (1, 1, 'a', 'Contracts', 1, 0, 0), (2, 1, 'b', 'Deployment', 0, 0, 0);
+             INSERT INTO page_versions(page_id, title, body, at) VALUES (1, 'Sale', '', 0);
+             INSERT INTO activity(workspace_id, project_id, action, subject, at)
+             VALUES (1, 1, 'wrote', 'Sale', 0), (1, 1, 'wrote', 'Contracts', 0),
+                    (1, 1, 'wrote', 'Deployment', 0), (1, 1, 'added-plan', 'Sale', 0);",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        pool.close().await;
+
+        Db::open(&path).await.unwrap().close().await;
+        let hidden = "a sensitive page";
+        assert_eq!(titles(&path).await, [hidden, hidden, "Deployment", "Sale"]);
+        assert_eq!(titles(&copy).await, ["Sale", "Contracts", "Deployment", "Sale"]);
+
+        // Without anything to update, a start leaves no copies.
+        std::fs::remove_file(&copy).unwrap();
+        Db::open(&path).await.unwrap().close().await;
+        assert!(!copy.exists());
+    }
+
+    #[tokio::test]
+    async fn a_backup_has_what_a_running_server_just_wrote() {
+        let dir = tempfile::tempdir().unwrap();
+        let (path, backup) = (dir.path().join("avarx.db"), dir.path().join("backup.db"));
+        let db = Db::open(&path).await.unwrap();
+        for name in ["One", "Two"] {
+            let mut tx = db.write().await.unwrap();
+            sqlx::query("INSERT INTO workspaces(name, created_at) VALUES (?1, 0)")
+                .bind(name)
+                .execute(&mut *tx)
+                .await
+                .unwrap();
+            tx.commit().await.unwrap();
+            // The second one replaces the first.
+            back_up(&path, &backup).await.unwrap();
+        }
+        assert!(back_up(&path, &path).await.is_err(), "it would replace the database");
+        assert!(back_up(&dir.path().join("none.db"), &backup).await.is_err());
+        db.close().await;
+
+        let copy = Db::open(&backup).await.unwrap();
+        let names: Vec<String> =
+            sqlx::query_scalar("SELECT name FROM workspaces").fetch_all(&copy.read).await.unwrap();
+        assert_eq!(names, ["One", "Two"]);
+        copy.close().await;
+        let mut files: Vec<_> =
+            std::fs::read_dir(dir.path()).unwrap().map(|file| file.unwrap().file_name()).collect();
+        files.sort();
+        assert_eq!(files, [".gitignore", "avarx.db", "backup.db"]);
     }
 }

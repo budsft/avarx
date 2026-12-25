@@ -16,6 +16,7 @@ One program and one SQLite file. The server in Rust has the web app inside of it
 - **`tools/`** is what an AI can do, one table in `tools/mod.rs`. `mcp.rs` and `api/v1.rs` offer the same table, so a new tool is there for every AI at once. Answers are text that says what to do next.
 - **`api/`** is thin: it finds out who is asking (`extract.rs`), calls a module and answers.
 - **`skills/`** (at the top of the repository) holds the instructions that make an AI good at this. MCP hands them out as skills, next to those that people write themselves. `instructions.md` is what every AI is told when it connects.
+- **`db.rs`** opens the one SQLite file and brings it up to date. Before a new migration runs, it leaves a copy of how the file was, because there is no way back otherwise.
 - **`events.rs`** tells open browsers which topic has changed. They ask again for what they show of it, and nothing else.
 
 ### Who may change what
