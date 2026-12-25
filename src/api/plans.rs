@@ -24,7 +24,7 @@ pub async fn list(
     Ok(Json(plans::list(&app, &project).await?))
 }
 
-/// A plan, and what its text refers to.
+/// A plan, and what its text and the notes on it refer to.
 #[derive(Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = "types.ts"))]
 pub struct PlanView {
@@ -40,7 +40,10 @@ pub async fn read(
 ) -> Result<Json<PlanView>> {
     let project = projects::find(&app, &person, &slug).await?;
     let plan = plans::read(&app, &project, id).await?;
-    let mentions = wiki::mentions(&app, &person, &project, &plan.body).await?;
+    let on_steps = plan.steps.iter().map(|step| step.note.as_str());
+    let notes = plan.notes.iter().map(|note| note.text.as_str());
+    let texts: Vec<&str> = std::iter::once(plan.body.as_str()).chain(on_steps).chain(notes).collect();
+    let mentions = wiki::mentions(&app, &person, &project, &texts.join("\n")).await?;
     Ok(Json(PlanView { plan, mentions }))
 }
 

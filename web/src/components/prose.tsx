@@ -7,6 +7,7 @@ import {
   isSafeLink,
   type PageToken,
   parse,
+  parseLine,
   type PlaceToken,
   placeOf,
   type StepToken,
@@ -44,6 +45,20 @@ export function Prose(
       <div class={cn('prose', props.chapter && beginsWithWords() && 'chapter', props.class)}>
         <Parts tokens={tokens()} />
       </div>
+    </PlaceContext>
+  )
+}
+
+/** A line within other text, such as a note. Without a project, it belongs where that text does. */
+export function Phrase(props: Pick<Place, 'project' | 'mentions'> & { text: string }) {
+  const around = useContext(PlaceContext)
+  const tokens = createMemo(() => parseLine(props.text))
+  const place = () => (props.project ? { project: props.project, mentions: props.mentions } : around())
+  return (
+    <PlaceContext value={place}>
+      <span class="prose">
+        <Parts tokens={tokens()} />
+      </span>
     </PlaceContext>
   )
 }

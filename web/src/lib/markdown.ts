@@ -1,4 +1,4 @@
-import { Marked, type Token, type Tokens } from 'marked'
+import { Lexer, Marked, type Token, type Tokens } from 'marked'
 
 export type { Token, Tokens }
 
@@ -47,6 +47,9 @@ const marked = new Marked({
 
 /** The parts of a text. HTML in it stays text, because nothing turns it into elements. */
 export const parse = (text: string): Token[] => marked.lexer(text)
+
+/** The parts of a line, in which nothing begins a list or a heading. */
+export const parseLine = (text: string): Token[] => Lexer.lexInline(text, marked.defaults)
 
 /** The text of a plan with the number of each step in it, so that the list items can be told apart. */
 export function withSteps(body: string, steps: { id: number; line: number }[]) {

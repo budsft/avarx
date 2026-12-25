@@ -5,7 +5,7 @@ import { errorMessage, put, remove } from '~/api/client'
 import { adviceQuery, projectPath, projectQuery, queryClient } from '~/api/queries'
 import type { Advice, AdviceChange, AdvicePlace, AdviceState } from '~/api/types'
 import { Confirm } from '~/components/confirm'
-import { Prose } from '~/components/prose'
+import { Phrase, Prose } from '~/components/prose'
 import { Async, Empty, Page, Skeleton } from '~/components/shell/page'
 import { Button } from '~/components/ui/button'
 import { now } from '~/lib/clock'
@@ -160,7 +160,9 @@ function Piece(props: { project: string; advice: Advice }) {
               />
               {by(...props.advice.updatedBy)} began {since(props.advice.updatedAt, now())}.
             </Show>
-            <span class="text-muted">{props.advice.note}</span>
+            <span class="text-muted">
+              <Note project={props.project} advice={props.advice} />
+            </span>
           </p>
         </Show>
         <div class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2.5">
@@ -199,6 +201,10 @@ function Piece(props: { project: string; advice: Advice }) {
     </li>
   )
 }
+
+const Note = (props: { project: string; advice: Advice }) => (
+  <Phrase text={props.advice.note} project={props.project} mentions={props.advice.mentions} />
+)
 
 /** What a piece is about, with a way to it on the map. */
 function Places(props: { project: string; places: AdvicePlace[] }) {
@@ -252,7 +258,9 @@ function SettledPiece(props: { project: string; advice: Advice }) {
           {since(props.advice.updatedAt, now())}
           <Show when={props.advice.note}>
             {'. '}
-            <span class="text-foreground">{props.advice.note}</span>
+            <span class="text-foreground">
+              <Note project={props.project} advice={props.advice} />
+            </span>
           </Show>
         </p>
         <Show when={mayEdit()}>

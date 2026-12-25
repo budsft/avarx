@@ -21,7 +21,7 @@ via: string, action: Action, subject: string, count: number, at: number, };
 
 export type Advice = { number: number, weight: Weight, title: string, body: string, places: Array<AdvicePlace>, 
 /**
- * What the text refers to.
+ * What the text and the note refer to.
  */
 mentions: Mentions, state: AdviceState, 
 /**
@@ -248,7 +248,7 @@ draft: boolean,
 updatedAt: number | null, };
 
 /**
- * A plan, and what its text refers to.
+ * A plan, and what its text and the notes on it refer to.
  */
 export type PlanView = { mentions: Mentions, id: number, title: string, state: PlanState, body: string, 
 /**

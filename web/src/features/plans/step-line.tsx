@@ -1,6 +1,7 @@
 import type { JSX } from '@solidjs/web'
 import { Show } from 'solid-js'
 import type { Step } from '~/api/types'
+import { Phrase } from '~/components/prose'
 import { now } from '~/lib/clock'
 import { since } from '~/lib/dates'
 import { mayEdit } from '~/lib/session'
@@ -45,7 +46,7 @@ export function StepLine(props: { step: Step; text: JSX.Element; below: JSX.Elem
         <Show when={props.step.state === 'doing' || props.step.note}>
           <p class={['mt-1 text-[0.875em]', props.step.state === 'blocked' ? 'text-danger' : 'text-muted']}>
             <Show when={props.step.note} fallback={`${who()} began ${since(props.step.updatedAt!, now())}`}>
-              {props.step.note}
+              <Phrase text={props.step.note} />
               <span class="text-faint"> {who()}</span>
             </Show>
           </p>

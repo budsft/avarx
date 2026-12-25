@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { isSafeLink, nextItem, parse, placeOf, type Token, withSteps } from './markdown'
+import { isSafeLink, nextItem, parse, parseLine, placeOf, type Token, withSteps } from './markdown'
 
 const inline = (text: string) => {
   const [first] = parse(text) as (Token & { tokens?: Token[] })[]
@@ -19,6 +19,15 @@ test('pages and places are found in a sentence, and not in code or mail', () => 
     'link',
   ])
   expect(inline('**@src/db.rs** first').map(([type]) => type)).toEqual(['strong', 'text'])
+})
+
+test('a note stays a line, whatever it begins with', () => {
+  expect(parseLine('- `src/db.rs`, see @src/api.rs').map(({ type, raw }) => [type, raw])).toEqual([
+    ['text', '- '],
+    ['codespan', '`src/db.rs`'],
+    ['text', ', see '],
+    ['place', '@src/api.rs'],
+  ])
 })
 
 test('a place ends where the sentence goes on', () => {

@@ -57,7 +57,7 @@ pub struct Advice {
     pub title: String,
     pub body: String,
     pub places: Vec<AdvicePlace>,
-    /// What the text refers to.
+    /// What the text and the note refer to.
     pub mentions: Mentions,
     pub state: AdviceState,
     /// What came out of it, or why it was dropped.
@@ -120,7 +120,8 @@ pub async fn list(app: &App, caller: &Caller, project: &Project) -> Result<Vec<A
     .bind(project.id)
     .fetch_all(&app.db.read)
     .await?;
-    let texts: Vec<&str> = rows.iter().map(|row| row.body.as_str()).collect();
+    let texts: Vec<String> = rows.iter().map(|row| format!("{}\n{}", row.body, row.note)).collect();
+    let texts: Vec<&str> = texts.iter().map(String::as_str).collect();
     let mentions = wiki::mentions_in(app, caller, project, &texts).await?;
     let places: Vec<Vec<String>> =
         rows.iter().map(|row| serde_json::from_str(&row.places)).collect::<Result<_, _>>()?;

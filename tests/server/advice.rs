@@ -13,7 +13,10 @@ async fn with_map() -> (Client, Agent) {
     let map = json!({
         "project": "bus",
         "regions": ["storage | Storage | Keeps everything."],
-        "files": ["src/db.rs | storage | Database access | Opens the file."],
+        "files": [
+            "src/db.rs | storage | Database access | Opens the file.",
+            "src/config.rs | storage | Settings | Says where the file lies.",
+        ],
     });
     agent.call("map_write", map).await;
     (vera, agent)
@@ -86,7 +89,9 @@ async fn an_ai_looks_into_it_and_does_not_bring_it_up_again() {
     update(1, "doing", None).await.unwrap();
     assert_eq!(vera.get(ADVICE).await.ok().json[0]["state"], "doing");
     assert!(update(1, "done", Some(" ")).await.unwrap_err().contains("`note` of advice 1"));
-    update(1, "done", Some("The folder ignores itself.")).await.unwrap();
+    update(1, "done", Some("It is somewhere else now, see `src/config.rs`.")).await.unwrap();
+    let done = &vera.get(ADVICE).await.ok().json[1];
+    assert_eq!(done["mentions"]["places"], json!(["src/db.rs", "src/config.rs"]));
     let left = update(2, "dropped", Some("It is on purpose.")).await.unwrap();
     assert!(left.contains("No advice is open"), "{left}");
 

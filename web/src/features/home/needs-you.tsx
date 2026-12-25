@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/solid-query'
 import { Link } from '@tanstack/solid-router'
 import { For, Show } from 'solid-js'
 import { waitingQuery } from '~/api/queries'
+import { Phrase } from '~/components/prose'
 import { plural } from '~/lib/words'
 
 const link = 'font-medium outline-none after:absolute after:inset-0'
@@ -50,7 +51,7 @@ export function NeedsYou() {
                   {step().text}
                 </Link>
                 <span class="block text-muted">
-                  {step().note} <span class="text-faint">{step().project[1]}</span>
+                  <Phrase text={step().note} /> <span class="text-faint">{step().project[1]}</span>
                 </span>
               </Line>
             )}

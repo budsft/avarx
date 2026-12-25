@@ -404,7 +404,7 @@
     font-weight: 650;
   }
 
-  & :not(pre) > code {
+  & code:not(pre > code) {
     border-radius: var(--round-xs);
     background: var(--wash-strong);
     padding: 0.12em 0.35em;

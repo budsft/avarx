@@ -5,7 +5,7 @@ import { errorMessage, get, post, put, remove } from '~/api/client'
 import { planQuery, projectPath, projectQuery, queryClient } from '~/api/queries'
 import type { PlanState, PlanView, Step } from '~/api/types'
 import { Confirm } from '~/components/confirm'
-import { Prose } from '~/components/prose'
+import { Phrase, Prose } from '~/components/prose'
 import { Async, Page, Skeleton } from '~/components/shell/page'
 import { Button } from '~/components/ui/button'
 import { Choice } from '~/components/ui/choice'
@@ -129,7 +129,11 @@ function Opened(props: { project: string; id: number }) {
             </Show>
           </article>
           <div class="lg:col-start-2">
-            <Notes plan={query.data} onAdd={(note) => change(() => post(path('progress'), { note }))} />
+            <Notes
+              project={props.project}
+              plan={query.data}
+              onAdd={(note) => change(() => post(path('progress'), { note }))}
+            />
           </div>
           <Confirm
             open={deleting()}
@@ -192,7 +196,7 @@ function State(props: { plan: PlanView; onChange: (state: PlanState) => void }) 
   )
 }
 
-function Notes(props: { plan: PlanView; onAdd: (note: string) => Promise<void> }) {
+function Notes(props: { project: string; plan: PlanView; onAdd: (note: string) => Promise<void> }) {
   const add = async (event: SubmitEvent & { currentTarget: HTMLFormElement }) => {
     event.preventDefault()
     const form = event.currentTarget
@@ -210,7 +214,9 @@ function Notes(props: { plan: PlanView; onAdd: (note: string) => Promise<void> }
         <For each={props.plan.notes} keyed={(note) => note.id}>
           {(note) => (
             <li>
-              <p class="whitespace-pre-line">{note().text}</p>
+              <p class="whitespace-pre-line">
+                <Phrase text={note().text} project={props.project} mentions={props.plan.mentions} />
+              </p>
               <p class="text-[0.8125rem] text-faint">
                 {note().via || note().who}, {since(note().at, now())}
               </p>
