@@ -239,6 +239,32 @@ async fn an_ai_finds_its_way_by_the_map() {
 }
 
 #[tokio::test]
+async fn a_map_says_what_stands_out() {
+    let (_vera, agent) = mapped().await;
+    let overview = async || agent.call("map_read", json!({ "project": "bus" })).await;
+    assert!(!overview().await.contains("Stands out"), "folders say nothing about a project");
+    agent.call("map_write", description()).await;
+    let mut files = small_project();
+    files[3]["language"] = json!("typescript");
+    scan(&agent, "bus", files.clone()).await;
+    // The page calls a route, which does not make them depend on each other.
+    let fine = overview().await;
+    assert!(fine.contains("No circle crosses regions."), "{fine}");
+    assert!(fine.contains("Nothing imports these, as far as a scan can tell: web/app.ts"), "{fine}");
+
+    files[2]["links"] = json!([{ "to": "web/app.ts", "kind": "imports" }]);
+    files[3]["links"] = json!([{ "to": "src/api.rs", "kind": "imports" }]);
+    scan(&agent, "bus", files).await;
+    let tangled = overview().await;
+    assert!(
+        tangled.contains("A circle across 2 regions with 3 files.")
+            && tangled.contains("src/db.rs > web/app.ts > src/api.rs > src/db.rs"),
+        "{tangled}"
+    );
+    assert!(tangled.contains("imported somewhere"), "{tangled}");
+}
+
+#[tokio::test]
 async fn without_a_scanner_the_ai_lists_the_files() {
     let mut vera = Client::signed_in().await;
     let agent = vera.agent().await;

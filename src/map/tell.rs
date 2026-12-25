@@ -5,7 +5,7 @@ use std::{collections::BTreeMap, fmt::Write};
 
 use sqlx::FromRow;
 
-use super::State;
+use super::{State, stand_out::stands_out};
 use crate::{error::Result, projects::Project, state::App};
 
 /// One part of the work, about 6,000 tokens. Programs cut off much longer
@@ -165,7 +165,8 @@ async fn neighbours(app: &App, project_id: i64, file_id: i64) -> Result<(String,
     Ok((out, back))
 }
 
-/// Regions, where the program begins, and what everything else leans on.
+/// Regions, where the program begins, what everything else leans on, and what
+/// stands out once the files are described.
 pub async fn overview(app: &App, project: &Project) -> Result<String> {
     let (files, described, changed) = progress(app, project.id).await?;
     let mut text =
@@ -205,6 +206,9 @@ pub async fn overview(app: &App, project: &Project) -> Result<String> {
     text.push_str("\nUsed most:\n");
     for (key, title, count) in busiest {
         let _ = writeln!(text, "- {key} {title} ({count} links)");
+    }
+    if described > 0 {
+        let _ = write!(text, "\nStands out:\n{}", stands_out(app, project).await?);
     }
     let outside: Vec<(String, String, String, String)> = sqlx::query_as(
         "SELECT key, language, name, summary FROM nodes WHERE project_id = ?1 AND kind = 'outside' ORDER BY key",

@@ -89,7 +89,7 @@ tools! {
 
     "map_read", "Look at the map", writes: false, map::read as map::Read,
     "Finds your way in a project without reading its code. Without `about` and `find`: its regions, where \
-     it begins, and what is used most. With `about`: one region, file or name with all its links, for \
+     it begins, what is used most, and what stands out, such as circles between regions. With `about`: one region, file or name with all its links, for \
      example to see what a change affects. With `find`: where something is.";
 
     "wiki_read", "Read the wiki", writes: false, wiki::read as wiki::Read,

@@ -9,6 +9,7 @@ mod folders;
 mod layout;
 mod pack;
 mod place;
+mod stand_out;
 mod take;
 mod tell;
 mod tickets;
