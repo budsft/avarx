@@ -20,6 +20,15 @@ project: [string, string] | null, who: string | null,
 via: string, action: Action, subject: string, count: number, at: number, };
 
 /**
+ * Something in a project that an AI could not settle.
+ */
+export type Attention = { result: RunResult, 
+/**
+ * Slug and name.
+ */
+routine: [string, string], };
+
+/**
  * A step that an AI could not do.
  */
 export type BlockedStep = { id: number, 
@@ -56,6 +65,11 @@ export type Decision = { body: string, };
  * A signed-in device, as listed in Settings.
  */
 export type Device = { id: number, userAgent: string, createdAt: number, lastSeenAt: number, current: boolean, };
+
+/**
+ * How often a routine is due.
+ */
+export type Every = "day" | "week" | "month" | "asked";
 
 export type Kind = "class" | "component" | "constant" | "enum" | "function" | "interface" | "macro" | "method" | "struct" | "test" | "trait" | "type";
 
@@ -241,9 +255,33 @@ export type ProjectChange = { name: string, summary: string, repoUrl: string, };
 export type Relation = "extends" | "imports" | "renders" | "styles" | "uses";
 
 /**
+ * A routine with its last runs, the newest last, and all of their results.
+ */
+export type Report = { routine: RoutineCard, runs: Array<Run>, results: Array<RunResult>, };
+
+export type ReportLink = { title: string, url: string, };
+
+export type ResultState = "waiting" | "fine" | "fixed" | "attention" | "skipped";
+
+/**
  * What a person may do in a workspace. Each role includes the ones before it.
  */
 export type Role = "viewer" | "editor" | "owner";
+
+export type RoutineCard = { slug: string, name: string, every: Every, enabled: boolean, isDue: boolean, };
+
+/**
+ * A routine as a person writes it.
+ */
+export type RoutineText = { name: string, body: string, every: Every, enabled: boolean, 
+/**
+ * The slugs of the projects it is for, or nothing for all of them.
+ */
+projects: Array<string> | null, 
+/**
+ * When it was last changed. Saving sends back what was read.
+ */
+updatedAt: number | null, };
 
 export type Rules = { body: string, updatedAt: number | null, who: string | null, };
 
@@ -252,6 +290,25 @@ export type RulesText = { body: string,
  * `updatedAt` of the rules that were changed, or nothing if there were none.
  */
 updatedAt: number | null, };
+
+export type Run = { id: number, startedAt: number, 
+/**
+ * Nothing while an AI is at it, or if it was broken off.
+ */
+finishedAt: number | null, who: string | null, via: string, };
+
+/**
+ * What came out of one run in one project.
+ */
+export type RunResult = { id: number, run: number, 
+/**
+ * Slug and name.
+ */
+project: [string, string], state: ResultState, summary: string, links: Array<ReportLink>, at: number | null, 
+/**
+ * When a person said that they have dealt with it.
+ */
+settledAt: number | null, };
 
 export type ServerEvent = { topic: Topic, 
 /**
@@ -318,7 +375,7 @@ export type Suggestion = { id: number, target: Target,
  */
 project: [string, string] | null, 
 /**
- * The skill or plan it would change, or nothing for a new one.
+ * The skill, plan or routine it would change, or nothing for a new one.
  */
 which: string | null, title: string, body: string, current: string, 
 /**
@@ -329,7 +386,7 @@ isOld: boolean, reason: string, createdAt: number, who: string | null, via: stri
 /**
  * What can be suggested to.
  */
-export type Target = "rules" | "skill" | "plan";
+export type Target = "rules" | "skill" | "plan" | "routine";
 
 export type Theme = "default" | "atlas" | "cyberpunk";
 
@@ -354,7 +411,11 @@ export type Waiting = {
 /**
  * How many suggestions nobody has decided on.
  */
-suggestions: number, blocked: Array<BlockedStep>, };
+suggestions: number, blocked: Array<BlockedStep>, 
+/**
+ * What came up in a routine.
+ */
+attention: Array<Attention>, };
 
 export type Wiki = { pages: Array<PageCard>, 
 /**

@@ -327,7 +327,7 @@ CREATE TABLE suggestions (
     title TEXT NOT NULL,
     body TEXT NOT NULL,
     -- How often, for a new routine.
-    every TEXT NOT NULL DEFAULT '',
+    every TEXT NOT NULL,
     -- The text it was written against, to notice when that has changed.
     based_on TEXT NOT NULL DEFAULT '',
     reason TEXT NOT NULL DEFAULT '',

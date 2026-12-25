@@ -11,6 +11,7 @@ pub mod map;
 mod mcp;
 pub mod plans;
 pub mod projects;
+pub mod routines;
 pub mod rules;
 pub mod scan;
 pub mod skills;

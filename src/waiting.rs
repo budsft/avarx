@@ -2,7 +2,13 @@
 
 use serde::Serialize;
 
-use crate::{auth::Caller, error::Result, state::App, suggestions};
+use crate::{
+    auth::Caller,
+    error::Result,
+    routines::{self, Attention},
+    state::App,
+    suggestions,
+};
 
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = "types.ts"))]
@@ -10,6 +16,8 @@ pub struct Waiting {
     /// How many suggestions nobody has decided on.
     pub suggestions: i64,
     pub blocked: Vec<BlockedStep>,
+    /// What came up in a routine.
+    pub attention: Vec<Attention>,
 }
 
 /// A step that an AI could not do.
@@ -45,5 +53,6 @@ pub async fn read(app: &App, caller: &Caller) -> Result<Waiting> {
             note,
         })
         .collect();
-    Ok(Waiting { suggestions, blocked })
+    let attention = routines::attention(app, caller).await?;
+    Ok(Waiting { suggestions, blocked, attention })
 }

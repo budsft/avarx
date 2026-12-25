@@ -29,7 +29,7 @@ function Suggestions() {
       fallback={
         <Empty
           title="Nothing to decide"
-          message="When an AI wants to change a rule, a skill or a plan, it suggests the new text here. Nothing changes before you agree."
+          message="When an AI wants to change a rule, a skill, a plan or a routine, it suggests the new text here. Nothing changes before you agree."
         />
       }
     >
@@ -153,6 +153,15 @@ function Subject(props: { suggestion: Suggestion }) {
           {(skill) => (
             <Link to="/skills/$skill" params={{ skill: skill() }} class={link}>
               Skill: {props.suggestion.title}
+            </Link>
+          )}
+        </Show>
+      </Show>
+      <Show when={props.suggestion.target === 'routine'}>
+        <Show when={props.suggestion.which} fallback={`New routine: ${props.suggestion.title}`}>
+          {(routine) => (
+            <Link to="/routines/$routine" params={{ routine: routine() }} class={link}>
+              Routine: {props.suggestion.title}
             </Link>
           )}
         </Show>

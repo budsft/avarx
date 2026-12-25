@@ -12,12 +12,15 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProjectRouteImport } from './routes/$project'
 import { Route as GuideRouteImport } from './routes/_guide'
+import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ProjectIndexRouteImport } from './routes/$project.index'
 import { Route as ProjectRulesRouteImport } from './routes/$project.rules'
 import { Route as ProjectWikiRouteImport } from './routes/$project.wiki'
 import { Route as GuideRulesRouteImport } from './routes/_guide.rules'
 import { Route as GuideSuggestionsRouteImport } from './routes/_guide.suggestions'
+import { Route as RoutinesRoutineRouteImport } from './routes/routines.$routine'
+import { Route as RoutinesNewRouteImport } from './routes/routines.new'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsAccountRouteImport } from './routes/settings.account'
 import { Route as SettingsConnectRouteImport } from './routes/settings.connect'
@@ -46,6 +49,11 @@ const ProjectRoute = ProjectRouteImport.update({
 } as any)
 const GuideRoute = GuideRouteImport.update({
   id: '/_guide',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportsRoute = ReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -77,6 +85,16 @@ const GuideSuggestionsRoute = GuideSuggestionsRouteImport.update({
   id: '/suggestions',
   path: '/suggestions',
   getParentRoute: () => GuideRoute,
+} as any)
+const RoutinesRoutineRoute = RoutinesRoutineRouteImport.update({
+  id: '/routines/$routine',
+  path: '/routines/$routine',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoutinesNewRoute = RoutinesNewRouteImport.update({
+  id: '/routines/new',
+  path: '/routines/new',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: '/',
@@ -157,11 +175,14 @@ const GuideSkillsNewRoute = GuideSkillsNewRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$project': typeof ProjectRouteWithChildren
+  '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRouteWithChildren
   '/$project/rules': typeof ProjectRulesRoute
   '/$project/wiki': typeof ProjectWikiRouteWithChildren
   '/rules': typeof GuideRulesRoute
   '/suggestions': typeof GuideSuggestionsRoute
+  '/routines/$routine': typeof RoutinesRoutineRoute
+  '/routines/new': typeof RoutinesNewRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/connect': typeof SettingsConnectRoute
   '/settings/look': typeof SettingsLookRoute
@@ -181,9 +202,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/reports': typeof ReportsRoute
   '/$project/rules': typeof ProjectRulesRoute
   '/rules': typeof GuideRulesRoute
   '/suggestions': typeof GuideSuggestionsRoute
+  '/routines/$routine': typeof RoutinesRoutineRoute
+  '/routines/new': typeof RoutinesNewRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/connect': typeof SettingsConnectRoute
   '/settings/look': typeof SettingsLookRoute
@@ -206,11 +230,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$project': typeof ProjectRouteWithChildren
   '/_guide': typeof GuideRouteWithChildren
+  '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRouteWithChildren
   '/$project/rules': typeof ProjectRulesRoute
   '/$project/wiki': typeof ProjectWikiRouteWithChildren
   '/_guide/rules': typeof GuideRulesRoute
   '/_guide/suggestions': typeof GuideSuggestionsRoute
+  '/routines/$routine': typeof RoutinesRoutineRoute
+  '/routines/new': typeof RoutinesNewRoute
   '/settings/account': typeof SettingsAccountRoute
   '/settings/connect': typeof SettingsConnectRoute
   '/settings/look': typeof SettingsLookRoute
@@ -233,11 +260,14 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$project'
+    | '/reports'
     | '/settings'
     | '/$project/rules'
     | '/$project/wiki'
     | '/rules'
     | '/suggestions'
+    | '/routines/$routine'
+    | '/routines/new'
     | '/settings/account'
     | '/settings/connect'
     | '/settings/look'
@@ -257,9 +287,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/reports'
     | '/$project/rules'
     | '/rules'
     | '/suggestions'
+    | '/routines/$routine'
+    | '/routines/new'
     | '/settings/account'
     | '/settings/connect'
     | '/settings/look'
@@ -281,11 +314,14 @@ export interface FileRouteTypes {
     | '/'
     | '/$project'
     | '/_guide'
+    | '/reports'
     | '/settings'
     | '/$project/rules'
     | '/$project/wiki'
     | '/_guide/rules'
     | '/_guide/suggestions'
+    | '/routines/$routine'
+    | '/routines/new'
     | '/settings/account'
     | '/settings/connect'
     | '/settings/look'
@@ -308,7 +344,10 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ProjectRoute: typeof ProjectRouteWithChildren
   GuideRoute: typeof GuideRouteWithChildren
+  ReportsRoute: typeof ReportsRoute
   SettingsRoute: typeof SettingsRouteWithChildren
+  RoutinesRoutineRoute: typeof RoutinesRoutineRoute
+  RoutinesNewRoute: typeof RoutinesNewRoute
   VardrobeNumberRoute: typeof VardrobeNumberRoute
   VardrobeIndexRoute: typeof VardrobeIndexRoute
 }
@@ -334,6 +373,13 @@ declare module '@tanstack/solid-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof GuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reports': {
+      id: '/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof ReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -377,6 +423,20 @@ declare module '@tanstack/solid-router' {
       fullPath: '/suggestions'
       preLoaderRoute: typeof GuideSuggestionsRouteImport
       parentRoute: typeof GuideRoute
+    }
+    '/routines/$routine': {
+      id: '/routines/$routine'
+      path: '/routines/$routine'
+      fullPath: '/routines/$routine'
+      preLoaderRoute: typeof RoutinesRoutineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/routines/new': {
+      id: '/routines/new'
+      path: '/routines/new'
+      fullPath: '/routines/new'
+      preLoaderRoute: typeof RoutinesNewRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/settings/': {
       id: '/settings/'
@@ -563,7 +623,10 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ProjectRoute: ProjectRouteWithChildren,
   GuideRoute: GuideRouteWithChildren,
+  ReportsRoute: ReportsRoute,
   SettingsRoute: SettingsRouteWithChildren,
+  RoutinesRoutineRoute: RoutinesRoutineRoute,
+  RoutinesNewRoute: RoutinesNewRoute,
   VardrobeNumberRoute: VardrobeNumberRoute,
   VardrobeIndexRoute: VardrobeIndexRoute,
 }

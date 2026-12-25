@@ -4,6 +4,7 @@
 
 mod map;
 mod plan;
+mod routine;
 mod skill;
 mod start;
 mod suggest;
@@ -107,6 +108,15 @@ tools! {
     "Tells the person how far the work on a plan is: call it when you begin a step, when it is done, and \
      when something is in the way. They watch this in the browser.";
 
+    "routine_start", "Begin a routine", writes: true, routine::start as routine::Start,
+    "The same work in many projects, such as a daily look at security alerts. Without `routine` you get \
+     the list. With it, you get the instruction and the projects to go through. Read the skill `routine` \
+     first.";
+
+    "routine_report", "Report from a routine", writes: true, routine::report as routine::Report,
+    "What you found or did in a project during a run of a routine. Call it after each project. The answer \
+     says which projects are left.";
+
     "vardrobe_find", "Look into the Vardrobe", writes: false, vardrobe::find as vardrobe::Find,
     "Parts of interfaces that were taken out of projects to be used again: buttons, dialogs, cards and \
      more. Look here before you design one, when the person wants something that they have liked before.";
@@ -119,7 +129,7 @@ tools! {
      `vibesect` first: the code has to run without the project it is from.";
 
     "suggest", "Suggest a change", writes: true, suggest::suggest as suggest::Suggest,
-    "Proposes a change to rules, skills or plans, or a new skill or plan. You cannot change these \
+    "Proposes a change to rules, skills, plans or routines, or a new one of these. You cannot change them \
      yourself, because they steer every AI. The person sees your text next to the present one and decides.";
 
     "skill_read", "Read a skill", writes: false, skill::read as skill::Read,

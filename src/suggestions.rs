@@ -12,6 +12,7 @@ use crate::{
     events::Topic,
     plans::{self, PlanText},
     projects::{self, Project, Whereabouts},
+    routines::{self, Every, RoutineText},
     rules,
     skills::{self, SkillFile, SkillText},
     state::App,
@@ -24,18 +25,21 @@ const MAX_OPEN: i64 = 50;
 
 words! {
     /// What can be suggested to.
-    Target { Rules = "rules", Skill = "skill", Plan = "plan" }
+    Target { Rules = "rules", Skill = "skill", Plan = "plan", Routine = "routine" }
 }
 
 /// What an AI sends.
 #[derive(Debug, Default)]
 pub struct Idea<'a> {
     pub project: Option<&'a str>,
-    /// The name of a skill or the number of a plan, or nothing for a new one.
+    /// The name of a skill or routine or the number of a plan, or nothing for a
+    /// new one.
     pub which: Option<&'a str>,
     pub title: Option<&'a str>,
     pub body: Option<&'a str>,
     pub edits: &'a [Edit],
+    /// How often a new routine is due.
+    pub every: Option<Every>,
     pub reason: &'a str,
 }
 
@@ -48,7 +52,7 @@ pub struct Suggestion {
     pub target: Target,
     /// Slug and name.
     pub project: Option<(String, String)>,
-    /// The skill or plan it would change, or nothing for a new one.
+    /// The skill, plan or routine it would change, or nothing for a new one.
     pub which: Option<String>,
     pub title: String,
     pub body: String,
@@ -126,6 +130,16 @@ async fn subject(app: &App, caller: &Caller, target: Target, idea: &Idea<'_>) ->
             let title = title.map_or(plan.title, ToOwned::to_owned);
             Ok(Subject { project: Some(project), target_id: Some(id), title, current: plan.body })
         }
+        Target::Routine => {
+            let Some(name) = idea.which else {
+                let title = title
+                    .ok_or_else(|| Error::bad_request("no_title", "a new routine needs a `title`"))?;
+                let title = title.to_owned();
+                return Ok(Subject { project: None, target_id: None, title, current: String::new() });
+            };
+            let (id, name, current) = routines::id_and_body(app, caller, name).await?;
+            Ok(Subject { project: None, target_id: Some(id), title: name, current })
+        }
     }
 }
 
@@ -189,9 +203,9 @@ pub async fn suggest(app: &App, caller: &Caller, target: Target, idea: &Idea<'_>
         ));
     }
     sqlx::query(
-        "INSERT INTO suggestions(workspace_id, project_id, target, target_id, title, body, based_on, reason,
-                                 created_at, user_id, via)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+        "INSERT INTO suggestions(workspace_id, project_id, target, target_id, title, body, every, based_on,
+                                 reason, created_at, user_id, via)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
     )
     .bind(caller.workspace_id)
     .bind(project_id)
@@ -199,6 +213,7 @@ pub async fn suggest(app: &App, caller: &Caller, target: Target, idea: &Idea<'_>
     .bind(subject.target_id)
     .bind(&title)
     .bind(&body)
+    .bind(idea.every.unwrap_or(Every::Asked))
     .bind(&subject.current)
     .bind(reason)
     .bind(now_ms())
@@ -265,6 +280,9 @@ pub async fn open(app: &App, caller: &Caller) -> Result<Vec<Suggestion>> {
             (Target::Plan, Some(id)) => {
                 sqlx::query_as("SELECT body, CAST(id AS TEXT) FROM plans WHERE id = ?1").bind(id)
             }
+            (Target::Routine, Some(id)) => {
+                sqlx::query_as("SELECT body, slug FROM routines WHERE id = ?1").bind(id)
+            }
         };
         let (current, which): (String, String) =
             present.fetch_optional(&app.db.read).await?.unwrap_or_default();
@@ -325,6 +343,22 @@ pub async fn accept(app: &App, caller: &Caller, id: i64, decision: &Decision) ->
             plans::store(&mut tx, caller, project_id, plan_id, &text).await?;
             Topic::Plans
         }
+        (Target::Routine, Some(id)) => {
+            routines::store_body(&mut tx, caller, id, &decision.body).await?;
+            Topic::Routines
+        }
+        (Target::Routine, None) => {
+            let text = RoutineText {
+                name: found.title.clone(),
+                body: decision.body.clone(),
+                every: found.every,
+                enabled: true,
+                projects: None,
+                updated_at: None,
+            };
+            routines::store(&mut tx, caller, None, &text).await?;
+            Topic::Routines
+        }
     };
     activity::note(&mut tx, caller, found.project_id, Action::Accepted, &found.title, 1).await?;
     tx.commit().await?;
@@ -349,6 +383,7 @@ struct Decided {
     project_id: Option<i64>,
     slug: Option<String>,
     title: String,
+    every: Every,
 }
 
 /// Closes a suggestion that is still open, and gives what it was about.
@@ -373,7 +408,7 @@ async fn decided(
         return Err(Error::not_found("unknown_suggestion", "this suggestion is not open any more"));
     }
     Ok(sqlx::query_as(
-        "SELECT s.target, s.target_id, s.project_id, p.slug, s.title FROM suggestions s
+        "SELECT s.target, s.target_id, s.project_id, p.slug, s.title, s.every FROM suggestions s
            LEFT JOIN projects p ON p.id = s.project_id WHERE s.id = ?1",
     )
     .bind(id)

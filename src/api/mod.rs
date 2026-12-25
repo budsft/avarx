@@ -8,6 +8,7 @@ mod guard;
 mod maps;
 mod plans;
 mod projects;
+mod routines;
 mod rules;
 mod scan;
 mod skills;
@@ -70,6 +71,11 @@ pub fn router(app: AppState) -> Router {
         .route("/suggestions", get(suggestions::open))
         .route("/suggestions/{id}/accept", post(suggestions::accept))
         .route("/suggestions/{id}/decline", post(suggestions::decline))
+        .route("/reports", get(routines::reports))
+        .route("/reports/{routine}", get(routines::report))
+        .route("/results/{id}/settle", post(routines::settle))
+        .route("/routines", post(routines::add))
+        .route("/routines/{routine}", get(routines::read).put(routines::change).delete(routines::remove))
         .route("/vardrobe", get(vardrobe::list))
         .route("/vardrobe/{number}", get(vardrobe::read).put(vardrobe::change).delete(vardrobe::remove))
         .route("/vardrobe/{number}/preview", get(vardrobe::preview))

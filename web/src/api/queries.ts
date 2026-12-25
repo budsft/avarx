@@ -11,6 +11,8 @@ import type {
   PlanView,
   Project,
   ProjectCard,
+  Report,
+  RoutineText,
   Rules,
   SkillCard,
   SkillText,
@@ -124,6 +126,24 @@ export const pieceQuery = (number: number) =>
   queryOptions({
     queryKey: ['vardrobe', number],
     queryFn: ({ signal }) => get<Piece>(`/vardrobe/${number}`, signal),
+  })
+
+export const reportsQuery = () =>
+  queryOptions({
+    queryKey: ['reports'],
+    queryFn: ({ signal }) => get<Report[]>('/reports', signal),
+  })
+
+export const reportQuery = (routine: string) =>
+  queryOptions({
+    queryKey: ['reports', routine],
+    queryFn: ({ signal }) => get<Report>(`/reports/${encodeURIComponent(routine)}`, signal),
+  })
+
+export const routineQuery = (routine: string) =>
+  queryOptions({
+    queryKey: ['routines', routine],
+    queryFn: ({ signal }) => get<RoutineText>(`/routines/${encodeURIComponent(routine)}`, signal),
   })
 
 /** What needs a person, for the front page and the marks on the menu. */

@@ -1,6 +1,6 @@
 import type { JSX } from '@solidjs/web'
 import { useBlocker } from '@tanstack/solid-router'
-import { createSignal, flush, Show } from 'solid-js'
+import { createSignal, createUniqueId, flush, Show } from 'solid-js'
 import type { Drafting } from '~/lib/drafts'
 import { nextItem } from '~/lib/markdown'
 import { Choices } from './confirm'
@@ -139,12 +139,16 @@ export function MarkdownField(props: {
   actions?: JSX.Element
   preview: () => JSX.Element
 }) {
+  const id = createUniqueId()
   const [view, setView] = createSignal<'write' | 'read'>('write')
   return (
     <div>
-      <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="mb-2 flex items-end justify-between gap-3">
+        <label for={id} class="text-sm font-medium">
+          {props.label}
+        </label>
         <Choice
-          label={props.label}
+          label="View"
           value={view()}
           options={[
             { value: 'write', label: 'Write' },
@@ -152,24 +156,24 @@ export function MarkdownField(props: {
           ]}
           onChange={setView}
         />
-        <p class="text-[0.8125rem] text-muted">{props.hint}</p>
       </div>
       <Show
         when={view() === 'write'}
         fallback={<div class="min-h-[24rem] rounded-md border px-5 py-4">{props.preview()}</div>}
       >
         <Textarea
-          aria-label={props.label}
+          id={id}
           value={props.value}
           placeholder={props.placeholder}
           class="field-sizing-content min-h-[24rem] font-mono text-[0.8125rem]"
           onInput={(event) => props.onInput(event.currentTarget.value)}
           onKeyDown={goOnWithList}
         />
-        <Show when={props.actions}>
-          <div class="mt-2 flex gap-2">{props.actions}</div>
-        </Show>
       </Show>
+      <div class="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p class="text-[0.8125rem] text-muted">{props.hint}</p>
+        <Show when={view() === 'write'}>{props.actions}</Show>
+      </div>
     </div>
   )
 }

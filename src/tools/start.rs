@@ -9,7 +9,7 @@ use crate::{
     map,
     plans::{self, PlanState},
     projects::{self, Project, Whereabouts},
-    rules, skills, wiki,
+    routines, rules, skills, wiki,
 };
 
 /// Wikis with more pages than this are searched, and not looked through.
@@ -81,6 +81,14 @@ pub async fn start(context: &Context<'_>, input: Start) -> Result<String> {
         );
         for (name, description) in skills {
             let _ = writeln!(text, "- {name}: {description}");
+        }
+    }
+    let routines = routines::list(app, caller).await?;
+    let due: Vec<_> = routines.iter().filter(|(card, _)| card.is_due).collect();
+    if !due.is_empty() {
+        text.push_str("\n# Routines that are due\n\nOnly begin with one when you are asked to.\n\n");
+        for (card, last) in due {
+            let _ = writeln!(text, "{}", super::routine::line(card, *last));
         }
     }
     if let Some(project) = &project {

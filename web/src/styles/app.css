@@ -363,6 +363,10 @@
     list-style: disc;
   }
 
+  & li:not(.step) > :is(div, p) {
+    margin-block: 0.6em;
+  }
+
   /* Steps of a plan bring their own mark. */
   & :is(ul, ol):has(> .step) {
     padding-left: 0;

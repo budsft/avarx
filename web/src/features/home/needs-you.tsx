@@ -10,7 +10,7 @@ const link = 'font-medium outline-none after:absolute after:inset-0'
 /** What stands still until a person says something. */
 export function NeedsYou() {
   const query = useQuery(() => waitingQuery())
-  const count = () => query.data.suggestions + query.data.blocked.length
+  const count = () => query.data.suggestions + query.data.blocked.length + query.data.attention.length
   return (
     <Show when={count() > 0}>
       <section aria-labelledby="needs-you" class="panel mb-10 overflow-hidden">
@@ -27,6 +27,18 @@ export function NeedsYou() {
               <span class="block text-muted">An AI would like to change what every AI is told.</span>
             </Line>
           </Show>
+          <For each={query.data.attention} keyed={({ result }) => result.id}>
+            {(entry) => (
+              <Line icon="icon-[lucide--hand]">
+                <Link to="/reports" class={link}>
+                  {entry().result.summary}
+                </Link>
+                <span class="block text-muted">
+                  {entry().routine[1]} <span class="text-faint">{entry().result.project[1]}</span>
+                </span>
+              </Line>
+            )}
+          </For>
           <For each={query.data.blocked} keyed={(step) => step.id}>
             {(step) => (
               <Line icon="icon-[lucide--octagon-pause]">

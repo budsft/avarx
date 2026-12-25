@@ -6,6 +6,7 @@ mod agents;
 mod maps;
 mod plans;
 mod projects;
+mod routines;
 mod steering;
 mod support;
 mod vardrobe;

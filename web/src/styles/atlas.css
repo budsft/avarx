@@ -4,17 +4,24 @@
 
 @layer utilities {
   [data-theme='atlas'] .panel {
-    --corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' fill='none' stroke='%23b48f55'%3E%3Cpath d='M1 26V8a7 7 0 0 1 7-7h18'/%3E%3Cpath d='M5 26V11a6 6 0 0 0 6-6h15' stroke-opacity='.55'/%3E%3Cpath d='m9 5.6 3.4 3.4L9 12.4 5.6 9z' fill='%23d9b271' stroke='none'/%3E%3C/svg%3E");
+    --corner-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26' fill='none' stroke='%23b48f55'%3E%3Cg%3E%3Cpath d='M1 26V8a7 7 0 0 1 7-7h18'/%3E%3Cpath d='M5 26V11a6 6 0 0 0 6-6h15' stroke-opacity='.55'/%3E%3Cpath d='m9 5.6 3.4 3.4L9 12.4 5.6 9z' fill='%23d9b271' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+    --corner-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26' fill='none' stroke='%23b48f55'%3E%3Cg transform='matrix(-1 0 0 1 26 0)'%3E%3Cpath d='M1 26V8a7 7 0 0 1 7-7h18'/%3E%3Cpath d='M5 26V11a6 6 0 0 0 6-6h15' stroke-opacity='.55'/%3E%3Cpath d='m9 5.6 3.4 3.4L9 12.4 5.6 9z' fill='%23d9b271' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+    --corner-c: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26' fill='none' stroke='%23b48f55'%3E%3Cg transform='matrix(1 0 0 -1 0 26)'%3E%3Cpath d='M1 26V8a7 7 0 0 1 7-7h18'/%3E%3Cpath d='M5 26V11a6 6 0 0 0 6-6h15' stroke-opacity='.55'/%3E%3Cpath d='m9 5.6 3.4 3.4L9 12.4 5.6 9z' fill='%23d9b271' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+    --corner-d: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26' fill='none' stroke='%23b48f55'%3E%3Cg transform='matrix(-1 0 0 -1 26 26)'%3E%3Cpath d='M1 26V8a7 7 0 0 1 7-7h18'/%3E%3Cpath d='M5 26V11a6 6 0 0 0 6-6h15' stroke-opacity='.55'/%3E%3Cpath d='m9 5.6 3.4 3.4L9 12.4 5.6 9z' fill='%23d9b271' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
     border-color: oklch(0.36 0.045 70);
     border-radius: 9px;
     background-image:
-      var(--corner), radial-gradient(130% 90% at 50% 0%, oklch(0.255 0.028 66), transparent 72%),
+      var(--corner-a), var(--corner-b), var(--corner-c), var(--corner-d),
+      radial-gradient(130% 90% at 50% 0%, oklch(0.255 0.028 66), transparent 72%),
       repeating-linear-gradient(94deg, oklch(0.9 0.05 80 / 0.012) 0 2px, transparent 2px 7px);
     background-position:
       -1px -1px,
+      right -1px top -1px,
+      left -1px bottom -1px,
+      right -1px bottom -1px,
       0 0,
       0 0;
-    background-repeat: no-repeat, no-repeat, repeat;
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
     box-shadow:
       0 0 0 1px oklch(0.09 0.01 60),
       inset 0 0 0 1px oklch(0.09 0.01 60 / 0.6),

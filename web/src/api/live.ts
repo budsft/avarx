@@ -3,7 +3,7 @@ import type { ServerEvent, Topic } from './types'
 
 /** Which queries can show something of a topic. With a project, only that one's. */
 const affected: Record<Topic, string[]> = {
-  projects: ['projects', 'project', 'skills', 'suggestions', 'waiting'],
+  projects: ['projects', 'project', 'skills', 'suggestions', 'reports', 'waiting'],
   map: ['map', 'projects'],
   wiki: ['wiki', 'projects'],
   rules: ['rules', 'suggestions'],
@@ -11,7 +11,7 @@ const affected: Record<Topic, string[]> = {
   suggestions: ['suggestions', 'waiting'],
   plans: ['plans', 'projects', 'suggestions', 'waiting'],
   vardrobe: ['vardrobe'],
-  routines: ['routines', 'reports'],
+  routines: ['routines', 'reports', 'suggestions', 'waiting'],
   tokens: ['tokens'],
   resync: [],
   connected: [],

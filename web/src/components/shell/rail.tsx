@@ -7,7 +7,7 @@ import { Logo } from '~/components/logo'
 import { Count } from './count'
 
 type Place = {
-  to: '/' | '/vardrobe' | '/rules' | '/settings'
+  to: '/' | '/vardrobe' | '/reports' | '/rules' | '/settings'
   label: string
   icon: string
   /** Other addresses that belong to it. */
@@ -18,6 +18,13 @@ type Place = {
 const places: Place[] = [
   { to: '/', label: 'Projects', icon: 'icon-[lucide--map]' },
   { to: '/vardrobe', label: 'Vardrobe', icon: 'icon-[lucide--shirt]' },
+  {
+    to: '/reports',
+    label: 'Reports',
+    icon: 'icon-[lucide--clipboard-check]',
+    also: ['/routines'],
+    waiting: ({ attention }) => attention.length,
+  },
   {
     to: '/rules',
     label: 'Rules',
