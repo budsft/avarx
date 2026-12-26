@@ -62,7 +62,7 @@ pub async fn read(context: &Context<'_>, input: Read) -> Result<String> {
     }
     let list = varchive::list(app, caller, &project).await?;
     if list.pages.is_empty() {
-        text.push_str("There are no pages yet. The skill `vibescribe` says how to write some.\n");
+        text.push_str("There are no pages yet. The skill `vibedoc` says how to write some.\n");
     }
     for page in &list.pages {
         let sensitive = if page.sensitive { ", sensitive" } else { "" };

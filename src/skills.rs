@@ -31,7 +31,7 @@ const BUILT_IN: &[&str] = &[
     include_str!("../skills/vibesect/SKILL.md"),
     include_str!("../skills/plan/SKILL.md"),
     include_str!("../skills/routine/SKILL.md"),
-    include_str!("../skills/vibescribe/SKILL.md"),
+    include_str!("../skills/vibedoc/SKILL.md"),
 ];
 
 pub fn built_in() -> Vec<Skill> {

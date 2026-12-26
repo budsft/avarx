@@ -1,9 +1,9 @@
 ---
-name: vibescribe
-description: Write the Varchive, the private wiki of a project in Avarx. Either document a whole project without asking questions, from how it works and how to run it to decisions and traps, or write down one thing. Use when asked to "varchive it" or "varchive this", which always mean the whole project, to "vibescribe" something, to "write that down" or put it in the wiki, or when you need such knowledge. Not for a README, docs in the repository, a GitHub wiki or your own memory.
+name: vibedoc
+description: Write the Varchive, the private wiki of a project in Avarx. Either document a whole project without asking questions, from how it works and how to run it to decisions and traps, or write down one thing. Use when asked to "vibedoc it" or "vibedoc this", which always mean the whole project, to "vibedoc" one thing, to "write that down" or put it in the Varchive or the wiki, or when you need such knowledge. Not for a README, docs in the repository, a GitHub wiki or your own memory.
 ---
 
-# Vibescribe
+# Vibedoc
 
 The Varchive is the private wiki of a project, outside of its repository. Whoever reads it should understand the project without reading its code: what it does, how it works, how to run it, and why it is the way it is.
 
@@ -11,10 +11,10 @@ If you only need to know something, `varchive_read` is enough: with `find` for a
 
 ## What is wanted
 
-- **The whole project**, such as "varchive this", "varchive it", "vibescribe this project" or "fill the wiki". Document all of it, and **do not ask questions**.
-- **One thing**, such as "vibescribe why there is no cache", "varchive the sign-in", "write that down" or "put it in the wiki". Write that, and nothing else. If you have learned something more that belongs here, offer to write it down.
+- **The whole project**, such as "vibedoc it", "vibedoc this" or "fill the Varchive". Document all of it, and **do not ask questions**.
+- **One thing**, such as "vibedoc why there is no cache", "vibedoc the sign-in", "write that down" or "put it in the Varchive". Write that, and nothing else. If you have learned something more that belongs here, offer to write it down.
 
-"Varchive it" and "varchive this" always mean the project you are in, whatever you have talked about before. "Vibescribe this" right after you have talked about something means that.
+"Vibedoc it" and "vibedoc this" always mean the project you are in, whatever you have talked about before. "Write that down" means what you have just talked about.
 
 ## Document a project
 

@@ -34,7 +34,7 @@ export function VarchiveContents() {
       fallback={
         <Empty
           title="Nothing written yet"
-          message="Say “varchive this” to your AI. It writes down how the project works, how to run it, and why it is the way it is. Or begin yourself."
+          message="Say “vibedoc it” to your AI. It writes down how the project works, how to run it, and why it is the way it is. Or begin yourself."
         >
           {newPage()}
         </Empty>

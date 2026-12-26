@@ -112,7 +112,7 @@ tools! {
      Look here before you work on a part that you do not know, and when the code does not say why.";
 
     "varchive_write", "Write in the Varchive", writes: true, varchive::write as varchive::WritePage,
-    "Adds or changes a private page in the Varchive. Read the skill `vibescribe` first. Never write a \
+    "Adds or changes a private page in the Varchive. Read the skill `vibedoc` first. Never write a \
      password, key or token on a page.";
 
     "plan_read", "Read a plan", writes: false, plan::read as plan::Read,
