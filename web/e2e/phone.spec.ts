@@ -5,7 +5,7 @@ test('nothing is wider than a phone', async ({ page, avarx }) => {
   const agent = await avarx.mapped()
   const long = 'a-word-without-any-place-to-break-it-that-is-wider-than-a-phone'
   const body = `See ${long}.\n\n| One | Two | Three | Four |\n| --- | --- | --- | --- |\n| ${long} | ${long} | c | d |\n\n\`\`\`\nrun --${long}\n\`\`\``
-  await agent.call('wiki_write', { project: 'bus', title: long, body })
+  await agent.call('varchive_write', { project: 'bus', title: long, body })
   await agent.call('advice_write', {
     project: 'bus',
     advice: [{ weight: 'fix', title: long, text: body, places: ['src/db.rs', 'src/api.rs#router'] }],
@@ -42,9 +42,9 @@ test('nothing is wider than a phone', async ({ page, avarx }) => {
   for (const [path, title] of [
     ['/', 'Projects'],
     ['/bus?at=src%2Fapi.rs', 'Bus'],
-    ['/bus/wiki', 'Wiki – Bus'],
-    [`/bus/wiki/${long.slice(0, 60)}`, `${long} – Bus`],
-    ['/bus/wiki/new', 'New page'],
+    ['/bus/varchive', 'Varchive – Bus'],
+    [`/bus/varchive/${long.slice(0, 60)}`, `${long} – Bus`],
+    ['/bus/varchive/new', 'New page'],
     ['/bus/plans', 'Plans – Bus'],
     [`/bus/plans/${plan}`, `${long} – Bus`],
     ['/bus/plans/new', 'New plan'],

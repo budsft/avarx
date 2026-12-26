@@ -432,7 +432,15 @@ sensitive: boolean, };
 /**
  * What a browser may have on screen that can become old.
  */
-export type Topic = "projects" | "map" | "wiki" | "rules" | "skills" | "suggestions" | "plans" | "vardrobe" | "routines" | "advice" | "tokens" | "resync" | "connected";
+export type Topic = "projects" | "map" | "varchive" | "rules" | "skills" | "suggestions" | "plans" | "vardrobe" | "routines" | "advice" | "tokens" | "resync" | "connected";
+
+export type Varchive = { pages: Array<PageCard>, 
+/**
+ * How many sensitive pages the caller may not see.
+ */
+hidden: number, };
+
+export type VarchivePage = { body: string, slug: string, title: string, sensitive: boolean, updatedAt: number, who: string | null, via: string, mentions: Mentions, };
 
 export type Waiting = { 
 /**
@@ -448,11 +456,3 @@ attention: Array<Attention>, };
  * How much a piece of advice matters.
  */
 export type Weight = "fix" | "improve" | "know";
-
-export type Wiki = { pages: Array<PageCard>, 
-/**
- * How many sensitive pages the caller may not see.
- */
-hidden: number, };
-
-export type WikiPage = { body: string, slug: string, title: string, sensitive: boolean, updatedAt: number, who: string | null, via: string, mentions: Mentions, };

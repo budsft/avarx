@@ -1,24 +1,24 @@
 import { useQuery } from '@tanstack/solid-query'
 import { Link, Outlet, useParams } from '@tanstack/solid-router'
 import { createMemo, createSignal, For, Loading, Show } from 'solid-js'
-import { wikiQuery } from '~/api/queries'
+import { varchiveQuery } from '~/api/queries'
 import { Async, Page } from '~/components/shell/page'
 import { buttonVariants } from '~/components/ui/button'
 import { Input } from '~/components/ui/field'
 import { mayEdit } from '~/lib/session'
 
 /** The pages at the side, and the open one next to them. */
-export function WikiLayout() {
-  const params = useParams({ from: '/$project/wiki' })
+export function VarchiveLayout() {
+  const params = useParams({ from: '/$project/varchive' })
   return (
-    <Async problem="The wiki could not be loaded" fallback={<Page />}>
+    <Async problem="The Varchive could not be loaded" fallback={<Page />}>
       <Sides project={params().project} />
     </Async>
   )
 }
 
 function Sides(props: { project: string }) {
-  const query = useQuery(() => wikiQuery(props.project))
+  const query = useQuery(() => varchiveQuery(props.project))
   const isEmpty = () => query.data.pages.length === 0
   return (
     <Page class={isEmpty() ? 'max-w-[60rem]' : 'grid max-w-[78rem] gap-x-14 lg:grid-cols-[15rem_1fr]'}>
@@ -40,7 +40,7 @@ function Sides(props: { project: string }) {
 }
 
 function PageList(props: { project: string }) {
-  const query = useQuery(() => wikiQuery(props.project))
+  const query = useQuery(() => varchiveQuery(props.project))
   const [wanted, setWanted] = createSignal('')
   const pages = createMemo(() => {
     const text = wanted().trim().toLowerCase()
@@ -63,7 +63,7 @@ function PageList(props: { project: string }) {
           {(page) => (
             <li>
               <Link
-                to="/$project/wiki/$page"
+                to="/$project/varchive/$page"
                 params={{ project: props.project, page: page().slug }}
                 class="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-muted transition-colors hover:bg-wash hover:text-foreground data-[status=active]:bg-wash-strong data-[status=active]:font-medium data-[status=active]:text-foreground"
               >
@@ -78,7 +78,7 @@ function PageList(props: { project: string }) {
       </ul>
       <Show when={mayEdit()}>
         <Link
-          to="/$project/wiki/new"
+          to="/$project/varchive/new"
           params={{ project: props.project }}
           class={buttonVariants({ variant: 'outline', size: 'sm', class: 'mt-4' })}
         >

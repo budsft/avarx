@@ -261,7 +261,7 @@ function PageLink(props: { token: PageToken }) {
           fallback={
             <Show when={mayEdit()} fallback={props.token.name}>
               <Link
-                to="/$project/wiki/new"
+                to="/$project/varchive/new"
                 params={{ project: project() }}
                 search={{ title: props.token.name }}
                 title="This page does not exist yet. Write it."
@@ -273,7 +273,7 @@ function PageLink(props: { token: PageToken }) {
           }
         >
           {(page) => (
-            <Link to="/$project/wiki/$page" params={{ project: project(), page: page() }}>
+            <Link to="/$project/varchive/$page" params={{ project: project(), page: page() }}>
               {props.token.name}
             </Link>
           )}

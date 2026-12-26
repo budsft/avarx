@@ -2,7 +2,7 @@ import { Lexer, Marked, type Token, type Tokens } from 'marked'
 
 export type { Token, Tokens }
 
-/** `[[Deployment]]`, which leads to a page of the wiki. */
+/** `[[Deployment]]`, which leads to a page of the Varchive. */
 export type PageToken = { type: 'page'; raw: string; name: string }
 /** `@src/db.rs`, which may be a place on the map, and what follows it. */
 export type PlaceToken = { type: 'place'; raw: string; spelled: string }

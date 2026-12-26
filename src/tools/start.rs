@@ -11,10 +11,10 @@ use crate::{
     map,
     plans::{self, PlanState},
     projects::{self, Project, Whereabouts},
-    routines, rules, skills, wiki,
+    routines, rules, skills, varchive,
 };
 
-/// Wikis with more pages than this are searched, and not looked through.
+/// A Varchive with more pages than this is searched, and not looked through.
 const MAX_TITLES: usize = 40;
 const MAX_ADVICE: usize = 8;
 
@@ -140,15 +140,15 @@ async fn found_in(context: &Context<'_>, project: &Project) -> Result<String> {
             let _ = writeln!(text, "- and {} more", open.len() - MAX_ADVICE);
         }
     }
-    let wiki = wiki::list(app, caller, project).await?;
-    if !wiki.pages.is_empty() {
+    let varchive = varchive::list(app, caller, project).await?;
+    if !varchive.pages.is_empty() {
         let titles: Vec<_> =
-            wiki.pages.iter().take(MAX_TITLES).map(|page| page.title.as_str()).collect();
-        let more = wiki.pages.len() - titles.len();
-        let _ = write!(text, "\nWiki: {}", titles.join("; "));
+            varchive.pages.iter().take(MAX_TITLES).map(|page| page.title.as_str()).collect();
+        let more = varchive.pages.len() - titles.len();
+        let _ = write!(text, "\nVarchive: {}", titles.join("; "));
         let _ = match more {
-            0 => writeln!(text, ". `wiki_read` gives you a page."),
-            more => writeln!(text, "; and {more} more. `wiki_read` gives you a page."),
+            0 => writeln!(text, ". `varchive_read` gives you a page."),
+            more => writeln!(text, "; and {more} more. `varchive_read` gives you a page."),
         };
     }
     Ok(text)

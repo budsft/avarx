@@ -15,8 +15,8 @@ mod scan;
 mod skills;
 mod suggestions;
 mod v1;
+mod varchive;
 mod vardrobe;
-mod wiki;
 
 use axum::{
     Json, Router,
@@ -57,9 +57,12 @@ pub fn router(app: AppState) -> Router {
         .route("/projects/{project}/map/regions/{id}", put(maps::edit_region))
         .route("/projects/{project}/advice", get(advice::list))
         .route("/projects/{project}/advice/{number}", put(advice::change).delete(advice::remove))
-        .route("/projects/{project}/wiki", get(wiki::list).post(wiki::add))
-        .route("/projects/{project}/wiki/{page}", get(wiki::read).put(wiki::change).delete(wiki::remove))
-        .route("/projects/{project}/wiki/{page}/versions", get(wiki::versions))
+        .route("/projects/{project}/varchive", get(varchive::list).post(varchive::add))
+        .route(
+            "/projects/{project}/varchive/{page}",
+            get(varchive::read).put(varchive::change).delete(varchive::remove),
+        )
+        .route("/projects/{project}/varchive/{page}/versions", get(varchive::versions))
         .route("/projects/{project}/plans", get(plans::list).post(plans::add))
         .route(
             "/projects/{project}/plans/{plan}",

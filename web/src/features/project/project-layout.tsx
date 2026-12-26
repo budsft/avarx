@@ -32,8 +32,8 @@ function Head(props: { slug: string }) {
         <Link to="/$project" params={{ project: props.slug }} activeOptions={{ exact: true }} class={tab}>
           Map
         </Link>
-        <Link to="/$project/wiki" params={{ project: props.slug }} class={tab}>
-          Wiki
+        <Link to="/$project/varchive" params={{ project: props.slug }} class={tab}>
+          Varchive
         </Link>
         <Link to="/$project/plans" params={{ project: props.slug }} class={tab}>
           Plans

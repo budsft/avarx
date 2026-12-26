@@ -91,7 +91,7 @@ async fn told_rules(
     let more = match &project {
         Some(project) => format!(
             "\n\nAvarx knows this project as `{}`. Call its tool `start` with that as `project` when you \
-             need its map, wiki or plans. ",
+             need its map, Varchive or plans. ",
             project.slug
         ),
         None if text.is_empty() => return Ok(text),

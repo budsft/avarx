@@ -12,7 +12,7 @@ words! {
     Topic {
         Projects = "projects",
         Map = "map",
-        Wiki = "wiki",
+        Varchive = "varchive",
         Rules = "rules",
         Skills = "skills",
         Suggestions = "suggestions",
@@ -95,9 +95,9 @@ mod tests {
         events.send(&caller, Topic::Map, Some("one"));
         let (last, mut receiver) = events.subscribe();
         assert_eq!(last, start + 1);
-        events.send(&caller, Topic::Wiki, None);
+        events.send(&caller, Topic::Varchive, None);
         let (number, event) = receiver.recv().await.unwrap();
-        assert_eq!((number, event.topic), (last + 1, Topic::Wiki));
+        assert_eq!((number, event.topic), (last + 1, Topic::Varchive));
         assert_eq!(events.last(), last + 1);
     }
 }

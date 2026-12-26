@@ -20,10 +20,10 @@ pub mod state;
 pub mod suggestions;
 pub mod text;
 pub mod tools;
+pub mod varchive;
 pub mod vardrobe;
 pub mod waiting;
 mod web;
-pub mod wiki;
 mod words;
 
 use std::net::SocketAddr;

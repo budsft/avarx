@@ -4,7 +4,7 @@ use serde_json::json;
 
 use crate::support::Client;
 
-const PAGE: &str = "/api/projects/bus/wiki";
+const PAGE: &str = "/api/projects/bus/varchive";
 
 async fn with_bus() -> Client {
     let mut vera = Client::signed_in().await;
@@ -24,22 +24,25 @@ async fn sensitive_pages_stay_hidden_from_an_ai_that_may_not_see_them() {
     let trusted =
         vera.agent_with(json!({ "name": "Trusted", "access": "write", "sensitive": true })).await;
     let project = json!({ "project": "bus" });
-    let list = agent.call("wiki_read", project.clone()).await;
+    let list = agent.call("varchive_read", project.clone()).await;
     assert!(list.contains("Deployment") && list.contains("1 that you are not allowed"), "{list}");
     assert!(!list.contains("Contracts"), "{list}");
     assert!(!agent.call("start", project.clone()).await.contains("Contracts"));
     assert!(
-        agent.call("wiki_read", json!({ "project": "bus", "find": "4000" })).await.contains("No page")
+        agent
+            .call("varchive_read", json!({ "project": "bus", "find": "4000" }))
+            .await
+            .contains("No page")
     );
     let page = json!({ "project": "bus", "page": "Contracts" });
-    assert!(agent.try_call("wiki_read", page.clone()).await.unwrap_err().contains("sensitive"));
+    assert!(agent.try_call("varchive_read", page.clone()).await.unwrap_err().contains("sensitive"));
     let change = json!({ "project": "bus", "page": "contracts", "body": "Nothing." });
-    assert!(agent.try_call("wiki_write", change).await.is_err());
+    assert!(agent.try_call("varchive_write", change).await.is_err());
 
-    assert!(trusted.call("wiki_read", page).await.contains("4000"));
+    assert!(trusted.call("varchive_read", page).await.contains("4000"));
     // It may read the page, but not open it for everybody else.
     let opened = json!({ "project": "bus", "page": "contracts", "body": "Old.", "sensitive": false });
-    trusted.call("wiki_write", opened).await;
+    trusted.call("varchive_write", opened).await;
     assert_eq!(vera.get(&format!("{PAGE}/contracts")).await.ok().json["sensitive"], true);
 
     // Neither a viewer nor the front page says more.
@@ -58,7 +61,7 @@ async fn a_page_that_becomes_sensitive_takes_its_titles_off_the_front_page() {
     let page = |title: &str| json!({ "title": title, "body": "Text.", "sensitive": false });
     vera.post(PAGE, page("Sale to Mona")).await.ok();
     vera.post(PAGE, page("Deployment")).await.ok();
-    vera.post("/api/projects/tram/wiki", page("Sale to Mona")).await.ok();
+    vera.post("/api/projects/tram/varchive", page("Sale to Mona")).await.ok();
     let address = format!("{PAGE}/sale-to-mona");
     for (title, sensitive) in [("Sale of the depot", false), ("Contracts", true)] {
         let updated_at = vera.get(&address).await.ok().json["updatedAt"].clone();
@@ -81,14 +84,16 @@ async fn an_ai_changes_parts_of_a_page_and_what_it_said_before_is_kept() {
     let mut vera = with_bus().await;
     let agent = vera.agent().await;
     let page = json!({ "project": "bus", "title": "Deployment", "body": "Runs on the old server.\n\nAsk Mona." });
-    let added = agent.call("wiki_write", page.clone()).await;
-    assert!(added.contains("http://avarx.test/bus/wiki/deployment"), "{added}");
-    let again = agent.try_call("wiki_write", page).await.unwrap_err();
+    let added = agent.call("varchive_write", page.clone()).await;
+    assert!(added.contains("http://avarx.test/bus/varchive/deployment"), "{added}");
+    let again = agent.try_call("varchive_write", page).await.unwrap_err();
     assert!(again.contains("already") && again.contains("`edits`"), "{again}");
 
     let edits =
         json!([{ "old": "old server", "new": "new server" }, { "old": "", "new": "Never on Fridays." }]);
-    agent.call("wiki_write", json!({ "project": "bus", "page": "Deployment", "edits": edits })).await;
+    agent
+        .call("varchive_write", json!({ "project": "bus", "page": "Deployment", "edits": edits }))
+        .await;
     let page = vera.get(&format!("{PAGE}/deployment")).await.ok().json;
     assert_eq!(page["body"], "Runs on the new server.\n\nAsk Mona.\n\nNever on Fridays.");
     assert_eq!(page["via"], "Claude");
@@ -96,7 +101,11 @@ async fn an_ai_changes_parts_of_a_page_and_what_it_said_before_is_kept() {
     assert_eq!(versions[0]["body"], "Runs on the old server.\n\nAsk Mona.");
     let wrong =
         json!({ "project": "bus", "page": "Deployment", "edits": [{ "old": "Noah", "new": "Vera" }] });
-    assert!(agent.try_call("wiki_write", wrong).await.unwrap_err().contains("nothing was changed"));
+    assert!(agent.try_call("varchive_write", wrong).await.unwrap_err().contains("nothing was changed"));
+
+    // A program that was not restarted since the last update still has the old names.
+    let old = agent.try_call("wiki_read", json!({ "project": "bus" })).await.unwrap_err();
+    assert!(old.contains("restart the program"), "{old}");
 
     // A person who still has the old text on screen does not write over this.
     let mut late = json!({ "title": "Deployment", "body": "Mine.", "sensitive": false, "updatedAt": 5 });

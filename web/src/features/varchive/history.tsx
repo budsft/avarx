@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/solid-query'
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import { errorMessage, put } from '~/api/client'
 import { pageVersionsQuery, projectPath, queryClient } from '~/api/queries'
-import type { PageVersion, WikiPage } from '~/api/types'
+import type { PageVersion, VarchivePage } from '~/api/types'
 import { Diff } from '~/components/diff'
 import { Async, Skeleton } from '~/components/shell/page'
 import { Button } from '~/components/ui/button'
@@ -17,7 +17,7 @@ export function History(props: {
   open: boolean
   onOpenChange: (open: boolean) => void
   project: string
-  page: WikiPage
+  page: VarchivePage
 }) {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
@@ -36,7 +36,7 @@ export function History(props: {
   )
 }
 
-function Versions(props: { project: string; page: WikiPage; onRestored: () => void }) {
+function Versions(props: { project: string; page: VarchivePage; onRestored: () => void }) {
   const query = useQuery(() => pageVersionsQuery(props.project, props.page.slug))
   const [chosen, setChosen] = createSignal<number | null>(null)
   /** Each change with the text it was made to. */
@@ -56,8 +56,8 @@ function Versions(props: { project: string; page: WikiPage; onRestored: () => vo
   const restore = async ({ title, body }: PageVersion) => {
     const { slug, sensitive, updatedAt } = props.page
     try {
-      await put(projectPath(props.project, 'wiki', slug), { title, body, sensitive, updatedAt })
-      await queryClient.invalidateQueries({ queryKey: ['wiki', props.project] })
+      await put(projectPath(props.project, 'varchive', slug), { title, body, sensitive, updatedAt })
+      await queryClient.invalidateQueries({ queryKey: ['varchive', props.project] })
       props.onRestored()
       notify('The earlier text is back')
     } catch (error) {

@@ -431,7 +431,7 @@ fn checked_note(note: &str) -> Result<&str> {
     if note.chars().count() > MAX_NOTE {
         return Err(Error::bad_request(
             "too_long",
-            format!("a note has room for {MAX_NOTE} characters; put the rest on a wiki page"),
+            format!("a note has room for {MAX_NOTE} characters; put the rest on a page in the Varchive"),
         ));
     }
     Ok(note)

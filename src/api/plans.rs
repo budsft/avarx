@@ -12,7 +12,7 @@ use crate::{
     plans::{self, Plan, PlanCard, PlanState, PlanText, StepChange, StepState},
     projects,
     state::AppState,
-    wiki::{self, Mentions},
+    varchive::{self, Mentions},
 };
 
 pub async fn list(
@@ -43,7 +43,7 @@ pub async fn read(
     let on_steps = plan.steps.iter().map(|step| step.note.as_str());
     let notes = plan.notes.iter().map(|note| note.text.as_str());
     let texts: Vec<&str> = std::iter::once(plan.body.as_str()).chain(on_steps).chain(notes).collect();
-    let mentions = wiki::mentions(&app, &person, &project, &texts.join("\n")).await?;
+    let mentions = varchive::mentions(&app, &person, &project, &texts.join("\n")).await?;
     Ok(Json(PlanView { plan, mentions }))
 }
 

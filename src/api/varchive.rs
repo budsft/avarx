@@ -10,25 +10,25 @@ use crate::{
     error::Result,
     projects,
     state::AppState,
-    wiki::{self, PageText, PageVersion, Wiki, WikiPage},
+    varchive::{self, PageText, PageVersion, Varchive, VarchivePage},
 };
 
 pub async fn list(
     State(app): State<AppState>,
     person: Person,
     Path(slug): Path<String>,
-) -> Result<Json<Wiki>> {
+) -> Result<Json<Varchive>> {
     let project = projects::find(&app, &person, &slug).await?;
-    Ok(Json(wiki::list(&app, &person, &project).await?))
+    Ok(Json(varchive::list(&app, &person, &project).await?))
 }
 
 pub async fn read(
     State(app): State<AppState>,
     person: Person,
     Path((slug, page)): Path<(String, String)>,
-) -> Result<Json<WikiPage>> {
+) -> Result<Json<VarchivePage>> {
     let project = projects::find(&app, &person, &slug).await?;
-    Ok(Json(wiki::read(&app, &person, &project, &page).await?))
+    Ok(Json(varchive::read(&app, &person, &project, &page).await?))
 }
 
 /// Gives the address of the new page.
@@ -39,7 +39,7 @@ pub async fn add(
     Body(input): Body<PageText>,
 ) -> Result<Json<String>> {
     let project = projects::find(&app, &person, &slug).await?;
-    Ok(Json(wiki::add(&app, &person, &project, &input).await?))
+    Ok(Json(varchive::add(&app, &person, &project, &input).await?))
 }
 
 pub async fn change(
@@ -49,7 +49,7 @@ pub async fn change(
     Body(input): Body<PageText>,
 ) -> Result<StatusCode> {
     let project = projects::find(&app, &person, &slug).await?;
-    wiki::change(&app, &person, &project, &page, &input).await?;
+    varchive::change(&app, &person, &project, &page, &input).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -59,7 +59,7 @@ pub async fn versions(
     Path((slug, page)): Path<(String, String)>,
 ) -> Result<Json<Vec<PageVersion>>> {
     let project = projects::find(&app, &person, &slug).await?;
-    Ok(Json(wiki::versions(&app, &person, &project, &page).await?))
+    Ok(Json(varchive::versions(&app, &person, &project, &page).await?))
 }
 
 pub async fn remove(
@@ -68,6 +68,6 @@ pub async fn remove(
     Path((slug, page)): Path<(String, String)>,
 ) -> Result<StatusCode> {
     let project = projects::find(&app, &person, &slug).await?;
-    wiki::remove(&app, &person, &project, &page).await?;
+    varchive::remove(&app, &person, &project, &page).await?;
     Ok(StatusCode::NO_CONTENT)
 }

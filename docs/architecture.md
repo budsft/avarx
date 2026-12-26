@@ -4,7 +4,7 @@ One program and one SQLite file. The server in Rust has the web app inside of it
 
 ```
  browser ── /api ──────────┐
-                           ├── Caller ── plans, wiki, map, vardrobe … ── SQLite
+                           ├── Caller ── plans, varchive, map, vardrobe … ── SQLite
  AI ─┬─ /mcp ──┐           │                     │
      └─ /api/v1 ── tools ──┘                     └── events ── /api/events ── browser
 ```
@@ -12,7 +12,7 @@ One program and one SQLite file. The server in Rust has the web app inside of it
 ## The server, `src/`
 
 - **`auth/`** knows accounts, sessions and tokens, and what a `Caller` may do: a person, a workspace, a role, and the token if an AI is calling. Rights are decided there and nowhere else. A token never has more rights than its person.
-- **One module for each thing** people see: `projects`, `map/`, `advice`, `wiki`, `plans`, `rules`, `skills`, `suggestions`, `vardrobe/`, `routines`, and `waiting` for what needs a person. They hold all logic and all queries.
+- **One module for each thing** people see: `projects`, `map/`, `advice`, `varchive`, `plans`, `rules`, `skills`, `suggestions`, `vardrobe/`, `routines`, and `waiting` for what needs a person. They hold all logic and all queries.
 - **`tools/`** is what an AI can do, one table in `tools/mod.rs`. `mcp.rs` and `api/v1.rs` offer the same table, so a new tool is there for every AI at once. Answers are text that says what to do next.
 - **`api/`** is thin: it finds out who is asking (`extract.rs`), calls a module and answers.
 - **`skills/`** (at the top of the repository) holds the instructions that make an AI good at this. MCP hands them out as skills, next to those that people write themselves. `instructions.md` is what every AI is told when it connects.
@@ -23,14 +23,14 @@ One program and one SQLite file. The server in Rust has the web app inside of it
 
 | | Person | AI |
 | --- | --- | --- |
-| Map, advice, wiki, Vardrobe, reports, progress of plans | yes | yes |
+| Map, advice, Varchive, Vardrobe, reports, progress of plans | yes | yes |
 | Rules, skills, text of plans, routines | yes | only as a suggestion |
 | Deleting | yes | no |
 | Sensitive pages | editors and owners | only with a token that allows it |
 
 The second line is the important one. These texts steer every AI that is connected, so none of them can change what the others are told.
 
-Nobody saves over something they have not seen: a text goes back to the server with the time it was read at, and is refused if it has changed since. The wiki also keeps older versions, because an AI writes there without asking.
+Nobody saves over something they have not seen: a text goes back to the server with the time it was read at, and is refused if it has changed since. The Varchive also keeps older versions, because an AI writes there without asking.
 
 ## The map
 

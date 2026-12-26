@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/solid-query'
 import { Link, useNavigate, useParams } from '@tanstack/solid-router'
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import { get, put, remove } from '~/api/client'
-import { projectPath, projectQuery, queryClient, wikiPageQuery, wikiQuery } from '~/api/queries'
-import type { WikiPage } from '~/api/types'
+import { projectPath, projectQuery, queryClient, varchivePageQuery, varchiveQuery } from '~/api/queries'
+import type { VarchivePage } from '~/api/types'
 import { Confirm } from '~/components/confirm'
 import { Prose } from '~/components/prose'
 import { Async, Skeleton } from '~/components/shell/page'
@@ -15,15 +15,15 @@ import { notify } from '~/lib/notify'
 import { mayEdit } from '~/lib/session'
 import { History } from './history'
 import { type PageDraft, PageEditor } from './page-editor'
-import { Lock } from './wiki-layout'
+import { Lock } from './varchive-layout'
 import { useTitle } from '~/lib/title'
 
-export function WikiPageView() {
-  const params = useParams({ from: '/$project/wiki/$page' })
+export function VarchivePageView() {
+  const params = useParams({ from: '/$project/varchive/$page' })
   return (
     <>
       <Link
-        to="/$project/wiki"
+        to="/$project/varchive"
         params={{ project: params().project }}
         class="mb-4 inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground lg:hidden"
       >
@@ -37,30 +37,30 @@ export function WikiPageView() {
   )
 }
 
-const written = ({ title, body, sensitive, updatedAt }: WikiPage) => ({
+const written = ({ title, body, sensitive, updatedAt }: VarchivePage) => ({
   text: { title, body, sensitive },
   at: updatedAt,
 })
 
 function Opened(props: { project: string; page: string }) {
-  const query = useQuery(() => wikiPageQuery(props.project, props.page))
+  const query = useQuery(() => varchivePageQuery(props.project, props.page))
   const project = useQuery(() => projectQuery(props.project))
   useTitle(() => [query.data.title, project.data.name])
   const navigate = useNavigate()
   const [showing, setShowing] = createSignal<'nothing' | 'history' | 'delete'>('nothing')
-  const path = () => projectPath(props.project, 'wiki', props.page)
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['wiki', props.project] })
+  const path = () => projectPath(props.project, 'varchive', props.page)
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['varchive', props.project] })
   const drafting = createDraft<PageDraft>({
     save: async (text, updatedAt) => {
       await put(path(), { ...text, updatedAt })
       await refresh()
     },
-    stored: async () => written(await get<WikiPage>(path())),
+    stored: async () => written(await get<VarchivePage>(path())),
   })
   const deletePage = async () => {
     const { title } = query.data
     await remove(path())
-    await navigate({ to: '/$project/wiki', params: { project: props.project } })
+    await navigate({ to: '/$project/varchive', params: { project: props.project } })
     await refresh()
     notify(`“${title}” is deleted`)
   }
@@ -122,7 +122,7 @@ function Opened(props: { project: string; page: string }) {
 }
 
 function LinkedFrom(props: { project: string; page: string }) {
-  const query = useQuery(() => wikiQuery(props.project))
+  const query = useQuery(() => varchiveQuery(props.project))
   const pages = createMemo(() =>
     query.data.pages.filter(
       ({ slug, mentions }) => slug !== props.page && mentions.pages.some(([, page]) => page === props.page),
@@ -137,7 +137,7 @@ function LinkedFrom(props: { project: string; page: string }) {
             {(page) => (
               <li>
                 <Link
-                  to="/$project/wiki/$page"
+                  to="/$project/varchive/$page"
                   params={{ project: props.project, page: page().slug }}
                   class="underline decoration-line-strong underline-offset-4 hover:decoration-foreground"
                 >

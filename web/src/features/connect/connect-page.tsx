@@ -115,7 +115,7 @@ function CreateToken(props: { onCreated: (token: CreatedToken) => void }) {
       <Choice label="What it may do" value={access()} options={accesses} onChange={setAccess} />
       <SwitchRow
         class="py-0"
-        label="May read sensitive wiki pages"
+        label="May read sensitive pages in the Varchive"
         description="Leave this off unless an AI needs what is on them."
         checked={sensitive()}
         onChange={setSensitive}

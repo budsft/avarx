@@ -1,26 +1,26 @@
 import { useQuery } from '@tanstack/solid-query'
 import { Link, useParams } from '@tanstack/solid-router'
 import { For, Show } from 'solid-js'
-import { projectQuery, wikiQuery } from '~/api/queries'
+import { projectQuery, varchiveQuery } from '~/api/queries'
 import { Empty } from '~/components/shell/page'
 import { buttonVariants } from '~/components/ui/button'
 import { now } from '~/lib/clock'
 import { since } from '~/lib/dates'
 import { mayEdit } from '~/lib/session'
 import { plural } from '~/lib/words'
-import { Lock } from './wiki-layout'
+import { Lock } from './varchive-layout'
 import { useTitle } from '~/lib/title'
 
 /** All pages with what happened to them last. */
-export function WikiContents() {
-  const params = useParams({ from: '/$project/wiki' })
-  const query = useQuery(() => wikiQuery(params().project))
+export function VarchiveContents() {
+  const params = useParams({ from: '/$project/varchive' })
+  const query = useQuery(() => varchiveQuery(params().project))
   const project = useQuery(() => projectQuery(params().project))
-  useTitle(() => ['Wiki', project.data.name])
+  useTitle(() => ['Varchive', project.data.name])
   const newPage = () => (
     <Show when={mayEdit()}>
       <Link
-        to="/$project/wiki/new"
+        to="/$project/varchive/new"
         params={{ project: params().project }}
         class={buttonVariants({ variant: 'outline' })}
       >
@@ -34,14 +34,17 @@ export function WikiContents() {
       fallback={
         <Empty
           title="Nothing written yet"
-          message="This is the place for what matters but does not belong in the repository: decisions, how it is deployed, who to ask. Ask your AI to write it down, or begin yourself."
+          message="The Varchive is for what the code does not say: decisions, how it is deployed, who to ask. Say “vibescribe this project” to your AI, and it asks you what it cannot find out. Or begin yourself."
         >
           {newPage()}
         </Empty>
       }
     >
       <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <h2 class="display text-2xl">Wiki</h2>
+        <div>
+          <h2 class="display text-2xl">Varchive</h2>
+          <p class="mt-1 text-sm text-muted">What the code does not say.</p>
+        </div>
         <div class="lg:hidden">{newPage()}</div>
       </header>
       <ul class="border-t">
@@ -51,7 +54,7 @@ export function WikiContents() {
               <div class="flex items-baseline justify-between gap-6 py-3.5">
                 <h3 class="flex min-w-0 items-center gap-2 font-medium">
                   <Link
-                    to="/$project/wiki/$page"
+                    to="/$project/varchive/$page"
                     params={{ project: params().project, page: page().slug }}
                     class="truncate outline-none after:absolute after:inset-0"
                   >

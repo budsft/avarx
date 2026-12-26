@@ -9,8 +9,8 @@ mod routine;
 mod skill;
 mod start;
 mod suggest;
+mod varchive;
 mod vardrobe;
-mod wiki;
 
 use std::sync::{Arc, LazyLock};
 
@@ -64,7 +64,10 @@ macro_rules! tools {
         pub async fn call(context: &Context<'_>, name: &str, arguments: Value) -> Result<String> {
             match name {
                 $($name => $function(context, arguments_of::<$input>(arguments)?).await,)+
-                _ => Err(Error::not_found("unknown_tool", format!("there is no tool {name:?}"))),
+                _ => Err(Error::not_found("unknown_tool", format!(
+                    "there is no tool {name:?}; if your program lists it, that list is from before an \
+                     update, so ask the person to restart the program"
+                ))),
             }
         }
     };
@@ -104,13 +107,13 @@ tools! {
     "advice_update", "Report on advice", writes: true, advice::update as advice::Update,
     "Tells the person what came out of a piece of advice that you have looked into.";
 
-    "wiki_read", "Read the wiki", writes: false, wiki::read as wiki::Read,
-    "Private pages about a project: decisions, operations, background and traps that are not in the \
-     repository. Look here when the code does not say why.";
+    "varchive_read", "Read the Varchive", writes: false, varchive::read as varchive::Read,
+    "The Varchive holds private pages about a project: decisions, operations, background and traps that \
+     are not in the repository. Look here when the code does not say why.";
 
-    "wiki_write", "Write in the wiki", writes: true, wiki::write as wiki::WritePage,
-    "Adds or changes a private page. Read the skill `wiki` first. Never write a password, key or token on \
-     a page.";
+    "varchive_write", "Write in the Varchive", writes: true, varchive::write as varchive::WritePage,
+    "Adds or changes a private page in the Varchive. Read the skill `vibescribe` first. Never write a \
+     password, key or token on a page.";
 
     "plan_read", "Read a plan", writes: false, plan::read as plan::Read,
     "What a person wants to have done in this project, step by step. Read the skill `plan` before you work \

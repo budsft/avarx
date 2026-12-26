@@ -15,7 +15,7 @@ use crate::{
     events::Topic,
     projects::Project,
     state::App,
-    wiki::{self, Mentions},
+    varchive::{self, Mentions},
     words::words,
 };
 
@@ -122,7 +122,7 @@ pub async fn list(app: &App, caller: &Caller, project: &Project) -> Result<Vec<A
     .await?;
     let texts: Vec<String> = rows.iter().map(|row| format!("{}\n{}", row.body, row.note)).collect();
     let texts: Vec<&str> = texts.iter().map(String::as_str).collect();
-    let mentions = wiki::mentions_in(app, caller, project, &texts).await?;
+    let mentions = varchive::mentions_in(app, caller, project, &texts).await?;
     let places: Vec<Vec<String>> =
         rows.iter().map(|row| serde_json::from_str(&row.places)).collect::<Result<_, _>>()?;
     let titles = titles_of(app, project, &places).await?;

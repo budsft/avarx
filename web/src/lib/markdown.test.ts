@@ -49,7 +49,7 @@ test('steps carry their number into the list', () => {
 })
 
 test('a link never runs a script', () => {
-  for (const address of ['https://a.org', 'mailto:a@b.org', '/bus/wiki', '#top'])
+  for (const address of ['https://a.org', 'mailto:a@b.org', '/bus/varchive', '#top'])
     expect(isSafeLink(address)).toBe(true)
   // eslint-disable-next-line no-script-url
   for (const address of ['javascript:alert(1)', 'data:text/html,x', '//evil.org', ' javascript:x'])

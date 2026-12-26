@@ -17,7 +17,7 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ProjectIndexRouteImport } from './routes/$project.index'
 import { Route as ProjectAdviceRouteImport } from './routes/$project.advice'
 import { Route as ProjectRulesRouteImport } from './routes/$project.rules'
-import { Route as ProjectWikiRouteImport } from './routes/$project.wiki'
+import { Route as ProjectVarchiveRouteImport } from './routes/$project.varchive'
 import { Route as GuideRulesRouteImport } from './routes/_guide.rules'
 import { Route as GuideSuggestionsRouteImport } from './routes/_guide.suggestions'
 import { Route as RoutinesRoutineRouteImport } from './routes/routines.$routine'
@@ -31,9 +31,10 @@ import { Route as VardrobeNumberRouteImport } from './routes/vardrobe.$number'
 import { Route as ProjectPlansIndexRouteImport } from './routes/$project.plans.index'
 import { Route as ProjectPlansPlanRouteImport } from './routes/$project.plans.$plan'
 import { Route as ProjectPlansNewRouteImport } from './routes/$project.plans.new'
-import { Route as ProjectWikiIndexRouteImport } from './routes/$project.wiki.index'
-import { Route as ProjectWikiPageRouteImport } from './routes/$project.wiki.$page'
-import { Route as ProjectWikiNewRouteImport } from './routes/$project.wiki.new'
+import { Route as ProjectVarchiveIndexRouteImport } from './routes/$project.varchive.index'
+import { Route as ProjectVarchivePageRouteImport } from './routes/$project.varchive.$page'
+import { Route as ProjectVarchiveNewRouteImport } from './routes/$project.varchive.new'
+import { Route as ProjectWikiSplatRouteImport } from './routes/$project.wiki.$'
 import { Route as GuideSkillsIndexRouteImport } from './routes/_guide.skills.index'
 import { Route as GuideSkillsSkillRouteImport } from './routes/_guide.skills.$skill'
 import { Route as GuideSkillsNewRouteImport } from './routes/_guide.skills.new'
@@ -77,9 +78,9 @@ const ProjectRulesRoute = ProjectRulesRouteImport.update({
   path: '/rules',
   getParentRoute: () => ProjectRoute,
 } as any)
-const ProjectWikiRoute = ProjectWikiRouteImport.update({
-  id: '/wiki',
-  path: '/wiki',
+const ProjectVarchiveRoute = ProjectVarchiveRouteImport.update({
+  id: '/varchive',
+  path: '/varchive',
   getParentRoute: () => ProjectRoute,
 } as any)
 const GuideRulesRoute = GuideRulesRouteImport.update({
@@ -147,20 +148,25 @@ const ProjectPlansNewRoute = ProjectPlansNewRouteImport.update({
   path: '/plans/new',
   getParentRoute: () => ProjectRoute,
 } as any)
-const ProjectWikiIndexRoute = ProjectWikiIndexRouteImport.update({
+const ProjectVarchiveIndexRoute = ProjectVarchiveIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => ProjectWikiRoute,
+  getParentRoute: () => ProjectVarchiveRoute,
 } as any)
-const ProjectWikiPageRoute = ProjectWikiPageRouteImport.update({
+const ProjectVarchivePageRoute = ProjectVarchivePageRouteImport.update({
   id: '/$page',
   path: '/$page',
-  getParentRoute: () => ProjectWikiRoute,
+  getParentRoute: () => ProjectVarchiveRoute,
 } as any)
-const ProjectWikiNewRoute = ProjectWikiNewRouteImport.update({
+const ProjectVarchiveNewRoute = ProjectVarchiveNewRouteImport.update({
   id: '/new',
   path: '/new',
-  getParentRoute: () => ProjectWikiRoute,
+  getParentRoute: () => ProjectVarchiveRoute,
+} as any)
+const ProjectWikiSplatRoute = ProjectWikiSplatRouteImport.update({
+  id: '/wiki/$',
+  path: '/wiki/$',
+  getParentRoute: () => ProjectRoute,
 } as any)
 const GuideSkillsIndexRoute = GuideSkillsIndexRouteImport.update({
   id: '/skills/',
@@ -185,7 +191,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRouteWithChildren
   '/$project/advice': typeof ProjectAdviceRoute
   '/$project/rules': typeof ProjectRulesRoute
-  '/$project/wiki': typeof ProjectWikiRouteWithChildren
+  '/$project/varchive': typeof ProjectVarchiveRouteWithChildren
   '/rules': typeof GuideRulesRoute
   '/suggestions': typeof GuideSuggestionsRoute
   '/routines/$routine': typeof RoutinesRoutineRoute
@@ -199,12 +205,13 @@ export interface FileRoutesByFullPath {
   '/vardrobe/': typeof VardrobeIndexRoute
   '/$project/plans/$plan': typeof ProjectPlansPlanRoute
   '/$project/plans/new': typeof ProjectPlansNewRoute
-  '/$project/wiki/$page': typeof ProjectWikiPageRoute
-  '/$project/wiki/new': typeof ProjectWikiNewRoute
+  '/$project/varchive/$page': typeof ProjectVarchivePageRoute
+  '/$project/varchive/new': typeof ProjectVarchiveNewRoute
+  '/$project/wiki/$': typeof ProjectWikiSplatRoute
   '/skills/$skill': typeof GuideSkillsSkillRoute
   '/skills/new': typeof GuideSkillsNewRoute
   '/$project/plans/': typeof ProjectPlansIndexRoute
-  '/$project/wiki/': typeof ProjectWikiIndexRoute
+  '/$project/varchive/': typeof ProjectVarchiveIndexRoute
   '/skills/': typeof GuideSkillsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -225,12 +232,13 @@ export interface FileRoutesByTo {
   '/vardrobe': typeof VardrobeIndexRoute
   '/$project/plans/$plan': typeof ProjectPlansPlanRoute
   '/$project/plans/new': typeof ProjectPlansNewRoute
-  '/$project/wiki/$page': typeof ProjectWikiPageRoute
-  '/$project/wiki/new': typeof ProjectWikiNewRoute
+  '/$project/varchive/$page': typeof ProjectVarchivePageRoute
+  '/$project/varchive/new': typeof ProjectVarchiveNewRoute
+  '/$project/wiki/$': typeof ProjectWikiSplatRoute
   '/skills/$skill': typeof GuideSkillsSkillRoute
   '/skills/new': typeof GuideSkillsNewRoute
   '/$project/plans': typeof ProjectPlansIndexRoute
-  '/$project/wiki': typeof ProjectWikiIndexRoute
+  '/$project/varchive': typeof ProjectVarchiveIndexRoute
   '/skills': typeof GuideSkillsIndexRoute
 }
 export interface FileRoutesById {
@@ -242,7 +250,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRouteWithChildren
   '/$project/advice': typeof ProjectAdviceRoute
   '/$project/rules': typeof ProjectRulesRoute
-  '/$project/wiki': typeof ProjectWikiRouteWithChildren
+  '/$project/varchive': typeof ProjectVarchiveRouteWithChildren
   '/_guide/rules': typeof GuideRulesRoute
   '/_guide/suggestions': typeof GuideSuggestionsRoute
   '/routines/$routine': typeof RoutinesRoutineRoute
@@ -256,12 +264,13 @@ export interface FileRoutesById {
   '/vardrobe/': typeof VardrobeIndexRoute
   '/$project/plans/$plan': typeof ProjectPlansPlanRoute
   '/$project/plans/new': typeof ProjectPlansNewRoute
-  '/$project/wiki/$page': typeof ProjectWikiPageRoute
-  '/$project/wiki/new': typeof ProjectWikiNewRoute
+  '/$project/varchive/$page': typeof ProjectVarchivePageRoute
+  '/$project/varchive/new': typeof ProjectVarchiveNewRoute
+  '/$project/wiki/$': typeof ProjectWikiSplatRoute
   '/_guide/skills/$skill': typeof GuideSkillsSkillRoute
   '/_guide/skills/new': typeof GuideSkillsNewRoute
   '/$project/plans/': typeof ProjectPlansIndexRoute
-  '/$project/wiki/': typeof ProjectWikiIndexRoute
+  '/$project/varchive/': typeof ProjectVarchiveIndexRoute
   '/_guide/skills/': typeof GuideSkillsIndexRoute
 }
 export interface FileRouteTypes {
@@ -273,7 +282,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/$project/advice'
     | '/$project/rules'
-    | '/$project/wiki'
+    | '/$project/varchive'
     | '/rules'
     | '/suggestions'
     | '/routines/$routine'
@@ -287,12 +296,13 @@ export interface FileRouteTypes {
     | '/vardrobe/'
     | '/$project/plans/$plan'
     | '/$project/plans/new'
-    | '/$project/wiki/$page'
-    | '/$project/wiki/new'
+    | '/$project/varchive/$page'
+    | '/$project/varchive/new'
+    | '/$project/wiki/$'
     | '/skills/$skill'
     | '/skills/new'
     | '/$project/plans/'
-    | '/$project/wiki/'
+    | '/$project/varchive/'
     | '/skills/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -313,12 +323,13 @@ export interface FileRouteTypes {
     | '/vardrobe'
     | '/$project/plans/$plan'
     | '/$project/plans/new'
-    | '/$project/wiki/$page'
-    | '/$project/wiki/new'
+    | '/$project/varchive/$page'
+    | '/$project/varchive/new'
+    | '/$project/wiki/$'
     | '/skills/$skill'
     | '/skills/new'
     | '/$project/plans'
-    | '/$project/wiki'
+    | '/$project/varchive'
     | '/skills'
   id:
     | '__root__'
@@ -329,7 +340,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/$project/advice'
     | '/$project/rules'
-    | '/$project/wiki'
+    | '/$project/varchive'
     | '/_guide/rules'
     | '/_guide/suggestions'
     | '/routines/$routine'
@@ -343,12 +354,13 @@ export interface FileRouteTypes {
     | '/vardrobe/'
     | '/$project/plans/$plan'
     | '/$project/plans/new'
-    | '/$project/wiki/$page'
-    | '/$project/wiki/new'
+    | '/$project/varchive/$page'
+    | '/$project/varchive/new'
+    | '/$project/wiki/$'
     | '/_guide/skills/$skill'
     | '/_guide/skills/new'
     | '/$project/plans/'
-    | '/$project/wiki/'
+    | '/$project/varchive/'
     | '/_guide/skills/'
   fileRoutesById: FileRoutesById
 }
@@ -422,11 +434,11 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof ProjectRulesRouteImport
       parentRoute: typeof ProjectRoute
     }
-    '/$project/wiki': {
-      id: '/$project/wiki'
-      path: '/wiki'
-      fullPath: '/$project/wiki'
-      preLoaderRoute: typeof ProjectWikiRouteImport
+    '/$project/varchive': {
+      id: '/$project/varchive'
+      path: '/varchive'
+      fullPath: '/$project/varchive'
+      preLoaderRoute: typeof ProjectVarchiveRouteImport
       parentRoute: typeof ProjectRoute
     }
     '/_guide/rules': {
@@ -520,26 +532,33 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof ProjectPlansNewRouteImport
       parentRoute: typeof ProjectRoute
     }
-    '/$project/wiki/': {
-      id: '/$project/wiki/'
+    '/$project/varchive/': {
+      id: '/$project/varchive/'
       path: '/'
-      fullPath: '/$project/wiki/'
-      preLoaderRoute: typeof ProjectWikiIndexRouteImport
-      parentRoute: typeof ProjectWikiRoute
+      fullPath: '/$project/varchive/'
+      preLoaderRoute: typeof ProjectVarchiveIndexRouteImport
+      parentRoute: typeof ProjectVarchiveRoute
     }
-    '/$project/wiki/$page': {
-      id: '/$project/wiki/$page'
+    '/$project/varchive/$page': {
+      id: '/$project/varchive/$page'
       path: '/$page'
-      fullPath: '/$project/wiki/$page'
-      preLoaderRoute: typeof ProjectWikiPageRouteImport
-      parentRoute: typeof ProjectWikiRoute
+      fullPath: '/$project/varchive/$page'
+      preLoaderRoute: typeof ProjectVarchivePageRouteImport
+      parentRoute: typeof ProjectVarchiveRoute
     }
-    '/$project/wiki/new': {
-      id: '/$project/wiki/new'
+    '/$project/varchive/new': {
+      id: '/$project/varchive/new'
       path: '/new'
-      fullPath: '/$project/wiki/new'
-      preLoaderRoute: typeof ProjectWikiNewRouteImport
-      parentRoute: typeof ProjectWikiRoute
+      fullPath: '/$project/varchive/new'
+      preLoaderRoute: typeof ProjectVarchiveNewRouteImport
+      parentRoute: typeof ProjectVarchiveRoute
+    }
+    '/$project/wiki/$': {
+      id: '/$project/wiki/$'
+      path: '/wiki/$'
+      fullPath: '/$project/wiki/$'
+      preLoaderRoute: typeof ProjectWikiSplatRouteImport
+      parentRoute: typeof ProjectRoute
     }
     '/_guide/skills/': {
       id: '/_guide/skills/'
@@ -565,39 +584,41 @@ declare module '@tanstack/solid-router' {
   }
 }
 
-interface ProjectWikiRouteChildren {
-  ProjectWikiPageRoute: typeof ProjectWikiPageRoute
-  ProjectWikiNewRoute: typeof ProjectWikiNewRoute
-  ProjectWikiIndexRoute: typeof ProjectWikiIndexRoute
+interface ProjectVarchiveRouteChildren {
+  ProjectVarchivePageRoute: typeof ProjectVarchivePageRoute
+  ProjectVarchiveNewRoute: typeof ProjectVarchiveNewRoute
+  ProjectVarchiveIndexRoute: typeof ProjectVarchiveIndexRoute
 }
 
-const ProjectWikiRouteChildren: ProjectWikiRouteChildren = {
-  ProjectWikiPageRoute: ProjectWikiPageRoute,
-  ProjectWikiNewRoute: ProjectWikiNewRoute,
-  ProjectWikiIndexRoute: ProjectWikiIndexRoute,
+const ProjectVarchiveRouteChildren: ProjectVarchiveRouteChildren = {
+  ProjectVarchivePageRoute: ProjectVarchivePageRoute,
+  ProjectVarchiveNewRoute: ProjectVarchiveNewRoute,
+  ProjectVarchiveIndexRoute: ProjectVarchiveIndexRoute,
 }
 
-const ProjectWikiRouteWithChildren = ProjectWikiRoute._addFileChildren(
-  ProjectWikiRouteChildren,
+const ProjectVarchiveRouteWithChildren = ProjectVarchiveRoute._addFileChildren(
+  ProjectVarchiveRouteChildren,
 )
 
 interface ProjectRouteChildren {
   ProjectAdviceRoute: typeof ProjectAdviceRoute
   ProjectRulesRoute: typeof ProjectRulesRoute
-  ProjectWikiRoute: typeof ProjectWikiRouteWithChildren
+  ProjectVarchiveRoute: typeof ProjectVarchiveRouteWithChildren
   ProjectIndexRoute: typeof ProjectIndexRoute
   ProjectPlansPlanRoute: typeof ProjectPlansPlanRoute
   ProjectPlansNewRoute: typeof ProjectPlansNewRoute
+  ProjectWikiSplatRoute: typeof ProjectWikiSplatRoute
   ProjectPlansIndexRoute: typeof ProjectPlansIndexRoute
 }
 
 const ProjectRouteChildren: ProjectRouteChildren = {
   ProjectAdviceRoute: ProjectAdviceRoute,
   ProjectRulesRoute: ProjectRulesRoute,
-  ProjectWikiRoute: ProjectWikiRouteWithChildren,
+  ProjectVarchiveRoute: ProjectVarchiveRouteWithChildren,
   ProjectIndexRoute: ProjectIndexRoute,
   ProjectPlansPlanRoute: ProjectPlansPlanRoute,
   ProjectPlansNewRoute: ProjectPlansNewRoute,
+  ProjectWikiSplatRoute: ProjectWikiSplatRoute,
   ProjectPlansIndexRoute: ProjectPlansIndexRoute,
 }
 

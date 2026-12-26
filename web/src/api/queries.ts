@@ -20,8 +20,8 @@ import type {
   Suggestion,
   Token,
   Waiting,
-  Wiki,
-  WikiPage,
+  Varchive,
+  VarchivePage,
 } from './types'
 
 const MINUTE = 60_000
@@ -70,24 +70,24 @@ export const mapQuery = (slug: string) =>
     structuralSharing: false,
   })
 
-export const wikiQuery = (slug: string) =>
+export const varchiveQuery = (slug: string) =>
   queryOptions({
-    queryKey: ['wiki', slug],
-    queryFn: ({ signal }) => get<Wiki>(projectPath(slug, 'wiki'), signal),
+    queryKey: ['varchive', slug],
+    queryFn: ({ signal }) => get<Varchive>(projectPath(slug, 'varchive'), signal),
     ...asAWhole,
   })
 
-export const wikiPageQuery = (slug: string, page: string) =>
+export const varchivePageQuery = (slug: string, page: string) =>
   queryOptions({
-    queryKey: ['wiki', slug, page],
-    queryFn: ({ signal }) => get<WikiPage>(projectPath(slug, 'wiki', page), signal),
+    queryKey: ['varchive', slug, page],
+    queryFn: ({ signal }) => get<VarchivePage>(projectPath(slug, 'varchive', page), signal),
     ...asAWhole,
   })
 
 export const pageVersionsQuery = (slug: string, page: string) =>
   queryOptions({
-    queryKey: ['wiki', slug, page, 'versions'],
-    queryFn: ({ signal }) => get<PageVersion[]>(projectPath(slug, 'wiki', page, 'versions'), signal),
+    queryKey: ['varchive', slug, page, 'versions'],
+    queryFn: ({ signal }) => get<PageVersion[]>(projectPath(slug, 'varchive', page, 'versions'), signal),
   })
 
 export const adviceQuery = (slug: string) =>

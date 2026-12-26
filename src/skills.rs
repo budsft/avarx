@@ -31,7 +31,7 @@ const BUILT_IN: &[&str] = &[
     include_str!("../skills/vibesect/SKILL.md"),
     include_str!("../skills/plan/SKILL.md"),
     include_str!("../skills/routine/SKILL.md"),
-    include_str!("../skills/wiki/SKILL.md"),
+    include_str!("../skills/vibescribe/SKILL.md"),
 ];
 
 pub fn built_in() -> Vec<Skill> {
@@ -418,6 +418,7 @@ mod tests {
         assert_eq!(skills.len(), BUILT_IN.len());
         for skill in skills {
             assert!(skill.instructions().starts_with("# "), "{}", skill.name);
+            assert!(!skill.description.contains(": "), "{} has a head that is not YAML", skill.name);
             assert!(skill.description.contains("Use when"), "{} does not say when", skill.name);
         }
     }

@@ -8,7 +8,7 @@ use crate::{
     clock::written,
     error::{Error, Result},
     text::{Edit, edited},
-    wiki::{self, PageText},
+    varchive::{self, PageText},
 };
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -29,12 +29,12 @@ pub async fn read(context: &Context<'_>, input: Read) -> Result<String> {
     let project = context.project(&input.project).await?;
     let mut text = String::new();
     if let Some(name) = &input.page {
-        let page = wiki::read(app, caller, &project, name).await?;
+        let page = varchive::read(app, caller, &project, name).await?;
         let card = &page.card;
         let by = if card.via.is_empty() { card.who.as_deref().unwrap_or("somebody") } else { &card.via };
         let _ = writeln!(
             text,
-            "# {}\n{address}/{}/wiki/{}, changed {} by {by}{}\n\n{}",
+            "# {}\n{address}/{}/varchive/{}, changed {} by {by}{}\n\n{}",
             card.title,
             project.slug,
             card.slug,
@@ -49,18 +49,20 @@ pub async fn read(context: &Context<'_>, input: Read) -> Result<String> {
         return Ok(text);
     }
     if let Some(find) = input.find.as_deref().filter(|find| !find.trim().is_empty()) {
-        let found = wiki::search(app, caller, &project, find).await?;
+        let found = varchive::search(app, caller, &project, find).await?;
         if found.is_empty() {
-            return Ok(format!("No page says {find:?}. `wiki_read` without `find` lists all of them."));
+            return Ok(format!(
+                "No page says {find:?}. `varchive_read` without `find` lists all of them."
+            ));
         }
         for (_, title, line) in found {
             let _ = writeln!(text, "- {title}: {line}");
         }
         return Ok(text);
     }
-    let list = wiki::list(app, caller, &project).await?;
+    let list = varchive::list(app, caller, &project).await?;
     if list.pages.is_empty() {
-        text.push_str("There are no pages yet. The skill `wiki` says what belongs on one.\n");
+        text.push_str("There are no pages yet. The skill `vibescribe` says what belongs on one.\n");
     }
     for page in &list.pages {
         let sensitive = if page.sensitive { ", sensitive" } else { "" };
@@ -101,7 +103,7 @@ pub struct WritePage {
 pub async fn write(context: &Context<'_>, input: WritePage) -> Result<String> {
     let Context { app, caller, address } = *context;
     let project = context.project(&input.project).await?;
-    let at = |slug: &str| format!("{address}/{}/wiki/{slug}", project.slug);
+    let at = |slug: &str| format!("{address}/{}/varchive/{slug}", project.slug);
     let Some(name) = &input.page else {
         let title =
             input.title.ok_or_else(|| Error::bad_request("no_title", "a new page needs a `title`"))?;
@@ -111,7 +113,7 @@ pub async fn write(context: &Context<'_>, input: WritePage) -> Result<String> {
         };
         let sensitive = input.sensitive.unwrap_or(false);
         let text = PageText { title, body, sensitive, updated_at: None };
-        let slug = wiki::add(app, caller, &project, &text).await.map_err(|error| match error {
+        let slug = varchive::add(app, caller, &project, &text).await.map_err(|error| match error {
             Error::Conflict { code: "page_exists", message } => Error::Conflict {
                 code: "page_exists",
                 message: format!("{message}; read it, and change it with `page` and `edits`"),
@@ -120,7 +122,7 @@ pub async fn write(context: &Context<'_>, input: WritePage) -> Result<String> {
         })?;
         return Ok(format!("Added {}", at(&slug)));
     };
-    let page = wiki::read(app, caller, &project, name).await?;
+    let page = varchive::read(app, caller, &project, name).await?;
     let body = match input.body {
         Some(body) => body,
         None => edited(&page.body, &input.edits)?,
@@ -131,6 +133,6 @@ pub async fn write(context: &Context<'_>, input: WritePage) -> Result<String> {
         sensitive: input.sensitive.unwrap_or(page.card.sensitive),
         updated_at: Some(page.card.updated_at),
     };
-    wiki::change(app, caller, &project, &page.card.slug, &text).await?;
+    varchive::change(app, caller, &project, &page.card.slug, &text).await?;
     Ok(format!("Changed {}. What it said before is kept.", at(&page.card.slug)))
 }

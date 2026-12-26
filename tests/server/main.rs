@@ -10,5 +10,5 @@ mod projects;
 mod routines;
 mod steering;
 mod support;
+mod varchive;
 mod vardrobe;
-mod wiki;

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/solid-query'
 import { Link as PageLink } from '@tanstack/solid-router'
 import { createMemo, createSignal, For, Loading, Match, Show, Switch } from 'solid-js'
 import { errorMessage, put } from '~/api/client'
-import { adviceQuery, queryClient, vardrobeQuery, wikiQuery } from '~/api/queries'
+import { adviceQuery, queryClient, vardrobeQuery, varchiveQuery } from '~/api/queries'
 import type { Advice, Project } from '~/api/types'
 import { Path } from '~/components/path'
 import { Button } from '~/components/ui/button'
@@ -291,7 +291,7 @@ function PlaceDetails(props: Props & { place: Place }) {
       </Show>
       <Loading>
         <OnIt project={props.project.slug} is={(advice) => isAbout(advice, props.place.key)} />
-        <InTheWiki project={props.project.slug} at={props.place.key} />
+        <InTheVarchive project={props.project.slug} at={props.place.key} />
         <InTheVardrobe project={props.project.slug} at={props.place.key} />
       </Loading>
       <LinkSection title="Leads to" links={props.place.out} end="to" onSelect={props.onSelect} />
@@ -314,20 +314,20 @@ function PlaceDetails(props: Props & { place: Place }) {
 }
 
 /** Pages that mention a file, or something in it. */
-function InTheWiki(props: { project: string; at: string }) {
-  const query = useQuery(() => wikiQuery(props.project))
+function InTheVarchive(props: { project: string; at: string }) {
+  const query = useQuery(() => varchiveQuery(props.project))
   const pages = createMemo(() =>
     query.data.pages.filter(({ mentions }) =>
       mentions.places.some((key) => key === props.at || key.startsWith(`${props.at}#`)),
     ),
   )
   return (
-    <Section title="In the wiki" count={pages().length}>
+    <Section title="In the Varchive" count={pages().length}>
       <For each={pages()} keyed={(page) => page.slug}>
         {(page) => (
           <li>
             <PageLink
-              to="/$project/wiki/$page"
+              to="/$project/varchive/$page"
               params={{ project: props.project, page: page().slug }}
               class="flex items-center gap-2 rounded-sm px-2 py-1 text-sm transition-colors hover:bg-wash"
             >

@@ -57,19 +57,19 @@ export function PageEditor(props: {
 }
 
 export function NewPage() {
-  const params = useParams({ from: '/$project/wiki' })
-  const search = useSearch({ from: '/$project/wiki/new' })
+  const params = useParams({ from: '/$project/varchive' })
+  const search = useSearch({ from: '/$project/varchive/new' })
   const navigate = useNavigate()
   useTitle(() => ['New page'])
   const leave = (page?: string) =>
     page === undefined
-      ? navigate({ to: '/$project/wiki', params: { project: params().project } })
-      : navigate({ to: '/$project/wiki/$page', params: { project: params().project, page } })
+      ? navigate({ to: '/$project/varchive', params: { project: params().project } })
+      : navigate({ to: '/$project/varchive/$page', params: { project: params().project, page } })
   const drafting = createDraft<PageDraft, string>({
     initial: () => ({ title: search().title ?? '', body: '', sensitive: false }),
-    save: (text) => post<string>(projectPath(params().project, 'wiki'), text),
+    save: (text) => post<string>(projectPath(params().project, 'varchive'), text),
     saved: async (page) => {
-      await queryClient.invalidateQueries({ queryKey: ['wiki', params().project] })
+      await queryClient.invalidateQueries({ queryKey: ['varchive', params().project] })
       await leave(page)
     },
   })

@@ -39,7 +39,7 @@ impl Caller {
         self.token.as_ref().map_or("", |token| token.name.as_str())
     }
 
-    /// For what describes a project: map, wiki, Vardrobe, reports and progress.
+    /// For what describes a project: map, Varchive, Vardrobe, reports and progress.
     pub fn must_write(&self) -> Result<()> {
         if self.role < Role::Editor {
             return Err(Error::Forbidden("your role in this workspace only allows reading"));

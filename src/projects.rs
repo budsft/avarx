@@ -301,7 +301,7 @@ pub async fn change(app: &App, caller: &Caller, slug: &str, change: &ProjectChan
     find(app, caller, slug).await
 }
 
-/// Deletes a project with its map, wiki and plans. Pieces in the Vardrobe stay.
+/// Deletes a project with its map, Varchive and plans. Pieces in the Vardrobe stay.
 pub async fn remove(app: &App, caller: &Caller, slug: &str) -> Result<()> {
     caller.must_own()?;
     let project = find(app, caller, slug).await?;

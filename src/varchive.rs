@@ -47,7 +47,7 @@ pub struct PageCard {
 
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = "types.ts"))]
-pub struct Wiki {
+pub struct Varchive {
     pub pages: Vec<PageCard>,
     /// How many sensitive pages the caller may not see.
     pub hidden: usize,
@@ -55,7 +55,7 @@ pub struct Wiki {
 
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = "types.ts"))]
-pub struct WikiPage {
+pub struct VarchivePage {
     #[serde(flatten)]
     pub card: PageCard,
     pub body: String,
@@ -85,7 +85,7 @@ pub struct PageText {
 }
 
 /// All pages the caller may see.
-pub async fn list(app: &App, caller: &Caller, project: &Project) -> Result<Wiki> {
+pub async fn list(app: &App, caller: &Caller, project: &Project) -> Result<Varchive> {
     let mut pages: Vec<PageCard> = sqlx::query_as(
         "SELECT p.slug, p.title, p.sensitive, p.updated_at, u.username AS who, p.updated_via AS via
            FROM pages p LEFT JOIN users u ON u.id = p.updated_by
@@ -112,7 +112,7 @@ pub async fn list(app: &App, caller: &Caller, project: &Project) -> Result<Wiki>
     for (page, mentions) in pages.iter_mut().zip(mentions) {
         page.mentions = mentions;
     }
-    Ok(Wiki { pages, hidden })
+    Ok(Varchive { pages, hidden })
 }
 
 /// What a text of this project refers to.
@@ -249,7 +249,7 @@ async fn find(app: &App, caller: &Caller, project: &Project, name: &str) -> Resu
     }
 }
 
-pub async fn read(app: &App, caller: &Caller, project: &Project, name: &str) -> Result<WikiPage> {
+pub async fn read(app: &App, caller: &Caller, project: &Project, name: &str) -> Result<VarchivePage> {
     let id = find(app, caller, project, name).await?;
     let mut card: PageCard = sqlx::query_as(
         "SELECT p.slug, p.title, p.sensitive, p.updated_at, u.username AS who, p.updated_via AS via
@@ -263,7 +263,7 @@ pub async fn read(app: &App, caller: &Caller, project: &Project, name: &str) -> 
         .fetch_one(&app.db.read)
         .await?;
     card.mentions = mentions(app, caller, project, &body).await?;
-    Ok(WikiPage { card, body })
+    Ok(VarchivePage { card, body })
 }
 
 fn check(text: &PageText) -> Result<(&str, String)> {
@@ -320,7 +320,7 @@ pub async fn add(app: &App, caller: &Caller, project: &Project, text: &PageText)
     let subject = shown(title, text.sensitive);
     activity::note(&mut tx, caller, Some(project.id), Action::Wrote, subject, 1).await?;
     tx.commit().await?;
-    app.events.send(caller, Topic::Wiki, Some(&project.slug));
+    app.events.send(caller, Topic::Varchive, Some(&project.slug));
     Ok(slug)
 }
 
@@ -367,7 +367,7 @@ pub async fn change(
     let subject = shown(title, sensitive);
     activity::note(&mut tx, caller, Some(project.id), Action::Wrote, subject, 1).await?;
     tx.commit().await?;
-    app.events.send(caller, Topic::Wiki, Some(&project.slug));
+    app.events.send(caller, Topic::Varchive, Some(&project.slug));
     Ok(())
 }
 
@@ -433,7 +433,7 @@ pub async fn remove(app: &App, caller: &Caller, project: &Project, name: &str) -
     let mut tx = app.db.write().await?;
     sqlx::query("DELETE FROM pages WHERE id = ?1").bind(id).execute(&mut *tx).await?;
     tx.commit().await?;
-    app.events.send(caller, Topic::Wiki, Some(&project.slug));
+    app.events.send(caller, Topic::Varchive, Some(&project.slug));
     Ok(())
 }
 

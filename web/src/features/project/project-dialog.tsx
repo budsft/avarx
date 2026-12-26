@@ -42,7 +42,7 @@ export function ProjectDialog(props: {
             <Show when={isOwner()}>
               <div class="mt-7 flex items-center justify-between gap-6 border-t pt-5">
                 <p class="text-sm text-muted">
-                  Deletes its map, wiki, plans and rules. Your code is not touched.
+                  Deletes its map, Varchive, plans and rules. Your code is not touched.
                 </p>
                 <Button
                   variant="danger"
@@ -63,7 +63,7 @@ export function ProjectDialog(props: {
         open={deleting()}
         onOpenChange={setDeleting}
         title={`Delete ${props.project.name}?`}
-        message="Its map, wiki, plans and rules will be gone for good. Nothing happens to your code."
+        message="Its map, Varchive, plans and rules will be gone for good. Nothing happens to your code."
         type={props.project.name}
         action="Delete project"
         onConfirm={deleteProject}
