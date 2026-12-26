@@ -109,12 +109,14 @@ async fn what_a_browser_cannot_run_has_a_picture() {
     let mut dial = json!({ "project": "bus", "name": "Dial", "kind": "input" });
     assert!(agent.try_call("vardrobe_save", dial.clone()).await.unwrap_err().contains("`picture`"));
     dial["picture"] = json!("PHN2Zz4=");
-    assert!(agent.try_call("vardrobe_save", dial.clone()).await.unwrap_err().contains("PNG"));
+    assert!(agent.try_call("vardrobe_save", dial.clone()).await.unwrap_err().contains("AVIF"));
     dial["picture"] = json!("data:image/png;base64,iVBORw0KGgo=");
+    assert!(agent.try_call("vardrobe_save", dial.clone()).await.unwrap_err().contains("AVIF"));
+    dial["picture"] = json!("data:image/jxl;base64,/wr6LA==");
     agent.call("vardrobe_save", dial).await;
     let card = &vera.get("/api/vardrobe").await.ok().json[0];
     assert_eq!((&card["runs"], &card["hasPicture"]), (&json!(false), &json!(true)));
     let picture = vera.get("/api/vardrobe/1/picture").await.ok();
-    assert_eq!(picture.headers["content-type"], "image/png");
-    assert_eq!(picture.bytes, b"\x89PNG\r\n\x1a\n");
+    assert_eq!(picture.headers["content-type"], "image/jxl");
+    assert_eq!(picture.bytes, b"\xff\x0a\xfa\x2c");
 }
