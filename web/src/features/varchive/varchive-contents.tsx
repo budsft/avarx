@@ -34,7 +34,7 @@ export function VarchiveContents() {
       fallback={
         <Empty
           title="Nothing written yet"
-          message="The Varchive is for what the code does not say: decisions, how it is deployed, who to ask. Say “vibescribe this project” to your AI, and it asks you what it cannot find out. Or begin yourself."
+          message="Say “varchive this” to your AI. It writes down how the project works, how to run it, and why it is the way it is. Or begin yourself."
         >
           {newPage()}
         </Empty>
@@ -43,7 +43,7 @@ export function VarchiveContents() {
       <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 class="display text-2xl">Varchive</h2>
-          <p class="mt-1 text-sm text-muted">What the code does not say.</p>
+          <p class="mt-1 text-sm text-muted">How it works, and why.</p>
         </div>
         <div class="lg:hidden">{newPage()}</div>
       </header>

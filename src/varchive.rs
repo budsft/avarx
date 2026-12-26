@@ -1,5 +1,5 @@
-//! Private pages of a project: what people and AIs should know, but what does
-//! not belong into a public repository.
+//! Private pages of a project: how it works, how to run it, and why it is the
+//! way it is. They are for people and AIs, and stay out of the repository.
 
 use std::collections::{HashMap, HashSet};
 

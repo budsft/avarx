@@ -108,8 +108,8 @@ tools! {
     "Tells the person what came out of a piece of advice that you have looked into.";
 
     "varchive_read", "Read the Varchive", writes: false, varchive::read as varchive::Read,
-    "The Varchive holds private pages about a project: decisions, operations, background and traps that \
-     are not in the repository. Look here when the code does not say why.";
+    "The Varchive holds private pages about a project: how it works, how to run it, decisions and traps. \
+     Look here before you work on a part that you do not know, and when the code does not say why.";
 
     "varchive_write", "Write in the Varchive", writes: true, varchive::write as varchive::WritePage,
     "Adds or changes a private page in the Varchive. Read the skill `vibescribe` first. Never write a \
