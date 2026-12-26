@@ -38,7 +38,8 @@ use crate::{
     tools::{self, Context},
 };
 
-/// The Vardrobe takes pictures, which arrive as text.
+/// Far more than any tool takes, so that a picture that is too large still gets
+/// an answer that says what to do.
 const MAX_BODY: usize = 12 * 1024 * 1024;
 
 /// Programs may cut this off after 2,000 characters, so it stays below.

@@ -25,7 +25,9 @@ use crate::{
 const MAX_CODE: usize = 400_000;
 const MAX_FILES: usize = 20;
 const MAX_TAGS: usize = 12;
-pub const MAX_PICTURE: usize = 5 * 1024 * 1024;
+/// A screenshot of a part takes 5 to 50 KB. All of them stay in the database
+/// and in every backup, and an AI writes each one out as text.
+const MAX_PICTURE: usize = 100 * 1024;
 
 words! {
     /// The sections of the Vardrobe, in the order people see them.
@@ -481,20 +483,34 @@ async fn store_tags(tx: &mut Transaction<'static, Sqlite>, id: i64, tags: &[Stri
     Ok(())
 }
 
-/// The type by what the file begins with. No SVG, because that can hold scripts.
+/// The type by what the file begins with. Only the two formats that keep a
+/// picture small. Pieces from before may still have another one.
 fn picture_type(bytes: &[u8]) -> Result<&'static str> {
     let kind = match bytes {
-        [0x89, b'P', b'N', b'G', ..] => Some("image/png"),
-        [0xff, 0xd8, 0xff, ..] => Some("image/jpeg"),
-        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => Some("image/webp"),
-        [b'G', b'I', b'F', b'8', ..] => Some("image/gif"),
-        _ => None,
+        [_, _, _, _, b'f', b't', b'y', b'p', b'a', b'v', b'i', b'f' | b's', ..] => "image/avif",
+        [0xff, 0x0a, ..] | [0, 0, 0, 0x0c, b'J', b'X', b'L', b' ', 0x0d, 0x0a, 0x87, 0x0a, ..] => {
+            "image/jxl"
+        }
+        _ => {
+            return Err(Error::bad_request(
+                "invalid_picture",
+                "send the picture as AVIF or JPEG XL in Base64; `avifenc -q 60 shot.png shot.avif` makes one \
+                 from a PNG",
+            ));
+        }
     };
-    match kind {
-        Some(kind) if bytes.len() <= MAX_PICTURE => Ok(kind),
-        Some(_) => Err(Error::bad_request("picture_too_large", "keep the picture under 5 MB")),
-        None => Err(Error::bad_request("invalid_picture", "send a PNG, JPEG, WebP or GIF as Base64")),
+    if bytes.len() > MAX_PICTURE {
+        return Err(Error::bad_request(
+            "picture_too_large",
+            format!(
+                "the picture has {} KB, and there is room for {}; cut it down to the part, make it smaller, \
+                 or lower its quality",
+                bytes.len().div_ceil(1024),
+                MAX_PICTURE / 1024
+            ),
+        ));
     }
+    Ok(kind)
 }
 
 #[cfg(test)]
@@ -510,8 +526,16 @@ mod tests {
 
     #[test]
     fn a_picture_is_what_it_begins_with() {
-        assert_eq!(picture_type(b"\x89PNG\r\n").unwrap(), "image/png");
-        assert_eq!(picture_type(b"RIFF\0\0\0\0WEBPVP8 ").unwrap(), "image/webp");
-        assert!(picture_type(b"<svg onload=alert(1)>").is_err());
+        assert_eq!(picture_type(b"\0\0\0\x20ftypavif\0\0\0\0").unwrap(), "image/avif");
+        assert_eq!(picture_type(b"\xff\x0a\xfa\x2c").unwrap(), "image/jxl");
+        assert_eq!(picture_type(b"\0\0\0\x0cJXL \r\n\x87\n\0\0").unwrap(), "image/jxl");
+        for other in [&b"\x89PNG\r\n"[..], b"\xff\xd8\xff\xe0", b"<svg onload=alert(1)>", b""] {
+            assert!(picture_type(other).is_err(), "{other:?}");
+        }
+        let mut large = b"\xff\x0a".to_vec();
+        large.resize(MAX_PICTURE, 0);
+        assert!(picture_type(&large).is_ok());
+        large.push(0);
+        assert!(picture_type(&large).is_err());
     }
 }

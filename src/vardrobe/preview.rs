@@ -29,7 +29,20 @@ pub fn preview(piece: &Piece, stage: Stage, is_small: bool) -> String {
         .replacen("%css%", &piece.css.replace("</style", "<\\/style"), 1)
 }
 
-/// What will not work in the preview, for the AI that made it.
+/// Letters of `data:` pictures in an old format that are not worth a word.
+const FEW: usize = 8_000;
+
+/// How many letters the code spends on pictures that AVIF or JPEG XL would make
+/// much smaller.
+fn heavy_pictures(code: &str) -> usize {
+    code.split("data:image/")
+        .skip(1)
+        .filter(|rest| ["png", "jpeg", "jpg", "gif", "webp"].iter().any(|kind| rest.starts_with(kind)))
+        .map(|rest| rest.find(['"', '\'', ')', '`', ' ', '<']).unwrap_or(rest.len()))
+        .sum()
+}
+
+/// What will not work in the preview or is too heavy, for the AI that made it.
 pub fn doubts(piece: &Piece) -> Vec<String> {
     let mut doubts = Vec::new();
     let all = [&piece.html, &piece.css, &piece.js];
@@ -41,6 +54,14 @@ pub fn doubts(piece: &Piece) -> Vec<String> {
             "The preview has no network, so what these load will be missing: {}. Put it in as `data:`, or \
              do without it.",
             found.join(", ")
+        ));
+    }
+    let heavy: usize = all.iter().map(|text| heavy_pictures(text)).sum();
+    if heavy > FEW {
+        doubts.push(format!(
+            "The pictures in its code take {} KB. Make them AVIF or JPEG XL, no larger than they are shown, \
+             and send that part again with the same `number`.",
+            heavy.div_ceil(1024)
         ));
     }
     let classes: BTreeSet<&str> = piece
@@ -119,6 +140,17 @@ mod tests {
         );
         let doubts = doubts(&bare);
         assert!(doubts[0].contains("no network") && doubts[1].contains("5 of 5 classes"), "{doubts:?}");
+    }
+
+    #[test]
+    fn an_ai_hears_that_its_pictures_are_heavy() {
+        let with = |kind: &str, letters: usize| {
+            let data = "A".repeat(letters);
+            doubts(&piece(&format!(r#"<img src="data:image/{kind};base64,{data}">"#), "", ""))
+        };
+        assert!(with("png", 20_000)[0].contains("take 20 KB"), "{:?}", with("png", 20_000));
+        assert_eq!(with("png", 500), Vec::<String>::new());
+        assert_eq!(with("avif", 20_000), Vec::<String>::new());
     }
 
     #[test]

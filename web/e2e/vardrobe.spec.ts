@@ -63,3 +63,21 @@ test('a preview cannot reach the app around it', async ({ page, avarx }) => {
   const piece = page.frameLocator('iframe[title="Ghost button, running"]')
   await expect(piece.locator('p')).toHaveText('shut in, alone')
 })
+
+// 24 by 16 pixels, as `avifenc` and `cjxl` write them.
+const pictures = {
+  AVIF: 'AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAJwAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAAGAAAABAAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBIAAAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAL21kYXQSAAoIOBDv7SAhoNIyGReCYwTCSSSTKAAAAFfXHYrJTw5SDkiSBHY=',
+  'JPEG XL': '/woDBwATiAIAlAC1n+AljM32wiAh4Qxl26wjQc2H9oCHH8PbLLCUDOESyDVXlSQA',
+}
+
+test('a part that no browser can run is shown as a small picture', async ({ page, avarx }) => {
+  const agent = await avarx.mapped()
+  for (const [name, picture] of Object.entries(pictures)) {
+    await agent.call('vardrobe_save', { project: 'bus', name, kind: 'other', picture })
+  }
+  for (const [index, name] of Object.keys(pictures).entries()) {
+    await page.goto(`/vardrobe/${index + 1}`)
+    const image = page.getByRole('img', { name, exact: true })
+    await expect(image).toHaveJSProperty('naturalWidth', 24)
+  }
+})

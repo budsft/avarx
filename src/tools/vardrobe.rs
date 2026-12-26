@@ -145,7 +145,7 @@ pub struct Save {
     /// What it looks right on: a `light` or a `dark` ground.
     #[serde(default)]
     stage: Option<Stage>,
-    /// A PNG, JPEG, WebP or GIF as Base64. Only for parts that a browser cannot show, such as QML.
+    /// An AVIF or JPEG XL under 100 KB, as Base64. Only for parts that a browser cannot show, such as QML.
     #[serde(default)]
     picture: Option<String>,
     /// The file it is mainly from, as a path in the project.

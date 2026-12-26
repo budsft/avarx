@@ -26,11 +26,11 @@ It runs in a frame of its own, without any network.
 - **Every state.** What only appears on hover, focus or press has to work. What a pointer cannot reach, such as loading, disabled, empty or failed, stands next to it.
 - **Visible at once.** A dialog, menu or toast is shown open, in the flow of the page and not `fixed`. Add a way to open it again if the animation matters.
 - **At its natural size.** Something that fills its parent, such as a bar or a card, gets a width that is usual for it.
-- **Nothing from elsewhere.** Icons become inline SVG. Small pictures and fonts become `data:`. Large fonts are left out, with a fallback that comes close; say so in `how_to`.
+- **Nothing from elsewhere.** Icons become inline SVG. Small pictures and fonts become `data:`, the pictures as AVIF or JPEG XL and no larger than they are shown. Large fonts are left out, with a fallback that comes close; say so in `how_to`.
 - **No private data.** Names, texts and pictures of real people or customers become invented ones of the same length.
 - Style only the piece. The frame centres it. Set `stage` to the ground it was made for.
 
-A part that a browser cannot show, for example QML, gets a `picture` instead of `html`.
+A part that a browser cannot show, for example QML, gets a `picture` instead of `html`: a screenshot of only that part, under 100 KB. The Vardrobe takes AVIF and JPEG XL and nothing else. Prefer AVIF, which is smaller for interfaces: `avifenc -q 60 shot.png shot.avif`, or `ffmpeg` if that is missing. For JPEG XL it is `cjxl shot.png shot.jxl`. Look at the result before you send it.
 
 ### Name, kind and tags
 
