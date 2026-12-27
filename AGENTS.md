@@ -14,6 +14,7 @@ bun run typecheck && bun run lint && bun run test
 bun run format
 bun run types                                # after changing a type the API returns
 bun run e2e                                  # in a browser, against a real server
+bun run pictures                             # takes the pictures of the README anew, needs ffmpeg
 ```
 
 ## Conventions

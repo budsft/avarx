@@ -5,19 +5,19 @@ test('nothing is wider than a phone', async ({ page, avarx }) => {
   const agent = await avarx.mapped()
   const long = 'a-word-without-any-place-to-break-it-that-is-wider-than-a-phone'
   const body = `See ${long}.\n\n| One | Two | Three | Four |\n| --- | --- | --- | --- |\n| ${long} | ${long} | c | d |\n\n\`\`\`\nrun --${long}\n\`\`\``
-  await agent.call('varchive_write', { project: 'bus', title: long, body })
+  await agent.call('varchive_write', { project: 'boat', title: long, body })
   await agent.call('advice_write', {
-    project: 'bus',
+    project: 'boat',
     advice: [{ weight: 'fix', title: long, text: body, places: ['src/db.rs', 'src/api.rs#router'] }],
   })
-  const plan = await avarx.post<number>('/projects/bus/plans', {
+  const plan = await avarx.post<number>('/projects/boat/plans', {
     title: long,
     body: `- [ ] ${long}\n  - [ ] ${long}`,
   })
   await avarx.api.put('/api/rules', { data: { body, updatedAt: null } })
   await agent.call('suggest', { target: 'rules', body: `${body}\n\nMore.`, reason: long })
   await agent.call('vardrobe_save', {
-    project: 'bus',
+    project: 'boat',
     name: long.slice(0, 60),
     kind: 'button',
     tags: ['one', 'two', 'three'],
@@ -36,20 +36,20 @@ test('nothing is wider than a phone', async ({ page, avarx }) => {
   const run = Number(/Run (\d+)/.exec(round)?.[1])
   await agent.call('routine_report', {
     run,
-    results: [{ project: 'bus', state: 'attention', summary: long }],
+    results: [{ project: 'boat', state: 'attention', summary: long }],
   })
 
   for (const [path, title] of [
     ['/', 'Projects'],
-    ['/bus?at=src%2Fapi.rs', 'Bus'],
-    ['/bus/varchive', 'Varchive – Bus'],
-    [`/bus/varchive/${long.slice(0, 60)}`, `${long} – Bus`],
-    ['/bus/varchive/new', 'New page'],
-    ['/bus/plans', 'Plans – Bus'],
-    [`/bus/plans/${plan}`, `${long} – Bus`],
-    ['/bus/plans/new', 'New plan'],
-    ['/bus/advice', 'Advice – Bus'],
-    ['/bus/rules', 'Rules – Bus'],
+    ['/boat?at=src%2Fapi.rs', 'Boat'],
+    ['/boat/varchive', 'Varchive – Boat'],
+    [`/boat/varchive/${long.slice(0, 60)}`, `${long} – Boat`],
+    ['/boat/varchive/new', 'New page'],
+    ['/boat/plans', 'Plans – Boat'],
+    [`/boat/plans/${plan}`, `${long} – Boat`],
+    ['/boat/plans/new', 'New plan'],
+    ['/boat/advice', 'Advice – Boat'],
+    ['/boat/rules', 'Rules – Boat'],
     ['/vardrobe', 'Vardrobe'],
     ['/vardrobe/1', `${long.slice(0, 60)} – Vardrobe`],
     ['/reports', 'Reports'],

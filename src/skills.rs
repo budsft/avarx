@@ -29,6 +29,7 @@ const BUILT_IN: &[&str] = &[
     include_str!("../skills/vibemap/SKILL.md"),
     include_str!("../skills/vibecheck/SKILL.md"),
     include_str!("../skills/vibesect/SKILL.md"),
+    include_str!("../skills/vibeplan/SKILL.md"),
     include_str!("../skills/plan/SKILL.md"),
     include_str!("../skills/routine/SKILL.md"),
     include_str!("../skills/vibedoc/SKILL.md"),

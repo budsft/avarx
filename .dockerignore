@@ -8,6 +8,7 @@
 web/node_modules
 web/dist
 web/e2e
+web/showcase
 web/test-results
 web/playwright-report
 # Where somebody has started the server, there is a database.

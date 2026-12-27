@@ -6,7 +6,7 @@ use crate::support::Client;
 
 fn button(name: &str) -> Value {
     json!({
-        "project": "bus",
+        "project": "boat",
         "name": name,
         "kind": "button",
         "tags": ["Ghost", "hover"],
@@ -22,7 +22,7 @@ fn button(name: &str) -> Value {
 
 async fn with_projects() -> Client {
     let mut vera = Client::signed_in().await;
-    for name in ["Bus", "Tram"] {
+    for name in ["Boat", "Tram"] {
         vera.post("/api/projects", json!({ "name": name })).await.ok();
     }
     vera
@@ -41,7 +41,7 @@ async fn a_piece_is_cut_out_found_and_taken_into_another_project() {
     let found = agent.call("vardrobe_find", json!({ "find": "ghost dark" })).await;
     assert!(found.contains("Nothing fits"), "{found}");
     let found = agent.call("vardrobe_find", json!({ "find": "GHOST edge", "kind": "button" })).await;
-    assert!(found.contains("No. 1, button: Ghost button (Bus) [ghost, hover]"), "{found}");
+    assert!(found.contains("No. 1, button: Ghost button (Boat) [ghost, hover]"), "{found}");
     let piece = agent.call("vardrobe_get", json!({ "number": 1, "into": "tram" })).await;
     for part in ["Give it a dark ground.", ".ghost { border", "Original: web/button.tsx", "Next stop"] {
         assert!(piece.contains(part), "{part}: {piece}");
@@ -49,10 +49,10 @@ async fn a_piece_is_cut_out_found_and_taken_into_another_project() {
 
     let shown = vera.get("/api/vardrobe/1").await.ok().json;
     assert_eq!(shown["usedIn"], json!([["tram", "Tram"]]));
-    assert_eq!((&shown["project"], &shown["runs"]), (&json!(["bus", "Bus"]), &json!(true)));
+    assert_eq!((&shown["project"], &shown["runs"]), (&json!(["boat", "Boat"]), &json!(true)));
     // Correcting a part leaves the rest.
     agent
-        .call("vardrobe_save", json!({ "project": "bus", "number": 1, "css": ".ghost { border: 0 }" }))
+        .call("vardrobe_save", json!({ "project": "boat", "number": 1, "css": ".ghost { border: 0 }" }))
         .await;
     let shown = vera.get("/api/vardrobe/1").await.ok().json;
     assert_eq!(
@@ -89,11 +89,11 @@ async fn numbers_are_never_given_twice_and_pieces_outlive_their_project() {
     vera.delete("/api/vardrobe/2").await.ok();
     assert!(agent.call("vardrobe_save", button("Three")).await.contains("No. 3"));
 
-    vera.delete("/api/projects/bus").await.ok();
+    vera.delete("/api/projects/boat").await.ok();
     let cards = vera.get("/api/vardrobe").await.ok().json;
     let numbers: Vec<_> = cards.as_array().unwrap().iter().map(|card| &card["number"]).collect();
     assert_eq!(numbers, [3, 1]);
-    assert_eq!(cards[0]["project"], json!([null, "Bus"]));
+    assert_eq!(cards[0]["project"], json!([null, "Boat"]));
 
     let text = json!({ "name": "First", "kind": "effect", "tags": ["Old One"], "summary": "", "howTo": "", "stage": "light" });
     vera.put("/api/vardrobe/1", text.clone()).await.ok();
@@ -106,7 +106,7 @@ async fn numbers_are_never_given_twice_and_pieces_outlive_their_project() {
 async fn what_a_browser_cannot_run_has_a_picture() {
     let mut vera = with_projects().await;
     let agent = vera.agent().await;
-    let mut dial = json!({ "project": "bus", "name": "Dial", "kind": "input" });
+    let mut dial = json!({ "project": "boat", "name": "Dial", "kind": "input" });
     assert!(agent.try_call("vardrobe_save", dial.clone()).await.unwrap_err().contains("`picture`"));
     dial["picture"] = json!("PHN2Zz4=");
     assert!(agent.try_call("vardrobe_save", dial.clone()).await.unwrap_err().contains("AVIF"));

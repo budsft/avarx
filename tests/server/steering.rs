@@ -12,43 +12,46 @@ fn skill(name: &str, text: &str) -> String {
 #[tokio::test]
 async fn an_ai_gets_the_rules_for_where_it_works() {
     let mut vera = Client::signed_in().await;
-    vera.post("/api/projects", json!({ "name": "Bus" })).await.ok();
+    vera.post("/api/projects", json!({ "name": "Boat" })).await.ok();
     let agent = vera.agent().await;
-    let hook = "/api/v1/rules?folder=/code/bus&repo=";
+    let hook = "/api/v1/rules?folder=/code/boat&repo=";
     assert_eq!(agent.request(Method::GET, hook, None).await.ok().text(), "");
 
     vera.put("/api/rules", json!({ "body": "Never push.\r\n", "updatedAt": null })).await.ok();
-    vera.put("/api/projects/bus/rules", json!({ "body": "Use cargo.", "updatedAt": null })).await.ok();
+    vera.put("/api/projects/boat/rules", json!({ "body": "Use cargo.", "updatedAt": null })).await.ok();
     // Saved by somebody else meanwhile.
     let late = json!({ "body": "Push often.", "updatedAt": null });
     assert_eq!(vera.put("/api/rules", late).await.status, StatusCode::CONFLICT);
 
-    let known = agent.call("start", json!({ "folder": "/code/bus", "project": "bus" })).await;
-    assert!(known.contains("Never push.") && known.contains("# Rules for Bus\n\nUse cargo."), "{known}");
-    let short = agent.call("start", json!({ "project": "bus", "knows_rules": true })).await;
+    let known = agent.call("start", json!({ "folder": "/code/boat", "project": "boat" })).await;
+    assert!(
+        known.contains("Never push.") && known.contains("# Rules for Boat\n\nUse cargo."),
+        "{known}"
+    );
+    let short = agent.call("start", json!({ "project": "boat", "knows_rules": true })).await;
     assert!(!short.contains("Never push."), "{short}");
 
     let elsewhere = agent.request(Method::GET, hook, None).await.ok().text();
     assert_eq!(elsewhere, "# Rules for every project\n\nNever push.");
-    let folder = json!({ "folder": "/code/bus", "create": true, "name": "Bus 2" });
+    let folder = json!({ "folder": "/code/boat", "create": true, "name": "Boat 2" });
     agent.call("start", folder).await;
     let own = json!({ "body": "Always walk.\n".repeat(1_000), "updatedAt": null });
-    vera.put("/api/projects/bus-2/rules", own).await.ok();
+    vera.put("/api/projects/boat-2/rules", own).await.ok();
     let here = agent.request(Method::GET, hook, None).await.ok().text();
     assert!(here.len() < 10_000 && here.contains("Never push."), "{}", here.len());
-    assert!(here.contains("longer than what fits") && here.contains("`bus-2`"), "{here}");
+    assert!(here.contains("longer than what fits") && here.contains("`boat-2`"), "{here}");
 }
 
 #[tokio::test]
 async fn skills_of_these_people_are_handed_out_next_to_ours() {
     let mut vera = Client::signed_in().await;
-    vera.post("/api/projects", json!({ "name": "Bus" })).await.ok();
+    vera.post("/api/projects", json!({ "name": "Boat" })).await.ok();
     let agent = vera.agent().await;
     let files = json!([
         { "path": "SKILL.md", "content": skill("release", "Read notes.md first.") },
         { "path": "notes.md", "content": "Tag it." },
     ]);
-    let input = json!({ "project": "bus", "enabled": true, "files": files, "updatedAt": null });
+    let input = json!({ "project": "boat", "enabled": true, "files": files, "updatedAt": null });
     assert_eq!(vera.post("/api/skills", input.clone()).await.ok().json, "release");
     assert_eq!(vera.post("/api/skills", input).await.status, StatusCode::CONFLICT);
     for (path, content) in [
@@ -70,13 +73,13 @@ async fn skills_of_these_people_are_handed_out_next_to_ours() {
         listed["result"]["skills"].as_array().unwrap().iter().map(|skill| &skill["uri"]).collect();
     assert_eq!(names[0], "skill://release/SKILL.md", "{listed}");
     assert!(names.contains(&&json!("skill://vibemap/SKILL.md")), "{listed}");
-    assert!(listed.to_string().contains("Only for the project Bus."), "{listed}");
+    assert!(listed.to_string().contains("Only for the project Boat."), "{listed}");
     let notes =
         agent.mcp("resources/read", json!({ "uri": "skill://release/notes.md" })).await.ok().json;
     assert_eq!(notes["result"]["contents"][0]["text"], "Tag it.");
     let read = agent.call("skill_read", json!({ "name": "release" })).await;
     assert!(read.starts_with("Read notes.md first.") && read.contains("notes.md"), "{read}");
-    assert!(agent.call("start", json!({ "project": "bus" })).await.contains("- release: How we do"));
+    assert!(agent.call("start", json!({ "project": "boat" })).await.contains("- release: How we do"));
 
     // Switched off, nobody gets it. The person still can edit it.
     let mut text = vera.get("/api/skills/release").await.ok().json;
@@ -92,7 +95,7 @@ async fn skills_of_these_people_are_handed_out_next_to_ours() {
 #[tokio::test]
 async fn a_person_decides_on_what_an_ai_suggests() {
     let mut vera = Client::signed_in().await;
-    vera.post("/api/projects", json!({ "name": "Bus" })).await.ok();
+    vera.post("/api/projects", json!({ "name": "Boat" })).await.ok();
     vera.put("/api/rules", json!({ "body": "Never push.", "updatedAt": null })).await.ok();
     let agent = vera.agent().await;
 

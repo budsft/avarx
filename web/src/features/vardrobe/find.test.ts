@@ -11,7 +11,7 @@ const piece = (number: number, name: string, part: Partial<PieceCard> = {}): Pie
   stage: 'light',
   runs: true,
   hasPicture: false,
-  project: ['bus', 'Bus'],
+  project: ['boat', 'Boat'],
   sourcePath: '',
   uses: 0,
   updatedAt: 0,

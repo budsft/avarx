@@ -47,9 +47,9 @@ mod tests {
     #[test]
     fn an_address_works_once() {
         let tickets = Tickets::default();
-        let secret = tickets.issue(&Caller::for_tests(1), "bus");
+        let secret = tickets.issue(&Caller::for_tests(1), "boat");
         assert!(tickets.redeem("another").is_none());
-        assert_eq!(tickets.redeem(&secret).unwrap().project, "bus");
+        assert_eq!(tickets.redeem(&secret).unwrap().project, "boat");
         assert!(tickets.redeem(&secret).is_none());
     }
 }

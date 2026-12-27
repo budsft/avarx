@@ -80,8 +80,12 @@ pub async fn remove(
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = "types.ts"))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct StateChange {
     state: PlanState,
+    /// `updatedAt` of the plan as the person sees it.
+    updated_at: i64,
 }
 
 pub async fn set_state(
@@ -91,7 +95,7 @@ pub async fn set_state(
     Body(input): Body<StateChange>,
 ) -> Result<StatusCode> {
     let project = projects::find(&app, &person, &slug).await?;
-    plans::set_state(&app, &person, &project, id, input.state).await?;
+    plans::set_state(&app, &person, &project, id, input.state, input.updated_at).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

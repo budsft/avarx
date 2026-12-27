@@ -7,7 +7,7 @@ test('rules reach an AI, and it can only suggest to change them', async ({ page,
   await page.getByRole('textbox', { name: 'Rules for every project' }).fill('- Never push.')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: 'Never push.' })).toBeVisible()
-  expect(await agent.call('start', { project: 'bus' })).toContain('- Never push.')
+  expect(await agent.call('start', { project: 'boat' })).toContain('- Never push.')
 
   const edits = [{ old: 'Never push.', new: 'Push only when asked.' }]
   await agent.call('suggest', { target: 'rules', edits, reason: 'You ask for it every evening.' })
@@ -19,7 +19,7 @@ test('rules reach an AI, and it can only suggest to change them', async ({ page,
   await page.getByLabel('Text to accept').fill('- Push only when I ask you to.')
   await page.getByRole('button', { name: 'Accept' }).click()
   await expect(page.getByText('Nothing to decide')).toBeVisible()
-  expect(await agent.call('start', { project: 'bus' })).toContain('- Push only when I ask you to.')
+  expect(await agent.call('start', { project: 'boat' })).toContain('- Push only when I ask you to.')
 })
 
 test('a skill is written here and used by an AI', async ({ page, avarx }) => {

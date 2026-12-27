@@ -14,7 +14,7 @@ fn routine(name: &str, projects: Value) -> Value {
 async fn with_projects() -> (Client, Agent) {
     let mut vera = Client::signed_in().await;
     let agent = vera.agent().await;
-    for name in ["Bus", "Tram", "Ferry"] {
+    for name in ["Boat", "Tram", "Ferry"] {
         let folder = format!("/code/{}", name.to_lowercase());
         agent.call("start", json!({ "folder": folder, "create": true, "name": name })).await;
     }
@@ -30,7 +30,7 @@ async fn an_ai_makes_the_round_and_a_person_reads_what_came_out() {
     let (mut vera, agent) = with_projects().await;
     let slug = vera.post("/api/routines", routine("Security alerts", json!(null))).await.ok().json;
     assert_eq!(slug, "security-alerts");
-    let start = agent.call("start", json!({ "project": "bus" })).await;
+    let start = agent.call("start", json!({ "project": "boat" })).await;
     assert!(start.contains("Security alerts, every day, never run. DUE"), "{start}");
 
     let round = agent.call("routine_start", json!({ "routine": "Security alerts" })).await;
@@ -42,18 +42,18 @@ async fn an_ai_makes_the_round_and_a_person_reads_what_came_out() {
     let report = |project: &str, state: &str, summary: &str| {
         json!({ "run": run, "results": [{
             "project": project, "state": state, "summary": summary,
-            "links": [{ "title": "Pull request", "url": "https://github.com/my-org/bus/pull/1" }],
+            "links": [{ "title": "Pull request", "url": "https://github.com/my-org/boat/pull/1" }],
         }] })
     };
-    let left = agent.call("routine_report", report("bus", "fine", "No open alerts.")).await;
-    assert!(!left.contains("`bus`") && left.contains("`tram`") && left.contains("`ferry`"), "{left}");
-    assert!(agent.try_call("routine_report", report("boat", "fine", "Ok.")).await.is_err());
+    let left = agent.call("routine_report", report("boat", "fine", "No open alerts.")).await;
+    assert!(!left.contains("`boat`") && left.contains("`tram`") && left.contains("`ferry`"), "{left}");
+    assert!(agent.try_call("routine_report", report("raft", "fine", "Ok.")).await.is_err());
     assert!(agent.try_call("routine_report", report("tram", "waiting", "Ok.")).await.is_err());
 
     // Broken off here. The next one goes on with what is left.
     let again = agent.call("routine_start", json!({ "routine": "security-alerts" })).await;
     assert_eq!(run_of(&again), run);
-    assert!(again.contains("broken off") && !again.contains("`bus`"), "{again}");
+    assert!(again.contains("broken off") && !again.contains("`boat`"), "{again}");
     agent.call("routine_report", report("tram", "attention", "Raise Next.js to 17?")).await;
     let done = agent.call("routine_report", report("ferry", "skipped", "No repository.")).await;
     assert!(done.contains("http://avarx.test/reports"), "{done}");
@@ -84,7 +84,7 @@ async fn an_ai_makes_the_round_and_a_person_reads_what_came_out() {
 async fn only_people_write_routines_and_choose_the_projects() {
     let (mut vera, agent) = with_projects().await;
     let mut noah = vera.with_person("noah", Role::Viewer).await;
-    let some = routine("Tidy up", json!(["bus", "ferry"]));
+    let some = routine("Tidy up", json!(["boat", "ferry"]));
     assert_eq!(noah.post("/api/routines", some.clone()).await.status, StatusCode::FORBIDDEN);
     vera.post("/api/routines", some).await.ok();
     assert_eq!(
@@ -92,7 +92,7 @@ async fn only_people_write_routines_and_choose_the_projects() {
         StatusCode::BAD_REQUEST
     );
     let round = agent.call("routine_start", json!({ "routine": "Tidy up" })).await;
-    assert!(round.contains("`bus`") && !round.contains("`tram`"), "{round}");
+    assert!(round.contains("`boat`") && !round.contains("`tram`"), "{round}");
 
     let new = json!({ "target": "routine", "title": "Failing checks", "every": "week", "body": "Read the log.", "reason": "You look at them by hand." });
     agent.call("suggest", new).await;
@@ -107,7 +107,7 @@ async fn only_people_write_routines_and_choose_the_projects() {
     assert_eq!((&added["every"], &added["projects"]), (&json!("week"), &json!(null)));
     let mut changed = vera.get("/api/routines/tidy-up").await.ok().json;
     assert_eq!(changed["body"], "Look for open alerts and pull requests.");
-    assert_eq!(changed["projects"], json!(["bus", "ferry"]));
+    assert_eq!(changed["projects"], json!(["boat", "ferry"]));
 
     changed["name"] = json!("Clean up");
     changed["enabled"] = json!(false);

@@ -31,14 +31,14 @@ async fn projects_are_added_changed_and_deleted() {
 #[tokio::test]
 async fn a_role_limits_what_a_person_can_do() {
     let mut vera = Client::signed_in().await;
-    vera.post("/api/projects", json!({ "name": "Bus" })).await.ok();
+    vera.post("/api/projects", json!({ "name": "Boat" })).await.ok();
     let mut editor = vera.with_person("mona", Role::Editor).await;
     let mut viewer = vera.with_person("noah", Role::Viewer).await;
 
-    viewer.get("/api/projects/bus").await.ok();
-    let change = json!({ "name": "Bus stop" });
-    assert_eq!(viewer.put("/api/projects/bus", change.clone()).await.status, StatusCode::FORBIDDEN);
-    editor.put("/api/projects/bus", change).await.ok();
-    assert_eq!(editor.delete("/api/projects/bus").await.status, StatusCode::FORBIDDEN);
-    vera.delete("/api/projects/bus").await.ok();
+    viewer.get("/api/projects/boat").await.ok();
+    let change = json!({ "name": "Boat stop" });
+    assert_eq!(viewer.put("/api/projects/boat", change.clone()).await.status, StatusCode::FORBIDDEN);
+    editor.put("/api/projects/boat", change).await.ok();
+    assert_eq!(editor.delete("/api/projects/boat").await.status, StatusCode::FORBIDDEN);
+    vera.delete("/api/projects/boat").await.ok();
 }

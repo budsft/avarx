@@ -6,7 +6,7 @@ test.slow()
 test('a file is found, and leads to what it is linked to', async ({ page, avarx }) => {
   await avarx.mapped()
   await page.goto('/')
-  await page.getByRole('link', { name: 'Bus' }).first().click()
+  await page.getByRole('link', { name: 'Boat' }).first().click()
   const contents = page.getByRole('region', { name: 'Contents' })
   await expect(contents.getByText('4 files')).toBeVisible()
   await expect(contents.getByRole('button', { name: 'Server 3' })).toBeVisible()
@@ -27,7 +27,7 @@ test('a file is found, and leads to what it is linked to', async ({ page, avarx 
   await expect(details.getByRole('heading', { name: 'Routes' })).toBeVisible()
 
   // A class and its method, by an address that can be shared.
-  await page.goto('/bus?at=src%2Fdb.rs%23Db')
+  await page.goto('/boat?at=src%2Fdb.rs%23Db')
   await expect(details.getByRole('button', { name: 'Db::open' })).toBeVisible()
   await page.getByRole('application').press('Escape')
   await expect(details).toHaveCount(0)
@@ -35,10 +35,10 @@ test('a file is found, and leads to what it is linked to', async ({ page, avarx 
 
 test('pressing the map selects what is there', async ({ page, avarx }) => {
   await avarx.mapped()
-  await page.goto('/bus?at=src%2Fdb.rs')
+  await page.goto('/boat?at=src%2Fdb.rs')
   const details = page.getByRole('complementary', { name: 'Details' })
   await expect(details.getByRole('heading', { name: 'Storage' })).toBeVisible()
-  const map = page.getByRole('application', { name: 'Map of Bus' })
+  const map = page.getByRole('application', { name: 'Map of Boat' })
   await page.waitForTimeout(700)
   const box = (await map.boundingBox())!
   // Next to the edge there is only empty ground.
@@ -53,10 +53,10 @@ test('pressing the map selects what is there', async ({ page, avarx }) => {
 test('a person corrects a description, and open pages follow', async ({ page, avarx, context }) => {
   const agent = await avarx.mapped()
   const other = await context.newPage()
-  await other.goto('/bus?at=web%2Fapp.ts')
+  await other.goto('/boat?at=web%2Fapp.ts')
   await expect(other.getByRole('heading', { name: 'Form' })).toBeVisible()
 
-  await page.goto('/bus?at=web%2Fapp.ts')
+  await page.goto('/boat?at=web%2Fapp.ts')
   const details = page.getByRole('complementary', { name: 'Details' })
   await details.getByRole('button', { name: 'Edit' }).click()
   await details.getByLabel('Name').fill('Letter form')
@@ -64,6 +64,6 @@ test('a person corrects a description, and open pages follow', async ({ page, av
   await expect(details.getByRole('heading', { name: 'Letter form' })).toBeVisible()
   await expect(other.getByRole('heading', { name: 'Letter form' })).toBeVisible()
 
-  await agent.call('map_write', { project: 'bus', files: ['web/app.ts | app | Post | Sends letters.'] })
+  await agent.call('map_write', { project: 'boat', files: ['web/app.ts | app | Post | Sends letters.'] })
   await expect(other.getByRole('heading', { name: 'Post' })).toBeVisible()
 })

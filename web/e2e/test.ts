@@ -38,8 +38,8 @@ export class Avarx {
   /** A small project with a map, as an AI would leave it. */
   async mapped(): Promise<Agent> {
     const agent = await this.agent()
-    await agent.call('start', { folder: '/code/bus', create: true, name: 'Bus' })
-    const command = await agent.call('map_scan', { project: 'bus' })
+    await agent.call('start', { folder: '/code/boat', create: true, name: 'Boat' })
+    const command = await agent.call('map_scan', { project: 'boat' })
     const address = /--to (\S+)/.exec(command)?.[1] ?? ''
     const name = (name: string, kind = 'function') => ({ name, kind, line: 4, lines: 20, public: true })
     const file = (path: string, names: object[], links: object[]) => ({
@@ -59,7 +59,7 @@ export class Avarx {
     const sent = await this.api.post(address, { data: { files } })
     expect(sent.ok(), await sent.text()).toBe(true)
     await agent.call('map_write', {
-      project: 'bus',
+      project: 'boat',
       regions: ['server | Server | Answers requests.', 'app | App | What people see.'],
       files: [
         'src/main.rs | server | Start | Starts the server.',

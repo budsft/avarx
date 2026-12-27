@@ -1,7 +1,7 @@
 import { expect, test } from './test'
 
 const button = {
-  project: 'bus',
+  project: 'boat',
   name: 'Ghost button',
   kind: 'button',
   tags: ['ghost'],
@@ -34,8 +34,8 @@ test('a piece appears, runs on its own, and is found again', async ({ page, avar
   await page.getByRole('button', { name: 'Again' }).click()
   await expect(piece.getByRole('button', { name: 'Next stop' })).toBeVisible()
 
-  await agent.call('vardrobe_get', { number: 1, into: 'bus' })
-  await expect(page.getByRole('complementary', { name: 'About this piece' })).toContainText('Taken byBus')
+  await agent.call('vardrobe_get', { number: 1, into: 'boat' })
+  await expect(page.getByRole('complementary', { name: 'About this piece' })).toContainText('Taken byBoat')
   await page.getByRole('button', { name: 'Edit' }).click()
   await page.getByLabel('Name').fill('Quiet button')
   await page.getByRole('button', { name: 'Save' }).click()
@@ -73,7 +73,7 @@ const pictures = {
 test('a part that no browser can run is shown as a small picture', async ({ page, avarx }) => {
   const agent = await avarx.mapped()
   for (const [name, picture] of Object.entries(pictures)) {
-    await agent.call('vardrobe_save', { project: 'bus', name, kind: 'other', picture })
+    await agent.call('vardrobe_save', { project: 'boat', name, kind: 'other', picture })
   }
   for (const [index, name] of Object.keys(pictures).entries()) {
     await page.goto(`/vardrobe/${index + 1}`)

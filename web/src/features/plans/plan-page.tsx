@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from '@tanstack/solid-router'
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import { errorMessage, get, post, put, remove } from '~/api/client'
 import { planQuery, projectPath, projectQuery, queryClient } from '~/api/queries'
-import type { PlanState, PlanView, Step } from '~/api/types'
+import type { PlanState, PlanView, StateChange, Step } from '~/api/types'
 import { Confirm } from '~/components/confirm'
 import { Phrase, Prose } from '~/components/prose'
 import { Async, Page, Skeleton } from '~/components/shell/page'
@@ -70,10 +70,15 @@ function Opened(props: { project: string; id: number }) {
     },
     stored: async () => written(await get<PlanView>(path())),
   })
+  const writer = () => query.data.draftedVia || query.data.who
   const steps = createMemo(() => new Map(query.data.steps.map((step) => [step.id, step])))
   const text = createMemo(() => withSteps(query.data.body, query.data.steps))
   const toggle = ({ id, state }: Step) =>
     void change(() => post(path('progress'), { step: [id, state === 'done' ? 'todo' : 'done'] }))
+  const setState = (state: PlanState) => {
+    const seen: StateChange = { state, updatedAt: query.data.updatedAt }
+    void change(() => put(path('state'), seen))
+  }
   const deletePlan = async () => {
     const { title } = query.data
     await remove(path())
@@ -90,8 +95,8 @@ function Opened(props: { project: string; id: number }) {
             <h2 class="display text-[1.75rem]">{query.data.title}</h2>
             <div class="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 lg:max-w-[46rem]">
               <p class="text-[0.8125rem] text-muted" title={formatInstant(query.data.updatedAt)}>
-                Written {since(query.data.updatedAt, now())}
-                {query.data.who ? ` by ${query.data.who}` : ''}
+                {query.data.draftedVia ? 'Drafted' : 'Written'} {since(query.data.updatedAt, now())}
+                {writer() ? ` by ${writer()}` : ''}
               </p>
               <Show when={mayEdit()}>
                 <div class="-mx-2 flex gap-0.5">
@@ -106,7 +111,7 @@ function Opened(props: { project: string; id: number }) {
             </div>
           </header>
           <div class="lg:col-start-2">
-            <State plan={query.data} onChange={(state) => void change(() => put(path('state'), { state }))} />
+            <State plan={query.data} onChange={setState} />
           </div>
           <article class="max-w-[46rem] lg:col-start-1 lg:row-span-2 lg:row-start-2">
             <Show
@@ -165,6 +170,10 @@ const states: { value: PlanState; label: string; means: string }[] = [
 function State(props: { plan: PlanView; onChange: (state: PlanState) => void }) {
   const count = (state: Step['state']) => props.plan.steps.filter((step) => step.state === state).length
   const current = () => states.find(({ value }) => value === props.plan.state)!
+  const means = () =>
+    props.plan.draftedVia
+      ? `${props.plan.draftedVia} drafted this. Read it, change what you like, and set it to “Ready”. No AI begins before that.`
+      : current().means
   return (
     <section>
       <Show when={props.plan.steps.length > 0}>
@@ -185,7 +194,7 @@ function State(props: { plan: PlanView; onChange: (state: PlanState) => void }) 
         />
       </Show>
       <p class="mt-2 text-[0.8125rem] text-muted">
-        <Show when={props.plan.finishedAt} fallback={current().means}>
+        <Show when={props.plan.finishedAt} fallback={means()}>
           {(at) => <>Finished {since(at(), now())}.</>}
         </Show>
       </p>

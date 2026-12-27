@@ -9,9 +9,10 @@
     "typecheck": "tsc --noEmit",
     "types": "cargo test --quiet --lib export_bindings && cp ../target/ts/types.ts src/api/types.ts",
     "test": "vitest run",
-    "lint": "oxlint --deny-warnings src e2e",
+    "lint": "oxlint --deny-warnings src e2e showcase",
     "format": "oxfmt .",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "pictures": "playwright test --config showcase"
   },
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "5.3.1",

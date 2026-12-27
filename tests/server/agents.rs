@@ -50,13 +50,13 @@ async fn mcp_lists_and_calls_the_same_tools() {
     assert_eq!(start["_meta"]["anthropic/alwaysLoad"], true);
     assert_eq!(start["inputSchema"]["type"], "object");
 
-    let arguments = json!({ "folder": "/code/bus", "create": true });
+    let arguments = json!({ "folder": "/code/boat", "create": true });
     let called =
         agent.mcp("tools/call", json!({ "name": "start", "arguments": arguments })).await.ok().json;
-    assert!(called["result"]["content"][0]["text"].as_str().unwrap().contains("`bus`"), "{called}");
+    assert!(called["result"]["content"][0]["text"].as_str().unwrap().contains("`boat`"), "{called}");
 
     // A mistake is an answer the AI can read, not a failure of the protocol.
-    let arguments = json!({ "folderr": "/code/bus" });
+    let arguments = json!({ "folderr": "/code/boat" });
     let refused =
         agent.mcp("tools/call", json!({ "name": "start", "arguments": arguments })).await.ok().json;
     assert_eq!(refused["result"]["isError"], true);
@@ -70,7 +70,7 @@ async fn mcp_lists_and_calls_the_same_tools() {
 async fn a_token_ends_with_its_revocation_and_never_exceeds_its_person() {
     let mut vera = Client::signed_in().await;
     let mut viewer = vera.with_person("noah", Role::Viewer).await;
-    let create = json!({ "folder": "/code/bus", "create": true });
+    let create = json!({ "folder": "/code/boat", "create": true });
     let refused = viewer.agent().await.try_call("start", create.clone()).await.unwrap_err();
     assert!(refused.contains("role"), "{refused}");
     let reader =

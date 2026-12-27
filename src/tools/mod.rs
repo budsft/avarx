@@ -119,6 +119,10 @@ tools! {
     "What a person wants to have done in this project, step by step. Read the skill `plan` before you work \
      on one.";
 
+    "plan_write", "Draft plans", writes: true, plan::write as plan::WritePlans,
+    "Writes plans for the person, as drafts that they read and make ready in the browser. Only when they ask \
+     for a plan, and read the skill `vibeplan` first. To change any other plan, use `suggest`.";
+
     "plan_update", "Report on a plan", writes: true, plan::update as plan::Update,
     "Tells the person how far the work on a plan is: call it when you begin a step, when it is done, and \
      when something is in the way. They watch this in the browser.";
@@ -145,7 +149,8 @@ tools! {
 
     "suggest", "Suggest a change", writes: true, suggest::suggest as suggest::Suggest,
     "Proposes a change to rules, skills, plans or routines, or a new one of these. You cannot change them \
-     yourself, because they steer every AI. The person sees your text next to the present one and decides.";
+     yourself, because they steer every AI. The person sees your text next to the present one and decides. \
+     For a plan that they have asked you for, use `plan_write`.";
 
     "skill_read", "Read a skill", writes: false, skill::read as skill::Read,
     "Instructions for a kind of work, such as `vibemap`. Only needed if your program does not list the \
