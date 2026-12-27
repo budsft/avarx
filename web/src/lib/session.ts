@@ -17,7 +17,9 @@ export async function loadSession() {
 }
 
 export async function refreshSession() {
-  setBootstrap(await get<Bootstrap>('/bootstrap'))
+  const next = await get<Bootstrap>('/bootstrap')
+  setBootstrap(next)
+  return next
 }
 
 type Me = Extract<AccountState, { state: 'signed-in' }>

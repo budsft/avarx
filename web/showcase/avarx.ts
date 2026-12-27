@@ -55,7 +55,8 @@ const regions: Record<string, Region> = {
   'sign-in': {
     name: 'Sign-in and rights',
     summary: 'Knows people, sessions and tokens, and decides what each of them may do.',
-    files: /^src\/(auth\/|look|api\/account)|features\/(account|settings)|routes\/settings|lib\/session/,
+    files:
+      /^src\/(auth\/|look|people|api\/(account|people))|0005_|features\/(account|settings)|routes\/(settings|join)|lib\/session/,
   },
   'ai-access': {
     name: 'Door for AIs',

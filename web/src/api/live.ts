@@ -1,3 +1,4 @@
+import { bootstrap, refreshSession } from '~/lib/session'
 import { queryClient } from './queries'
 import type { ServerEvent, Topic } from './types'
 
@@ -14,11 +15,24 @@ const affected: Record<Topic, string[]> = {
   vardrobe: ['vardrobe'],
   routines: ['routines', 'reports', 'suggestions', 'waiting'],
   tokens: ['tokens'],
+  people: ['people'],
   resync: [],
   connected: [],
 }
 
+/** Asks who is signed in. With another role, everything on screen may be different. */
+async function refreshRole() {
+  const before = JSON.stringify(bootstrap()?.account)
+  try {
+    const { account } = await refreshSession()
+    if (JSON.stringify(account) !== before) await queryClient.invalidateQueries()
+  } catch {
+    // Without a connection, the next event brings it.
+  }
+}
+
 function handle(event: ServerEvent) {
+  if (event.topic === 'people' || event.topic === 'resync') void refreshRole()
   if (event.topic === 'resync') {
     void queryClient.invalidateQueries()
     return
@@ -36,6 +50,8 @@ function handle(event: ServerEvent) {
 
 /** How long a tab may be out of sight before it stops listening. */
 const PATIENCE = 10_000
+/** When to try again after the server refused to be listened to. */
+const AFTER_REFUSAL = 10_000
 
 /**
  * Follows the server's events until the returned function is called. `seen`
@@ -47,6 +63,7 @@ const PATIENCE = 10_000
 export function followEvents(seen: number) {
   let source: EventSource | undefined
   let leaving: ReturnType<typeof setTimeout> | undefined
+  let returning: ReturnType<typeof setTimeout> | undefined
 
   const connect = () => {
     source = new EventSource('/api/events')
@@ -57,6 +74,14 @@ export function followEvents(seen: number) {
       else if (number !== seen) handle({ topic: 'resync', project: null })
       seen = number
     })
+    source.addEventListener('error', () => {
+      // A lost connection comes back by itself, but not one that was refused.
+      if (source?.readyState !== EventSource.CLOSED) return
+      disconnect()
+      returning = setTimeout(follow, AFTER_REFUSAL)
+      // Most likely nobody is signed in any more, and this shows it.
+      void refreshRole()
+    })
   }
   const disconnect = () => {
     source?.close()
@@ -64,6 +89,7 @@ export function followEvents(seen: number) {
   }
   const follow = () => {
     clearTimeout(leaving)
+    clearTimeout(returning)
     if (document.visibilityState === 'hidden') leaving = setTimeout(disconnect, PATIENCE)
     else if (!source) connect()
   }
@@ -72,6 +98,7 @@ export function followEvents(seen: number) {
   return () => {
     document.removeEventListener('visibilitychange', follow)
     clearTimeout(leaving)
+    clearTimeout(returning)
     disconnect()
   }
 }

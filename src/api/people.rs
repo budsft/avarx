@@ -13,7 +13,7 @@ use super::{
 use crate::{
     auth::{ClientKey, Person, Role},
     error::{Error, Result},
-    people::{self, InvitationRequest, Offer, People},
+    people::{self, InvitationRequest, Invited, Offer, People},
     state::{App, AppState},
 };
 
@@ -25,6 +25,7 @@ pub async fn list(State(app): State<AppState>, person: Person) -> Result<Json<Pe
 #[cfg_attr(test, derive(ts_rs::TS), ts(export, export_to = "types.ts"))]
 #[serde(rename_all = "camelCase")]
 pub struct CreatedInvitation {
+    id: i64,
     /// Shown once; only the hash of its secret is stored.
     link: String,
     expires_at: i64,
@@ -36,9 +37,9 @@ pub async fn invite(
     Address(address): Address,
     Body(input): Body<InvitationRequest>,
 ) -> Result<Json<CreatedInvitation>> {
-    let (expires_at, secret) = people::invite(&app, &person, &input).await?;
+    let Invited { id, expires_at, secret } = people::invite(&app, &person, &input).await?;
     // What stands behind a `#` is never sent, so it is in nobody's log.
-    Ok(Json(CreatedInvitation { link: format!("{address}/join#{secret}"), expires_at }))
+    Ok(Json(CreatedInvitation { id, link: format!("{address}/join#{secret}"), expires_at }))
 }
 
 pub async fn take_back(

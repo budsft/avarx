@@ -85,8 +85,15 @@ pub async fn list(app: &App, caller: &Caller) -> Result<People> {
     Ok(People { members, invitations })
 }
 
-/// Makes an invitation. Its secret is returned once and never stored.
-pub async fn invite(app: &App, caller: &Caller, request: &InvitationRequest) -> Result<(i64, String)> {
+/// An invitation that was just made.
+pub struct Invited {
+    pub id: i64,
+    pub expires_at: i64,
+    /// Returned once and never stored.
+    pub secret: String,
+}
+
+pub async fn invite(app: &App, caller: &Caller, request: &InvitationRequest) -> Result<Invited> {
     caller.must_own()?;
     let note = request.note.trim();
     if note.chars().count() > 80 || note.chars().any(char::is_control) {
@@ -97,7 +104,7 @@ pub async fn invite(app: &App, caller: &Caller, request: &InvitationRequest) -> 
     let expires_at = now + LIFETIME;
     let mut tx = app.db.write().await?;
     sqlx::query("DELETE FROM invitations WHERE expires_at <= ?1").bind(now).execute(&mut *tx).await?;
-    sqlx::query(
+    let id = sqlx::query(
         "INSERT INTO invitations(workspace_id, role, note, token_hash, created_at, created_by, expires_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
     )
@@ -109,10 +116,11 @@ pub async fn invite(app: &App, caller: &Caller, request: &InvitationRequest) -> 
     .bind(caller.user_id)
     .bind(expires_at)
     .execute(&mut *tx)
-    .await?;
+    .await?
+    .last_insert_rowid();
     tx.commit().await?;
     app.events.send(caller, Topic::People, None);
-    Ok((expires_at, secret))
+    Ok(Invited { id, expires_at, secret })
 }
 
 pub async fn take_back(app: &App, caller: &Caller, invitation_id: i64) -> Result<()> {

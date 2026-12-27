@@ -1,4 +1,4 @@
-import { createRootRoute, Outlet } from '@tanstack/solid-router'
+import { createRootRoute, Outlet, useLocation } from '@tanstack/solid-router'
 import { bindPersistentLayer } from '@ui-sdk/core'
 import { createEffect, Loading, Match, onSettled, Switch } from 'solid-js'
 import { Toaster } from 'solid-sonner'
@@ -20,6 +20,7 @@ function Root() {
     },
   )
   const state = () => bootstrap()?.account.state
+  const location = useLocation()
   // Messages stay above an open dialog, and pressing one does not close it.
   let messages!: HTMLDivElement
   onSettled(() => {
@@ -29,6 +30,12 @@ function Root() {
   return (
     <>
       <Switch>
+        {/* The only page that is the same for everybody, signed in or not. */}
+        <Match when={location().pathname === '/join'}>
+          <Loading>
+            <Outlet />
+          </Loading>
+        </Match>
         <Match when={state() === 'signed-in'}>
           <SignedIn />
         </Match>

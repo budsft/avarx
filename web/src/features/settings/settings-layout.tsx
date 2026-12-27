@@ -7,6 +7,7 @@ import { useTitle } from '~/lib/title'
 const pages = [
   { to: '/settings/look', label: 'Look' },
   { to: '/settings/connect', label: 'Connected AIs' },
+  { to: '/settings/people', label: 'People' },
   { to: '/settings/account', label: 'Account' },
 ] as const
 

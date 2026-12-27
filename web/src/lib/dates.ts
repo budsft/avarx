@@ -18,4 +18,6 @@ export function since(at: number, now: number): string {
   return (date.getFullYear() === new Date(now).getFullYear() ? dayAndMonth : fullDate).format(date)
 }
 
+export const formatDay = (at: number) => fullDate.format(at)
+
 export const formatInstant = (at: number) => dateAndTime.format(at)

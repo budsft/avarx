@@ -7,7 +7,7 @@ export type Access = "read" | "write";
 
 export type AccountState = { "state": "setup" } | { "state": "signed-out" } | { "state": "signed-in", username: string, role: Role, workspace: string, };
 
-export type Action = "added-project" | "scanned" | "described" | "wrote" | "changed-rules" | "changed-skill" | "changed-routine" | "suggested" | "accepted" | "added-plan" | "finished-steps" | "finished-plan" | "collected" | "took-piece" | "reported" | "advised" | "followed-advice" | "dropped-advice";
+export type Action = "added-project" | "scanned" | "described" | "wrote" | "changed-rules" | "changed-skill" | "changed-routine" | "suggested" | "accepted" | "added-plan" | "finished-steps" | "finished-plan" | "collected" | "took-piece" | "reported" | "advised" | "followed-advice" | "dropped-advice" | "joined";
 
 export type Activity = { id: number, 
 /**
@@ -73,6 +73,12 @@ export type Bootstrap = { version: string, account: AccountState, look: Look,
  */
 events: number | null, };
 
+export type CreatedInvitation = { id: number, 
+/**
+ * Shown once; only the hash of its secret is stored.
+ */
+link: string, expiresAt: number, };
+
 export type CreatedToken = { token: Token, 
 /**
  * Shown once; only its hash is stored.
@@ -97,6 +103,14 @@ export type Device = { id: number, userAgent: string, createdAt: number, lastSee
  * How often a routine is due.
  */
 export type Every = "day" | "week" | "month" | "asked";
+
+export type Invitation = { id: number, role: Role, 
+/**
+ * Whom it is for, in the words of who made it.
+ */
+note: string, invitedBy: string, expiresAt: number, };
+
+export type InvitationRequest = { role: Role, note: string, };
 
 export type Kind = "class" | "component" | "constant" | "enum" | "function" | "interface" | "macro" | "method" | "struct" | "test" | "trait" | "type";
 
@@ -134,6 +148,8 @@ export type MapRegion = { id: number, key: string, name: string, summary: string
 
 export type MapView = { regions: Array<MapRegion>, places: Array<MapPlace>, names: Array<MapName>, links: Array<MapLink>, };
 
+export type Member = { id: number, username: string, role: Role, joinedAt: number, };
+
 /**
  * What a text refers to, as far as it exists.
  */
@@ -153,6 +169,11 @@ places: Array<string>, };
 export type Mode = "system" | "light" | "dark";
 
 /**
+ * What somebody with a link is told before they accept it.
+ */
+export type Offer = { workspace: string, role: Role, invitedBy: string, expiresAt: number, };
+
+/**
  * Where a region, or a link, comes from.
  */
 export type Origin = "folder" | "scan" | "ai" | "person";
@@ -166,6 +187,12 @@ export type PageText = { title: string, body: string, sensitive: boolean,
 updatedAt: number | null, };
 
 export type PageVersion = { id: number, title: string, body: string, at: number, who: string | null, via: string, };
+
+export type People = { members: Array<Member>, 
+/**
+ * Those that can still be used.
+ */
+invitations: Array<Invitation>, };
 
 export type Piece = { howTo: string, html: string, css: string, js: string, sourceCommit: string, files: Array<PieceFile>, 
 /**
@@ -450,7 +477,7 @@ sensitive: boolean, };
 /**
  * What a browser may have on screen that can become old.
  */
-export type Topic = "projects" | "map" | "varchive" | "rules" | "skills" | "suggestions" | "plans" | "vardrobe" | "routines" | "advice" | "tokens" | "resync" | "connected";
+export type Topic = "projects" | "map" | "varchive" | "rules" | "skills" | "suggestions" | "plans" | "vardrobe" | "routines" | "advice" | "tokens" | "people" | "resync" | "connected";
 
 export type Varchive = { pages: Array<PageCard>, 
 /**

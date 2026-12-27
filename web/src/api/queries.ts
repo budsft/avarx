@@ -1,11 +1,13 @@
 import { QueryClient, queryOptions } from '@tanstack/solid-query'
-import { ApiError, get } from './client'
+import { ApiError, get, post } from './client'
 import type {
   Activity,
   Advice,
   Device,
   MapView,
+  Offer,
   PageVersion,
+  People,
   Piece,
   PieceCard,
   PlanCard,
@@ -176,6 +178,26 @@ export const activityQuery = () =>
   queryOptions({
     queryKey: ['activity'],
     queryFn: ({ signal }) => get<Activity[]>('/activity', signal),
+  })
+
+/** Who is in the workspace, and who is invited. */
+export const peopleQuery = () =>
+  queryOptions({
+    queryKey: ['people'],
+    queryFn: ({ signal }) => get<People>('/people', signal),
+  })
+
+/** What a link to join is for, or nothing if it no longer works. */
+export const offerQuery = (secret: string) =>
+  queryOptions({
+    queryKey: ['offer', secret],
+    queryFn: () =>
+      post<Offer>('/invitation', { secret }).catch((error: unknown) => {
+        if (error instanceof ApiError && error.code === 'no_invitation') return null
+        throw error
+      }),
+    staleTime: 0,
+    gcTime: 0,
   })
 
 export const devicesQuery = () =>
