@@ -7,6 +7,7 @@ mod events;
 pub(crate) mod extract;
 mod guard;
 mod maps;
+mod people;
 mod plans;
 mod projects;
 mod routines;
@@ -48,6 +49,12 @@ pub fn router(app: AppState) -> Router {
         .route("/account/devices/{id}", delete(account::end_device))
         .route("/account/tokens", get(account::tokens).post(account::create_token))
         .route("/account/tokens/{id}", delete(account::revoke_token))
+        .route("/invitation", post(people::offer))
+        .route("/invitation/accept", post(people::accept))
+        .route("/people", get(people::list))
+        .route("/people/{id}", put(people::change_role).delete(people::remove))
+        .route("/people/invitations", post(people::invite))
+        .route("/people/invitations/{id}", delete(people::take_back))
         .route("/activity", get(projects::activity))
         .route("/waiting", get(projects::waiting))
         .route("/projects", get(projects::list).post(projects::add))
