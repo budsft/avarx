@@ -61,7 +61,8 @@ impl Caller {
         self.must_write()
     }
 
-    /// For what cannot be undone, such as deleting a project.
+    /// For what cannot be undone, such as deleting a project, and for who is in
+    /// the workspace.
     pub fn must_own(&self) -> Result<()> {
         self.must_steer()?;
         if self.role < Role::Owner {

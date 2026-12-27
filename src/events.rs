@@ -21,6 +21,8 @@ words! {
         Routines = "routines",
         Advice = "advice",
         Tokens = "tokens",
+        /// Who is in the workspace, and as what.
+        People = "people",
         /// Events were missed; refetch everything on screen.
         Resync = "resync",
         /// The first message of a connection. Its number is that of the last

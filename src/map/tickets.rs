@@ -33,6 +33,14 @@ impl Tickets {
         secret
     }
 
+    /// Ends those of somebody whose rights are not what they were.
+    pub fn forget(&self, workspace_id: i64, user_id: i64) {
+        let mut waiting = self.waiting.lock().unwrap_or_else(PoisonError::into_inner);
+        waiting.retain(|_, Ticket { caller, .. }| {
+            (caller.workspace_id, caller.user_id) != (workspace_id, user_id)
+        });
+    }
+
     /// Works once.
     pub fn redeem(&self, secret: &str) -> Option<Ticket> {
         let mut waiting = self.waiting.lock().unwrap_or_else(PoisonError::into_inner);
@@ -51,5 +59,16 @@ mod tests {
         assert!(tickets.redeem("another").is_none());
         assert_eq!(tickets.redeem(&secret).unwrap().project, "boat");
         assert!(tickets.redeem(&secret).is_none());
+    }
+
+    #[test]
+    fn an_address_ends_with_the_rights_of_its_person() {
+        let tickets = Tickets::default();
+        let vera = Caller::for_tests(1);
+        let mona = Caller { user_id: 2, ..Caller::for_tests(1) };
+        let (hers, other) = (tickets.issue(&mona, "boat"), tickets.issue(&vera, "boat"));
+        tickets.forget(1, 2);
+        assert!(tickets.redeem(&hers).is_none());
+        assert!(tickets.redeem(&other).is_some());
     }
 }

@@ -62,7 +62,9 @@ impl Sessions {
         .execute(&mut *tx)
         .await?;
         if started.rows_affected() == 0 {
-            return Err(Error::Forbidden("this account is not in any workspace"));
+            return Err(Error::Forbidden(
+                "this account is not in a workspace; ask an owner of one for an invitation",
+            ));
         }
         tx.commit().await?;
         Ok(cookie(&token, LIFETIME / 1000, is_https(headers)))
