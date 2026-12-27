@@ -1,3 +1,4 @@
+import type { CreatedInvitation } from '../src/api/types'
 import { expect, test } from './test'
 
 test('nothing is wider than a phone', async ({ page, avarx }) => {
@@ -39,6 +40,15 @@ test('nothing is wider than a phone', async ({ page, avarx }) => {
     results: [{ project: 'boat', state: 'attention', summary: long }],
   })
 
+  const { link } = await avarx.post<CreatedInvitation>('/people/invitations', {
+    role: 'editor',
+    note: `${long} ${long}`.slice(0, 80),
+  })
+  const mustFit = async (what: string) => {
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    expect(overflow, what).toBeLessThanOrEqual(0)
+  }
+
   for (const [path, title] of [
     ['/', 'Projects'],
     ['/boat?at=src%2Fapi.rs', 'Boat'],
@@ -62,11 +72,18 @@ test('nothing is wider than a phone', async ({ page, avarx }) => {
     ['/suggestions', 'Suggestions'],
     ['/settings/look', 'Settings'],
     ['/settings/connect', 'Settings'],
+    ['/settings/people', 'Settings'],
     ['/settings/account', 'Settings'],
+    [link.slice(avarx.url.length), 'Invitation'],
   ] as const) {
     await page.goto(path)
     await expect(page).toHaveTitle(`${title} – Avarx`)
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
-    expect(overflow, path).toBeLessThanOrEqual(0)
+    await mustFit(path)
   }
+
+  // Signed out, the same link shows its form.
+  await page.context().clearCookies()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Join' })).toBeVisible()
+  await mustFit('joining')
 })
