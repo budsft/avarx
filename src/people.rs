@@ -155,6 +155,7 @@ pub async fn remove(app: &App, caller: &Caller, user_id: i64) -> Result<()> {
     members::remove(&mut tx, caller.workspace_id, user_id).await?;
     tx.commit().await?;
     app.scans.forget(caller.workspace_id, user_id);
+    app.sessions.some_ended();
     app.events.send(caller, Topic::People, None);
     Ok(())
 }
