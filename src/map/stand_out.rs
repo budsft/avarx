@@ -14,7 +14,9 @@ use crate::{error::Result, projects::Project, state::App};
 /// A longer list says no more than that there are many.
 const MAX_LISTED: usize = 12;
 /// Here a file that nobody imports may well be forgotten. In Rust, the compiler
-/// tells about those, and in other languages a scan does not see who uses what.
+/// tells about those. In Go, a file is part of its package without an import,
+/// and in Python, frameworks find migrations and commands by their place. In
+/// other languages a scan does not see who uses what.
 const IMPORTING_LANGUAGES: &[&str] = &["typescript", "javascript", "astro"];
 /// Tools find what is in these folders by its place, and nothing imports it.
 const FOUND_BY_PLACE: &[&str] = &["routes", "pages", "app", "examples", "scripts", "public"];

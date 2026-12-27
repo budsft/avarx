@@ -2,15 +2,18 @@
 //! them, and how they are linked. Code itself never leaves this module.
 
 mod files;
+mod go;
 mod hints;
 mod markup;
+mod python;
 mod resolve;
 mod rust;
 mod script;
 mod tree;
+mod values;
 
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, HashMap},
     io,
     path::{Path, PathBuf},
 };
@@ -21,6 +24,7 @@ pub(crate) use files::{is_test, language};
 pub use hints::Hint;
 
 use crate::words::words;
+use values::Path as Way;
 
 /// What a scan sends to the server.
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -109,13 +113,51 @@ struct Source {
 #[derive(Default)]
 struct Found {
     names: Vec<Name>,
-    /// What it brings in from elsewhere, by the name it has here.
-    imports: HashMap<String, Import>,
+    /// What it brings in from elsewhere, by the name it has here. In order, so
+    /// that the same code always gives the same links.
+    imports: BTreeMap<String, Import>,
     /// Modules of which everything is brought in.
     globs: Vec<Import>,
     /// Modules that are only named, such as a style sheet.
     mentions: Vec<(String, Relation)>,
     references: Vec<Reference>,
+    /// What an attribute, a variable or the result of a function is, where the
+    /// code says so: `Server.store`, `db`, `connect()`.
+    types: HashMap<String, Way>,
+    /// Whether the text itself says that a program begins here.
+    entry: bool,
+}
+
+/// Nobody writes a longer chain of calls by hand.
+const MAX_PARTS: usize = 40;
+
+impl Found {
+    /// Adds what an expression names. If the code does not say what it begins
+    /// with, only the name of a method is left.
+    fn refer(&mut self, from: &str, path: Option<Way>, method: Option<&str>) {
+        let mut add = |path: Way, method: bool| {
+            self.references.push(Reference {
+                from: from.to_owned(),
+                path,
+                kind: Relation::Uses,
+                method,
+            });
+        };
+        match (path, method) {
+            (Some(mut path), _) => {
+                path.truncate(MAX_PARTS);
+                // `connect().find()` uses both.
+                for end in 1..path.len() {
+                    if path[end - 1].ends_with("()") {
+                        add(path[..end].to_vec(), false);
+                    }
+                }
+                add(path, false);
+            }
+            (None, Some(name)) => add(vec![name.to_owned()], true),
+            (None, None) => {}
+        }
+    }
 }
 
 /// Something from another module.
@@ -134,11 +176,25 @@ struct Import {
 struct Reference {
     /// The name it is used in, or nothing outside of them.
     from: String,
-    /// The parts of what is used: `Db`, or `projects`, `find`.
+    /// The parts of what is used: `Db`, or `projects`, `find`. In Python and Go,
+    /// `()` marks a part that is called.
     path: Vec<String>,
     kind: Relation,
     /// `something.name()`, where only the name is known.
     method: bool,
+}
+
+fn read(Source { path, language, text, .. }: &Source) -> Found {
+    match *language {
+        "rust" => rust::read(text, files::is_test(path)),
+        "typescript" | "javascript" => script::read(text, path),
+        "python" => python::read(text, files::is_test(path)),
+        "go" => go::read(text, files::is_test(path)),
+        "astro" => markup::astro(text, path),
+        "html" => markup::html(text),
+        "css" => markup::css(text),
+        _ => Found::default(),
+    }
 }
 
 /// Scans a folder. Also gives what the files say about themselves, which is for
@@ -146,16 +202,14 @@ struct Reference {
 pub fn scan(root: &Path) -> io::Result<(Outline, Vec<Hint>)> {
     let root: PathBuf = root.canonicalize()?;
     let mut sources = files::read(&root)?;
-    for source in &mut sources {
-        source.found = match source.language {
-            "rust" => rust::read(&source.text, files::is_test(&source.path)),
-            "typescript" | "javascript" => script::read(&source.text, &source.path),
-            "astro" => markup::astro(&source.text, &source.path),
-            "html" => markup::html(&source.text),
-            "css" => markup::css(&source.text),
-            _ => Found::default(),
-        };
-    }
+    // Each file is read on its own, so every core can take some.
+    let cores = std::thread::available_parallelism().map_or(1, usize::from);
+    let share = sources.len().div_ceil(cores).max(1);
+    std::thread::scope(|scope| {
+        for part in sources.chunks_mut(share) {
+            scope.spawn(|| part.iter_mut().for_each(|source| source.found = read(source)));
+        }
+    });
     let hints = hints::all(&sources);
     let links = resolve::links(&root, &sources);
     let files = sources
@@ -165,7 +219,8 @@ pub fn scan(root: &Path) -> io::Result<(Outline, Vec<Hint>)> {
             lines: u32::try_from(source.text.lines().count()).unwrap_or(u32::MAX),
             hash: files::hash(&source.text),
             test: files::is_test(&source.path),
-            entry: files::is_entry(&source.path),
+            entry: files::is_entry(&source.path)
+                || (source.found.entry && !files::is_test(&source.path)),
             path: source.path,
             language: source.language.to_owned(),
             names: source.found.names,

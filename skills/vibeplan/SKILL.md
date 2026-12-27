@@ -17,10 +17,10 @@ An idea from a chat is gone the next day. You put it where the person finds it, 
 ## What makes a plan
 
 - One plan for each thing that can be finished on its own. Three ideas on a list are usually three plans. Small ones that belong together are one.
-- The title says what will be different: "Scan Python projects", not "Scanner".
+- The title says what will be different: "Scan Java projects", not "Scanner".
 - The text begins with what should be different afterwards, and why, in one to three sentences.
 - Then what was decided, and what is left out on purpose, if there is any of it.
-- Then 3 to 10 steps, in the order they are done, each a line that begins with `- [ ]`. A step is something that can be checked on its own. Say where it happens, with paths in backticks: "Read classes and functions in a new `src/scan/python.rs`".
+- Then 3 to 10 steps, in the order they are done, each a line that begins with `- [ ]`. A step is something that can be checked on its own. Say where it happens, with paths in backticks: "Read classes and methods in a new `src/scan/java.rs`".
 - The last steps say how one knows that it works, such as what to test or to try.
 - What only the person can decide stands under "To decide", as a list without boxes, with what you would choose.
 

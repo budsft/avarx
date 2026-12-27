@@ -43,6 +43,8 @@ Nobody saves over something they have not seen: a text goes back to the server w
 
 A new language needs a module in `scan/` that fills in what a file defines and uses, and an entry in `scan/files.rs`.
 
+Python and Go mostly say what a value is: `db: Database`, `store *Store`, `func New() *Server`. Their modules note that in `Found::types`, and `scan/resolve/follow.rs` goes from the value to its class, so `s.store.Find()` leads to one certain method even if five classes have a `Find`. If the value belongs to a library, there is no link. Only where nobody says what it is does the name of the method count, and only if there is a single one within reach.
+
 Two things follow from the links alone, so nobody has to look for them: circles between regions, and files that nobody imports. `map/stand_out.rs` works them out, and `map_read` tells them.
 
 ### Advice

@@ -58,7 +58,13 @@ pub fn language(path: &str) -> Option<&'static str> {
         "proto" => "protobuf",
         "yml" | "yaml" if path.starts_with(".github/workflows/") || name.contains("compose") => "yaml",
         _ if name == "Dockerfile" || name.starts_with("Dockerfile.") => "docker",
-        _ if matches!(name, "Cargo.toml" | "package.json" | "Makefile" | "justfile") => "setup",
+        _ if matches!(
+            name,
+            "Cargo.toml" | "package.json" | "pyproject.toml" | "go.mod" | "Makefile" | "justfile"
+        ) =>
+        {
+            "setup"
+        }
         _ => return None,
     })
 }
@@ -83,7 +89,11 @@ pub fn read(root: &Path) -> io::Result<Vec<Source>> {
         .filter_entry(|entry| {
             let name = entry.file_name().to_string_lossy();
             let folder = entry.file_type().is_some_and(|kind| kind.is_dir());
-            !(folder && entry.depth() > 0 && (name == ".git" || SKIPPED.contains(&&*name)))
+            // Packages that were installed for Python, whatever the folder is called.
+            let installed = || entry.path().join("pyvenv.cfg").exists();
+            !(folder
+                && entry.depth() > 0
+                && (name == ".git" || SKIPPED.contains(&&*name) || installed()))
         })
         .sort_by_file_path(Path::cmp)
         .build();
@@ -102,7 +112,9 @@ pub fn read(root: &Path) -> io::Result<Vec<Source>> {
         }
         // Not text after all, or gone in the meantime.
         let Ok(text) = fs::read_to_string(entry.path()) else { continue };
-        if !is_generated(&path, &text) {
+        // It only makes a package of its folder.
+        let is_mark = path.ends_with("__init__.py") && text.trim().is_empty();
+        if !is_mark && !is_generated(&path, &text) {
             sources.push(Source { path, language, text, found: Found::default() });
         }
     }
@@ -115,8 +127,12 @@ pub fn hash(text: &str) -> String {
 
 pub fn is_test(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
-    path.split('/').any(|part| matches!(part, "tests" | "test" | "e2e" | "__tests__" | "benches"))
+    let is_folder =
+        |part| matches!(part, "tests" | "test" | "testdata" | "e2e" | "__tests__" | "benches");
+    path.split('/').any(is_folder)
         || [".test.", ".spec.", "_test."].iter().any(|mark| name.contains(mark))
+        || matches!(name, "conftest.py" | "tests.py")
+        || (name.starts_with("test_") && name.ends_with(".py"))
 }
 
 /// Where a program begins, judged by the names that tools look for.
@@ -127,8 +143,9 @@ pub fn is_entry(path: &str) -> bool {
     let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
     let stem = name.split('.').next().unwrap_or(name);
     let in_src = folder == "src" || folder.ends_with("/src");
-    name == "main.rs"
-        || name == "index.html"
+    matches!(name, "main.rs" | "index.html")
+        || matches!(name, "__main__.py" | "manage.py")
+        || path == "main.py"
         || folder == "src/bin"
         || folder.ends_with("/src/bin")
         || (in_src && matches!(stem, "main" | "index" | "app" | "server") && !name.ends_with(".css"))
@@ -168,6 +185,9 @@ mod tests {
         assert!(
             is_test("tests/server/main.rs")
                 && is_test("src/dates.test.ts")
+                && is_test("shop/test_orders.py")
+                && is_test("store/orders_test.go")
+                && !is_test("shop/testing.py")
                 && !is_test("src/contest.ts")
         );
         for (path, entry) in [
@@ -178,6 +198,8 @@ mod tests {
             ("web/src/features/map/index.ts", false),
             ("src/lib.rs", false),
             ("tests/server/main.rs", false),
+            ("shop/manage.py", true),
+            ("shop/tests/main.py", false),
         ] {
             assert_eq!(is_entry(path), entry, "{path}");
         }
