@@ -513,7 +513,7 @@ impl<'a> Project<'a> {
         let known = self.methods.get(&(family(self.sources[file].language), name))?;
         // The program does not see what is only there for its tests.
         let in_test = |file: usize| is_test(&self.sources[file].path);
-        let mut seen = known.iter().filter(|one| !follows || in_test(file) || !in_test(one.file));
+        let mut seen = known.iter().filter(|one| in_test(file) || !in_test(one.file));
         let (Some(only), None) = (seen.next(), seen.next()) else { return None };
         let telling = name.contains('_') || name.contains(char::is_uppercase);
         ((telling && !follows) || self.is_used(only.file, used)).then(|| only.clone())
@@ -1012,6 +1012,26 @@ mod tests {
         for one in wrong {
             assert!(!links.iter().any(|link| link.contains(one)), "{one}\nis in {links:#?}");
         }
+    }
+
+    #[test]
+    fn code_does_not_use_its_tests() {
+        let links = links_of(&[
+            (
+                "src/recorder.ts",
+                "export function record(media) { media.startRecording(); media.stopAll() }",
+            ),
+            ("src/media.ts", "export class Media { stopAll() {} }"),
+            (
+                "tests/recorder.test.ts",
+                "class Fake { startRecording() {} stopAll() {} }\ntest('x', () => { make().startRecording() })",
+            ),
+        ]);
+        check(
+            &links,
+            &["src/recorder.ts#record uses src/media.ts#Media.stopAll"],
+            &["src/recorder.ts#record uses tests"],
+        );
     }
 
     #[test]
