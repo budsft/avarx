@@ -42,6 +42,10 @@ The scanner runs where your code is and sends paths, names and links, but no cod
 
 A GitHub Action shows which parts of a project a pull request touches, and what else uses them. It needs no Avarx of your own, and writes nothing if no code has changed.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/pictures/pull-request-dark.webp"><img src="docs/pictures/pull-request.webp" width="600" alt="A comment on a pull request: a sentence on what changed, a drawing of the parts it touches, and a list of functions with what uses them"></picture>
+
+This is [the comment on the pull request](https://github.com/budsft/avarx/pull/8) that brought it here.
+
 ```yaml
 # .github/workflows/map.yml
 name: Map
