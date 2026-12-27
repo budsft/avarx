@@ -8,7 +8,7 @@ Fixes go into the newest version. There are none for older ones, because an upda
 
 Avarx holds accounts, tokens and private pages, and its texts steer AIs. So these matter most:
 
-- getting in without an account, or doing more than a role or token allows
+- getting in without an account or an invitation, coming back after being removed, or doing more than a role or token allows
 - reading a page that is marked as sensitive without the right to
 - an AI changing what other AIs are told: rules, skills, routines, or a plan that a person has not made ready
 - code in a piece of the Vardrobe that gets out of its frame
