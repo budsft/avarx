@@ -48,7 +48,7 @@ test('somebody is invited, joins, gets another role and is removed', async ({ pa
   await page.getByRole('button', { name: 'Remove mona' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByRole('button', { name: 'Remove mona' })).toHaveCount(0)
-  // The browser asks for its connection again after some seconds.
+  // Her page hears of it too, or at the latest when it may not listen any more.
   await expect(guest.getByRole('heading', { name: 'Sign in to Avarx' })).toBeVisible({ timeout: 15_000 })
 
   await guest.goto(link)
