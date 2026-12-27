@@ -1,10 +1,9 @@
 use std::time::Duration;
 
 use avarx::{auth::Role, clock::DAY};
-use axum::{body::Body, http::StatusCode};
-use http_body_util::BodyExt;
+use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
-use tokio::time::timeout;
+use tokio::{task::JoinHandle, time::timeout};
 
 use crate::support::{Client, PASSWORD};
 
@@ -155,7 +154,7 @@ async fn only_an_owner_at_the_browser_decides_who_is_here() {
     }
     // The token of an owner opens none of these addresses.
     let agent = vera.agent().await;
-    let reply = agent.request(axum::http::Method::GET, "/api/people", None).await;
+    let reply = agent.request(Method::GET, "/api/people", None).await;
     assert_eq!(reply.status, StatusCode::UNAUTHORIZED);
     let people = vera.get("/api/people").await.ok().json;
     assert_eq!(people["invitations"].as_array().unwrap().len(), 1);
@@ -182,11 +181,8 @@ async fn a_workspace_always_keeps_an_owner() {
     assert_eq!(unknown.json["error"]["code"], "unknown_person");
 }
 
-/// Reads until the connection ends, and gives what came over it.
-async fn rest_of(stream: Body) -> String {
-    let rest = timeout(Duration::from_secs(5), stream.collect()).await;
-    let bytes = rest.expect("the connection is still open").unwrap().to_bytes();
-    String::from_utf8(bytes.to_vec()).unwrap()
+async fn closed(connection: JoinHandle<()>) {
+    timeout(Duration::from_secs(2), connection).await.expect("the connection is still open").unwrap();
 }
 
 #[tokio::test]
@@ -203,9 +199,8 @@ async fn whoever_is_removed_is_out_at_once_and_for_good() {
 
     let mona_id = id_of(&mut vera, "mona").await;
     vera.delete(&format!("/api/people/{mona_id}")).await.ok();
-    rest_of(hers).await;
-    let still_open = timeout(Duration::from_millis(200), others.collect()).await;
-    assert!(still_open.is_err(), "the others keep listening");
+    closed(hers).await;
+    assert!(!others.is_finished(), "the others keep listening");
     assert_eq!(mona.get("/api/projects").await.status, StatusCode::UNAUTHORIZED);
     assert!(agent.try_call("start", json!({ "project": "boat" })).await.is_err());
     let sent = mona.post(scan, json!({ "files": [] })).await;
@@ -248,8 +243,9 @@ async fn a_signed_out_device_stops_listening() {
     let mut laptop = Client::signed_in().await;
     let phone = laptop.sign_in("vera").await;
     let (on_laptop, on_phone) = (laptop.listen().await, phone.listen().await);
-    laptop.send(axum::http::Method::DELETE, "/api/account/devices", None).await.ok();
-    rest_of(on_phone).await;
+    laptop.send(Method::DELETE, "/api/account/devices", None).await.ok();
+    closed(on_phone).await;
+    assert!(!on_laptop.is_finished());
     laptop.post("/api/logout", json!({})).await.ok();
-    rest_of(on_laptop).await;
+    closed(on_laptop).await;
 }

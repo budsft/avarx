@@ -15,6 +15,7 @@ use axum::{
 };
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
+use tokio::task::JoinHandle;
 use tower::ServiceExt;
 
 pub const SETUP_CODE: &str = "TEST-CODE";
@@ -98,13 +99,17 @@ impl Client {
         Self { cookie: None, ..self.clone() }
     }
 
-    /// The open connection over which a page hears of changes.
-    pub async fn listen(&self) -> Body {
+    /// Follows the changes as an open page does, all the time. The task ends when
+    /// the server closes the connection.
+    pub async fn listen(&self) -> JoinHandle<()> {
         let cookie = self.cookie.as_deref().unwrap();
         let request = Request::builder().uri("/api/events").header(header::COOKIE, cookie);
         let response = self.router.clone().oneshot(request.body(Body::empty()).unwrap()).await.unwrap();
         assert_eq!(response.status(), StatusCode::OK);
-        response.into_body()
+        let mut stream = response.into_body();
+        let first = stream.frame().await.unwrap().unwrap().into_data().unwrap();
+        assert!(String::from_utf8_lossy(&first).contains("connected"));
+        tokio::spawn(async move { while stream.frame().await.is_some() {} })
     }
 
     pub async fn send(&mut self, method: Method, path: &str, body: Option<Value>) -> Reply {
