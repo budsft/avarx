@@ -56,7 +56,7 @@ function Plans(props: { project: string }) {
       fallback={
         <Empty
           title="No plans yet"
-          message="Write down what you want to have done, with a line for each step. Then tell your AI “do the plan”, and watch the steps get ticked off here."
+          message="Say “vibeplan that” to your AI about something you have just talked about, and it drafts the steps here. Or write them yourself. Then say “do the plan”, and watch them get ticked off."
         >
           {newPlan()}
         </Empty>
@@ -112,6 +112,9 @@ function PlanLine(props: { project: string; plan: PlanCard }) {
         </h4>
         <p class="shrink-0 text-[0.8125rem] text-muted">{since(props.plan.touchedAt, now())}</p>
       </div>
+      <Show when={props.plan.draftedVia}>
+        {(ai) => <p class="mt-1 text-[0.8125rem] text-muted">Drafted by {ai()}, for you to read</p>}
+      </Show>
       <Show when={props.plan.steps > 0}>
         <Track parts={[...parts()]} class="mt-3.5" />
         <p class="figures mt-2.5 flex flex-wrap gap-x-4 text-[0.8125rem] text-muted">

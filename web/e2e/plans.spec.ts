@@ -35,3 +35,19 @@ test('a person writes a plan and watches an AI do it', async ({ page, avarx }) =
   await expect(page.getByRole('heading', { name: 'bus', exact: false }).first()).toBeVisible()
   await expect(page.getByText('Needs you')).toBeHidden()
 })
+
+test('an AI drafts a plan and the person makes it ready', async ({ page, avarx }) => {
+  const agent = await avarx.mapped()
+  await agent.call('plan_write', {
+    project: 'bus',
+    plans: [{ title: 'Show delays', text: 'Riders wait in the rain.\n\n- [ ] Read the feed' }],
+  })
+  await page.goto('/bus/plans')
+  await expect(page.getByText('Drafted by Claude, for you to read')).toBeVisible()
+  await page.getByRole('link', { name: 'Show delays' }).click()
+  await expect(page.getByText('Drafted just now by Claude')).toBeVisible()
+  await page.getByRole('radio', { name: 'Ready' }).check()
+  await expect(page.getByText(/^Do plan \d+ in Avarx\.$/)).toBeVisible()
+  await expect(page.getByText('Drafted just now by Claude')).toBeHidden()
+  expect(await agent.call('plan_read', { project: 'bus' })).toContain('Read the feed ⟦')
+})

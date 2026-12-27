@@ -35,6 +35,8 @@ pub struct PlanCard {
     pub id: i64,
     pub title: String,
     pub state: PlanState,
+    /// The AI whose draft this is, until a person takes it over.
+    pub drafted_via: String,
     pub steps: i64,
     pub done: i64,
     pub blocked: i64,
@@ -51,6 +53,8 @@ pub struct Plan {
     pub id: i64,
     pub title: String,
     pub state: PlanState,
+    /// The AI whose draft this is, until a person takes it over.
+    pub drafted_via: String,
     pub body: String,
     /// When its text was last changed, and by whom.
     pub updated_at: i64,
@@ -111,7 +115,7 @@ pub struct StepChange {
 
 pub async fn list(app: &App, project: &Project) -> Result<Vec<PlanCard>> {
     Ok(sqlx::query_as(
-        "SELECT p.id, p.title, p.state, COUNT(s.id) AS steps, COALESCE(SUM(s.state = 'done'), 0) AS done,
+        "SELECT p.id, p.title, p.state, p.drafted_via, COUNT(s.id) AS steps, COALESCE(SUM(s.state = 'done'), 0) AS done,
                 COALESCE(SUM(s.state = 'blocked'), 0) AS blocked,
                 (SELECT text FROM steps WHERE plan_id = p.id AND state = 'doing'
                   ORDER BY updated_at DESC LIMIT 1) AS doing,
@@ -130,9 +134,9 @@ fn unknown(id: i64) -> Error {
 }
 
 pub async fn read(app: &App, project: &Project, id: i64) -> Result<Plan> {
-    type Row = (String, PlanState, String, i64, Option<String>, Option<i64>);
-    let (title, state, body, updated_at, who, finished_at): Row = sqlx::query_as(
-        "SELECT p.title, p.state, p.body, p.updated_at, u.username, p.finished_at FROM plans p
+    type Row = (String, PlanState, String, String, i64, Option<String>, Option<i64>);
+    let (title, state, drafted_via, body, updated_at, who, finished_at): Row = sqlx::query_as(
+        "SELECT p.title, p.state, p.drafted_via, p.body, p.updated_at, u.username, p.finished_at FROM plans p
            LEFT JOIN users u ON u.id = p.updated_by WHERE p.id = ?1 AND p.project_id = ?2",
     )
     .bind(id)
@@ -169,7 +173,7 @@ pub async fn read(app: &App, project: &Project, id: i64) -> Result<Plan> {
     .bind(id)
     .fetch_all(&app.db.read)
     .await?;
-    Ok(Plan { id, title, state, body, updated_at, who, finished_at, steps, notes })
+    Ok(Plan { id, title, state, drafted_via, body, updated_at, who, finished_at, steps, notes })
 }
 
 /// Adds a plan, or changes the one with this id. Gives its id.
@@ -186,6 +190,67 @@ pub async fn save(
     tx.commit().await?;
     app.events.send(caller, Topic::Plans, Some(&project.slug));
     Ok(id)
+}
+
+/// A plan as an AI drafts it.
+#[derive(Debug)]
+pub struct Draft {
+    /// Its earlier draft that this one replaces, or nothing for a new one.
+    pub id: Option<i64>,
+    pub title: String,
+    pub body: String,
+}
+
+/// Puts down what an AI was asked to plan, all of it or nothing. These stay
+/// drafts until a person says otherwise, because a plan tells every AI what to
+/// do. Gives their ids.
+pub async fn draft(app: &App, caller: &Caller, project: &Project, drafts: &[Draft]) -> Result<Vec<i64>> {
+    caller.must_write()?;
+    let mut tx = app.db.write().await?;
+    let mut ids = Vec::with_capacity(drafts.len());
+    for draft in drafts {
+        let body = untold(&draft.body);
+        if written_steps(&body).is_empty() {
+            return Err(Error::bad_request(
+                "no_steps",
+                format!("{:?} has no steps; write each one as a line like `- [ ] Do this`", draft.title),
+            ));
+        }
+        let updated_at = match draft.id {
+            Some(id) => Some(replaceable(&mut tx, project, id).await?),
+            None => None,
+        };
+        let text = PlanText { title: draft.title.clone(), body, draft: true, updated_at };
+        ids.push(store(&mut tx, caller, project.id, draft.id, &text).await?);
+    }
+    tx.commit().await?;
+    app.events.send(caller, Topic::Plans, Some(&project.slug));
+    Ok(ids)
+}
+
+/// When the draft of an AI was last changed. Any other plan is a person's.
+async fn replaceable(tx: &mut Transaction<'static, Sqlite>, project: &Project, id: i64) -> Result<i64> {
+    let (state, drafted_via, updated_at): (PlanState, String, i64) = sqlx::query_as(
+        "SELECT state, drafted_via, updated_at FROM plans WHERE id = ?1 AND project_id = ?2",
+    )
+    .bind(id)
+    .bind(project.id)
+    .fetch_optional(&mut **tx)
+    .await?
+    .ok_or_else(|| unknown(id))?;
+    if !is_unread(state, &drafted_via) {
+        return Err(Error::bad_request(
+            "not_a_draft",
+            format!("plan {id} belongs to a person by now; propose the change with `suggest`"),
+        ));
+    }
+    Ok(updated_at)
+}
+
+/// Whether an AI wrote it and no person has taken it over, so that it does not
+/// tell anybody what to do.
+fn is_unread(state: PlanState, drafted_via: &str) -> bool {
+    state == PlanState::Draft && !drafted_via.is_empty()
 }
 
 pub(crate) async fn store(
@@ -220,12 +285,14 @@ pub(crate) async fn store(
                     .await?;
             must_be_seen(Some(stored.ok_or_else(|| unknown(id))?), text.updated_at)?;
             sqlx::query(
-                "UPDATE plans SET title = ?1, body = ?2, updated_at = ?3, updated_by = ?4 WHERE id = ?5",
+                "UPDATE plans SET title = ?1, body = ?2, updated_at = ?3, updated_by = ?4, drafted_via = ?5
+                  WHERE id = ?6",
             )
             .bind(title)
             .bind(&body)
             .bind(now)
             .bind(caller.user_id)
+            .bind(caller.via())
             .bind(id)
             .execute(&mut **tx)
             .await?;
@@ -233,8 +300,9 @@ pub(crate) async fn store(
         }
         None => {
             let id = sqlx::query(
-                "INSERT INTO plans(project_id, title, body, state, created_at, updated_at, updated_by)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?6)",
+                "INSERT INTO plans(project_id, title, body, state, created_at, updated_at, updated_by,
+                                   drafted_via)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?6, ?7)",
             )
             .bind(project_id)
             .bind(title)
@@ -242,6 +310,7 @@ pub(crate) async fn store(
             .bind(if text.draft { PlanState::Draft } else { PlanState::Ready })
             .bind(now)
             .bind(caller.user_id)
+            .bind(caller.via())
             .execute(&mut **tx)
             .await?
             .last_insert_rowid();
@@ -319,29 +388,34 @@ pub async fn remove(app: &App, caller: &Caller, project: &Project, id: i64) -> R
     Ok(())
 }
 
-/// Whether an AI should begin with it is up to a person.
+/// Whether an AI should begin with it is up to a person, who has to have seen
+/// the text as it is: an AI may have written its draft anew meanwhile.
 pub async fn set_state(
     app: &App,
     caller: &Caller,
     project: &Project,
     id: i64,
     state: PlanState,
+    seen: i64,
 ) -> Result<()> {
     caller.must_steer()?;
     let mut tx = app.db.write().await?;
-    let changed = sqlx::query(
-        "UPDATE plans SET state = ?1, finished_at = CASE WHEN ?1 = 'done' THEN ?2 END
-          WHERE id = ?3 AND project_id = ?4",
+    let stored: Option<i64> =
+        sqlx::query_scalar("SELECT updated_at FROM plans WHERE id = ?1 AND project_id = ?2")
+            .bind(id)
+            .bind(project.id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    must_be_seen(Some(stored.ok_or_else(|| unknown(id))?), Some(seen))?;
+    sqlx::query(
+        "UPDATE plans SET state = ?1, finished_at = CASE WHEN ?1 = 'done' THEN ?2 END, drafted_via = ''
+          WHERE id = ?3",
     )
     .bind(state)
     .bind(now_ms())
     .bind(id)
-    .bind(project.id)
     .execute(&mut *tx)
     .await?;
-    if changed.rows_affected() == 0 {
-        return Err(unknown(id));
-    }
     tx.commit().await?;
     app.events.send(caller, Topic::Plans, Some(&project.slug));
     Ok(())
@@ -360,13 +434,22 @@ pub async fn progress(
 ) -> Result<Plan> {
     caller.must_write()?;
     let mut tx = app.db.write().await?;
-    let plan: Option<(String, PlanState)> =
-        sqlx::query_as("SELECT title, state FROM plans WHERE id = ?1 AND project_id = ?2")
+    let plan: Option<(String, PlanState, String)> =
+        sqlx::query_as("SELECT title, state, drafted_via FROM plans WHERE id = ?1 AND project_id = ?2")
             .bind(id)
             .bind(project.id)
             .fetch_optional(&mut *tx)
             .await?;
-    let (title, before) = plan.ok_or_else(|| unknown(id))?;
+    let (title, before, drafted_via) = plan.ok_or_else(|| unknown(id))?;
+    if caller.token.is_some() && is_unread(before, &drafted_via) {
+        return Err(Error::bad_request(
+            "not_ready",
+            format!(
+                "an AI drafted plan {id}, and no person has said yet that it is ready; ask them to read it \
+                 in the browser and to set it to \"Ready\", and begin after that"
+            ),
+        ));
+    }
     let mut finished_steps = 0;
     for change in changes {
         let was = change_step(&mut tx, caller, id, change).await?;
@@ -480,7 +563,17 @@ async fn change_step(
     Ok(was)
 }
 
+impl PlanCard {
+    pub fn is_unread(&self) -> bool {
+        is_unread(self.state, &self.drafted_via)
+    }
+}
+
 impl Plan {
+    pub fn is_unread(&self) -> bool {
+        is_unread(self.state, &self.drafted_via)
+    }
+
     /// The text for an AI, with the number and state of each step behind it.
     pub fn told(&self) -> String {
         let mut lines: Vec<String> = self.body.lines().map(ToOwned::to_owned).collect();

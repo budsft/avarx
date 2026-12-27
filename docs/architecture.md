@@ -25,10 +25,11 @@ One program and one SQLite file. The server in Rust has the web app inside of it
 | --- | --- | --- |
 | Map, advice, Varchive, Vardrobe, reports, progress of plans | yes | yes |
 | Rules, skills, text of plans, routines | yes | only as a suggestion |
+| New plans | yes | as a draft |
 | Deleting | yes | no |
 | Sensitive pages | editors and owners | only with a token that allows it |
 
-The second line is the important one. These texts steer every AI that is connected, so none of them can change what the others are told.
+The second line is the important one. These texts steer every AI that is connected, so none of them can change what the others are told. A draft by an AI fits into that because it tells nobody anything: no AI can begin with it until a person has read it and made it ready, and the AI can only write it anew until then.
 
 Nobody saves over something they have not seen: a text goes back to the server with the time it was read at, and is refused if it has changed since. The Varchive also keeps older versions, because an AI writes there without asking.
 

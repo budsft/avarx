@@ -214,13 +214,21 @@ export type PieceKind = "button" | "input" | "dialog" | "menu" | "navigation" | 
  */
 export type PieceText = { name: string, kind: PieceKind, tags: Array<string>, summary: string, howTo: string, stage: Stage, };
 
-export type Plan = { id: number, title: string, state: PlanState, body: string, 
+export type Plan = { id: number, title: string, state: PlanState, 
+/**
+ * The AI whose draft this is, until a person takes it over.
+ */
+draftedVia: string, body: string, 
 /**
  * When its text was last changed, and by whom.
  */
 updatedAt: number, who: string | null, finishedAt: number | null, steps: Array<Step>, notes: Array<PlanNote>, };
 
-export type PlanCard = { id: number, title: string, state: PlanState, steps: number, done: number, blocked: number, 
+export type PlanCard = { id: number, title: string, state: PlanState, 
+/**
+ * The AI whose draft this is, until a person takes it over.
+ */
+draftedVia: string, steps: number, done: number, blocked: number, 
 /**
  * The step somebody is working on.
  */
@@ -250,7 +258,11 @@ updatedAt: number | null, };
 /**
  * A plan, and what its text and the notes on it refer to.
  */
-export type PlanView = { mentions: Mentions, id: number, title: string, state: PlanState, body: string, 
+export type PlanView = { mentions: Mentions, id: number, title: string, state: PlanState, 
+/**
+ * The AI whose draft this is, until a person takes it over.
+ */
+draftedVia: string, body: string, 
 /**
  * When its text was last changed, and by whom.
  */
@@ -380,6 +392,12 @@ export type Stage = "light" | "dark";
  * How much is known about a file.
  */
 export type State = "unknown" | "described" | "changed";
+
+export type StateChange = { state: PlanState, 
+/**
+ * `updatedAt` of the plan as the person sees it.
+ */
+updatedAt: number, };
 
 export type Step = { 
 /**

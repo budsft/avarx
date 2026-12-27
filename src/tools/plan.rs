@@ -7,7 +7,7 @@ use super::Context;
 use crate::{
     clock::written,
     error::{Error, Result},
-    plans::{self, Plan, PlanCard, PlanState, StepChange, StepState},
+    plans::{self, Draft, Plan, PlanCard, PlanState, StepChange, StepState},
     projects::Project,
 };
 
@@ -29,9 +29,11 @@ pub async fn read(context: &Context<'_>, input: Read) -> Result<String> {
     }
     let cards = plans::list(context.app, &project).await?;
     if cards.is_empty() {
-        return Ok("There is no plan in this project. A person writes them in the browser, or you \
-                   propose one with `suggest`."
-            .into());
+        return Ok(
+            "There is no plan in this project. A person writes them in the browser, or asks you \
+                   to: the skill `vibeplan` says how."
+                .into(),
+        );
     }
     let only = |state: PlanState| {
         let mut fitting = cards.iter().filter(|card| card.state == state);
@@ -62,7 +64,8 @@ pub async fn read(context: &Context<'_>, input: Read) -> Result<String> {
 
 /// `- plan 3, doing, 2 of 5 steps done: Offline mode`.
 pub fn line(card: &PlanCard) -> String {
-    let mut text = format!("- plan {}, {}", card.id, card.state);
+    let by = if card.is_unread() { " by an AI" } else { "" };
+    let mut text = format!("- plan {}, {}{by}", card.id, card.state);
     if card.steps > 0 {
         let _ = write!(text, ", {} of {} steps done", card.done, card.steps);
     }
@@ -93,7 +96,12 @@ fn told(context: &Context<'_>, project: &Project, plan: &Plan) -> String {
             let _ = writeln!(text, "- {}, {by}: {}", written(note.at), note.text);
         }
     }
-    if plan.steps.is_empty() {
+    if plan.is_unread() {
+        text.push_str(
+            "\nAn AI drafted this, and no person has said yet that it is ready, so it does not tell you to do \
+             anything. `plan_write` with its number writes it anew.\n",
+        );
+    } else if plan.steps.is_empty() {
         text.push_str(
             "\nThis plan has no steps. Say `finished: true` with `plan_update` when all is done.\n",
         );
@@ -104,6 +112,59 @@ fn told(context: &Context<'_>, project: &Project, plan: &Plan) -> String {
         );
     }
     text
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WritePlans {
+    /// The short name of the project.
+    project: String,
+    /// All that you were asked to plan, in one go: a plan for each thing that can be finished on its own.
+    plans: Vec<Planned>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Planned {
+    /// What will be different, in up to ten words: "Remember the last stop of a rider".
+    title: String,
+    /// Markdown: what should be different afterwards and why, what was decided, and then the steps, each a
+    /// line like `- [ ] Do this`.
+    text: String,
+    /// The number of a draft by an AI, to write it anew. Leave it out for a new plan.
+    #[serde(default)]
+    plan: Option<i64>,
+}
+
+pub async fn write(context: &Context<'_>, input: WritePlans) -> Result<String> {
+    let project = context.project(&input.project).await?;
+    if input.plans.is_empty() {
+        return Err(Error::bad_request("no_plans", "give at least one plan in `plans`"));
+    }
+    let drafts: Vec<Draft> = input
+        .plans
+        .into_iter()
+        .map(|Planned { title, text, plan }| Draft { id: plan, title, body: text })
+        .collect();
+    let ids = plans::draft(context.app, context.caller, &project, &drafts).await?;
+    let mut text = "Saved as drafts:\n".to_owned();
+    for (id, draft) in ids.iter().zip(&drafts) {
+        let _ = writeln!(
+            text,
+            "- plan {id}: {}. {}/{}/plans/{id}",
+            draft.title.trim(),
+            context.address,
+            project.slug
+        );
+    }
+    let _ = writeln!(
+        text,
+        "\nTell the person the numbers and titles, with the addresses. They read a plan there, change what \
+         they like and set it to \"Ready\". After that they can say \"do plan {}\". Until then, no AI can \
+         begin with it, and neither can you.",
+        ids[0],
+    );
+    Ok(text)
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
