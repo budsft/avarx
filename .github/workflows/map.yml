@@ -1,0 +1,19 @@
+name: Map
+
+on: pull_request
+
+permissions:
+  contents: read
+  # For the comment.
+  pull-requests: write
+
+concurrency:
+  group: map-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: budsft/avarx@42458efe21b5bf0aa4dd343235efa1af1160055f # v0.1.3
