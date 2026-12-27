@@ -34,9 +34,9 @@ The scanner runs where your code is and sends paths, names and links, but no cod
 
 | Language | On the map |
 | --- | --- |
-| Rust, TypeScript, JavaScript | Files, classes, functions and other names, and what uses what |
+| Rust, TypeScript, JavaScript, Python, Go | Files, classes, functions and other names, and what uses what |
 | Astro, HTML, CSS | Files, and what they bring in |
-| Python, Go, Java, Kotlin, Swift, Ruby, PHP, C#, C, C++, Vue, Svelte, QML, SQL and more | Files. Your AI still describes them, sorts them into regions and adds the links it knows of. |
+| Java, Kotlin, Swift, Ruby, PHP, C#, C, C++, Vue, Svelte, QML, SQL and more | Files. Your AI still describes them, sorts them into regions and adds the links it knows of. |
 
 ## Start
 

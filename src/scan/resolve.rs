@@ -9,7 +9,10 @@ use std::{
 
 use serde_json::Value;
 
-use super::{Import, Kind, Link, Reference, Relation, Source};
+use super::{Import, Kind, Link, Reference, Relation, Source, files::is_test};
+use follow::Packages;
+
+mod follow;
 
 /// Re-exports are followed this far. It also ends circles.
 const MAX_STEPS: usize = 8;
@@ -312,6 +315,7 @@ struct Project<'a> {
     packages: Vec<(String, String)>,
     /// Short forms of paths from `tsconfig.json`: folder, pattern and targets.
     aliases: Vec<(String, String, Vec<String>)>,
+    folders: Packages<'a>,
 }
 
 fn folder_of(path: &str) -> &str {
@@ -334,8 +338,13 @@ fn join(folder: &str, path: &str) -> String {
     parts.join("/")
 }
 
+/// `Server` for `Server.start`.
+fn class_of(name: &str) -> Option<&str> {
+    name.rsplit_once('.').map(|(class, _)| class)
+}
+
 fn family(language: &str) -> &str {
-    if language == "rust" { "rust" } else { "script" }
+    if matches!(language, "rust" | "python" | "go") { language } else { "script" }
 }
 
 impl<'a> Project<'a> {
@@ -351,6 +360,7 @@ impl<'a> Project<'a> {
             crates: Vec::new(),
             packages: Vec::new(),
             aliases: Vec::new(),
+            folders: Packages::new(root, sources),
         };
         for (file, source) in sources.iter().enumerate() {
             for name in source.found.names.iter().filter(|name| name.kind == Kind::Method) {
@@ -393,7 +403,11 @@ impl<'a> Project<'a> {
         let source = &self.sources[file];
         let mut links = BTreeSet::new();
         let mut add = |from: &str, target: Target, kind: Relation| {
-            let itself = target.file == file && target.name.as_deref().is_none_or(|name| name == from);
+            let itself = target.file == file
+                && target.name.as_deref().is_none_or(|name| {
+                    // In Python and Go, every method has its class in hand.
+                    name == from || (self.follows_paths(file) && class_of(from) == Some(name))
+                });
             if !itself && !(target.file == file && from.is_empty()) {
                 let path = &self.sources[target.file].path;
                 let to = target.name.map_or_else(|| path.clone(), |name| format!("{path}#{name}"));
@@ -404,32 +418,52 @@ impl<'a> Project<'a> {
         let mut used = HashSet::from([file]);
         // A name that is not on the map stands for its file.
         let own = |from: &'a str| if self.names[file].contains(from) { from } else { "" };
-        for reference in source.found.references.iter().filter(|one| !one.method) {
-            if let Some(target) = self.meaning(file, reference) {
+        let mut methods = Vec::new();
+        for reference in &source.found.references {
+            let Some(last) = reference.path.last() else { continue };
+            if reference.method {
+                methods.push((reference, last.as_str()));
+                continue;
+            }
+            let target = if self.follows_paths(file) {
+                let meaning = self.follow(file, &reference.path);
+                if let Some(name) = last.strip_suffix("()").filter(|_| meaning.open) {
+                    methods.push((reference, name));
+                }
+                meaning.target
+            } else {
+                self.meaning(file, reference)
+            };
+            if let Some(target) = target {
                 used.insert(target.file);
                 add(own(&reference.from), target, reference.kind);
             }
         }
         for (name, import) in &source.found.imports {
             if let Some(target) = self.import(file, import, name, 0)
-                && used.insert(target.file)
+                && !self.is_used(target.file, &used)
             {
+                used.insert(target.file);
                 add("", target, Relation::Imports);
             }
         }
         for import in &source.found.globs {
-            if let Some(module) = self.module(file, &import.module, 0)
-                && used.insert(module)
+            if let Some(module) = self.module(file, import, 0)
+                && !self.is_used(module, &used)
             {
+                used.insert(module);
                 add("", Target { file: module, name: None }, Relation::Imports);
             }
         }
-        for reference in source.found.references.iter().filter(|one| one.method) {
-            if let Some(target) = self.method(file, &reference.path[0], &used) {
+        for (reference, name) in methods {
+            if let Some(target) = self.method(file, name, &used) {
                 add(own(&reference.from), target, reference.kind);
             }
         }
         for (module, kind) in &source.found.mentions {
+            for file in self.set_up_by(file, module) {
+                add("", Target { file, name: None }, *kind);
+            }
             if let Some(module) = self.script_module(file, module) {
                 let style = self.sources[module].language == "css";
                 add(
@@ -439,20 +473,50 @@ impl<'a> Project<'a> {
                 );
             }
         }
-        links.into_iter().collect()
+        // Whoever builds on something uses it as well.
+        let extended: HashSet<(String, String)> = links
+            .iter()
+            .filter(|link| link.kind == Relation::Extends && self.follows_paths(file))
+            .map(|link| (link.from.clone(), link.to.clone()))
+            .collect();
+        links
+            .into_iter()
+            .filter(|link| {
+                link.kind != Relation::Uses || !extended.contains(&(link.from.clone(), link.to.clone()))
+            })
+            .collect()
+    }
+
+    /// Whether a file is among those that are used. In Go, a package is used as a
+    /// whole.
+    fn is_used(&self, file: usize, used: &HashSet<usize>) -> bool {
+        let folder = |file: usize| folder_of(&self.sources[file].path);
+        used.contains(&file)
+            || (self.sources[file].language == "go"
+                && used.iter().any(|one| folder(*one) == folder(file)))
     }
 
     /// The method behind `something.name()`, if there is only one of that name.
     /// Dates have a `month()` as well, so a plain word counts only where the file
-    /// refers to the other one anyway.
+    /// refers to the other one anyway. Python and Go say what most values are, so
+    /// there this goes for every word.
     fn method(&self, file: usize, name: &str, used: &HashSet<usize>) -> Option<Target> {
-        if COMMON_METHODS.contains(&name) {
+        let follows = self.follows_paths(file);
+        // `Close` in Go is no more telling than `close`.
+        let mut plain = name.to_owned();
+        if let Some(first) = plain.get_mut(..1).filter(|_| follows) {
+            first.make_ascii_lowercase();
+        }
+        if COMMON_METHODS.contains(&plain.as_str()) {
             return None;
         }
         let known = self.methods.get(&(family(self.sources[file].language), name))?;
-        let [only] = known.as_slice() else { return None };
+        // The program does not see what is only there for its tests.
+        let in_test = |file: usize| is_test(&self.sources[file].path);
+        let mut seen = known.iter().filter(|one| !follows || in_test(file) || !in_test(one.file));
+        let (Some(only), None) = (seen.next(), seen.next()) else { return None };
         let telling = name.contains('_') || name.contains(char::is_uppercase);
-        (telling || used.contains(&only.file)).then(|| only.clone())
+        ((telling && !follows) || self.is_used(only.file, used)).then(|| only.clone())
     }
 
     fn meaning(&self, file: usize, reference: &Reference) -> Option<Target> {
@@ -494,6 +558,9 @@ impl<'a> Project<'a> {
                 return None;
             }
             return self.rust_path(file, &path, steps + 1);
+        }
+        if self.follows_paths(file) {
+            return self.brought_in(file, import);
         }
         if import.module.is_empty() {
             return self.own(file, import.name.as_deref());
@@ -584,12 +651,16 @@ impl<'a> Project<'a> {
         })
     }
 
-    fn module(&self, file: usize, module: &str, steps: usize) -> Option<usize> {
+    /// The file behind something that is brought in as a whole.
+    fn module(&self, file: usize, import: &Import, steps: usize) -> Option<usize> {
         if self.sources[file].language == "rust" {
-            let path: Vec<String> = module.split("::").map(ToOwned::to_owned).collect();
+            let path: Vec<String> = import.module.split("::").map(ToOwned::to_owned).collect();
             return self.rust_path(file, &path, steps + 1).map(|target| target.file);
         }
-        self.script_module(file, module)
+        if self.follows_paths(file) {
+            return self.brought_in(file, import).map(|target| target.file);
+        }
+        self.script_module(file, &import.module)
     }
 
     // Rust -----------------------------------------------------------------
@@ -738,7 +809,7 @@ impl<'a> Project<'a> {
 
     fn through_globs(&self, file: usize, path: &[String], steps: usize, public: bool) -> Option<Target> {
         let globs = self.sources[file].found.globs.iter().filter(|glob| glob.public || !public);
-        globs.filter_map(|glob| self.module(file, &glob.module, steps + 1)).find_map(|module| {
+        globs.filter_map(|glob| self.module(file, glob, steps + 1)).find_map(|module| {
             if module == file {
                 return None;
             }
@@ -932,6 +1003,172 @@ mod tests {
         ] {
             assert!(links.iter().any(|link| link == expected), "{expected}\nis not in {links:#?}");
         }
+    }
+
+    fn check(links: &[String], expected: &[&str], wrong: &[&str]) {
+        for one in expected {
+            assert!(links.iter().any(|link| link == one), "{one}\nis not in {links:#?}");
+        }
+        for one in wrong {
+            assert!(!links.iter().any(|link| link.contains(one)), "{one}\nis in {links:#?}");
+        }
+    }
+
+    #[test]
+    fn python_paths_lead_through_packages_and_values() {
+        let links = links_of(&[
+            ("api/pyproject.toml", "[project]\nname = \"shop\""),
+            ("api/shop/__init__.py", ""),
+            (
+                "api/shop/main.py",
+                "from shop.store import store\nfrom .web import routes\napp = FastAPI()",
+            ),
+            (
+                "api/shop/store/__init__.py",
+                "from .orders import Orders\nfrom .base import *\nstore = Orders()",
+            ),
+            ("api/shop/store/base.py", "class Base:\n    def save_all(self): ...\ndef helper(): ..."),
+            (
+                "api/shop/store/orders.py",
+                "import logging\nfrom .base import Base\nfrom ..models import User\n\
+                 class Orders(Base):\n    owner: User\n    log = logging.getLogger()\n\
+                 \x20   def find(self) -> 'User':\n        self.save_all()\n        self.log.greet()\n\
+                 \x20       self.owner.greet()\n    def save_all(self): super().save_all()",
+            ),
+            // `import logging` does not mean this one.
+            ("api/shop/store/logging.py", "def getLogger(): ..."),
+            (
+                "api/shop/models.py",
+                "class User:\n    def greet(self): ...\n    def rename(self): ...\n\
+                 class Robot:\n    def greet(self): ...",
+            ),
+            (
+                "api/shop/web/routes.py",
+                "import shop.models\nfrom shop.store import store, helper, Orders\nimport requests\n\
+                 def index(orders: Orders, person):\n    store.find().greet()\n    helper()\n\
+                 \x20   orders.save_all()\n    shop.models.Robot().greet()\n    person.greet()\n    requests.rename()\n\
+                 def rename(person): person.rename()",
+            ),
+            (
+                "api/tests/test_web.py",
+                "from shop.web.routes import index\nfrom shop.main import app\nfrom support import client\n\
+                 def test_index(): index(client())",
+            ),
+            ("api/tests/support.py", "def client(): ..."),
+        ]);
+        check(
+            &links,
+            &[
+                "api/shop/main.py imports api/shop/store/__init__.py",
+                "api/shop/main.py imports api/shop/web/routes.py",
+                "api/shop/store/orders.py#Orders extends api/shop/store/base.py#Base",
+                "api/shop/store/orders.py#Orders uses api/shop/models.py#User",
+                "api/shop/store/orders.py#Orders.find uses api/shop/store/orders.py#Orders.save_all",
+                "api/shop/store/orders.py#Orders.find uses api/shop/models.py#User.greet",
+                "api/shop/store/orders.py#Orders.save_all uses api/shop/store/base.py#Base.save_all",
+                "api/shop/web/routes.py#index uses api/shop/store/orders.py#Orders.find",
+                "api/shop/web/routes.py#index uses api/shop/models.py#User.greet",
+                "api/shop/web/routes.py#index uses api/shop/models.py#Robot.greet",
+                "api/shop/web/routes.py#index uses api/shop/store/base.py#helper",
+                "api/shop/web/routes.py#index uses api/shop/store/orders.py#Orders.save_all",
+                // Nobody says what `person` is, but only one class can be meant.
+                "api/shop/web/routes.py#rename uses api/shop/models.py#User.rename",
+                "api/tests/test_web.py#test_index uses api/shop/web/routes.py#index",
+                "api/tests/test_web.py#test_index uses api/tests/support.py#client",
+                "api/tests/test_web.py imports api/shop/main.py",
+            ],
+            &[
+                "logging.py",
+                "routes.py#index uses api/shop/models.py#User.rename",
+                "Orders uses api/shop/store/base.py#Base",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_folder_without_a_mark_is_a_package_if_others_import_through_it() {
+        let files = |redis: &'static str| {
+            links_of(&[
+                ("app/core/redis.py", "def connect(): ..."),
+                ("app/core/jobs.py", "import redis\ndef run(): redis.connect()"),
+                ("app/main.py", redis),
+            ])
+        };
+        let link = "app/core/jobs.py#run uses app/core/redis.py#connect";
+        check(&files("from app.core.redis import connect"), &[], &[link]);
+        check(&files("import os"), &[link], &[]);
+    }
+
+    #[test]
+    fn go_paths_lead_through_packages_and_values() {
+        let links = links_of(&[
+            ("go.mod", "module example.com/shop // the shop\n\ngo 1.24\n"),
+            (
+                "cmd/shop/main.go",
+                "package main\nimport (\n\"example.com/shop/internal/web\"\n_ \"example.com/shop/internal/drivers\"\n)\n\
+                 func main() { web.New().Run() }",
+            ),
+            ("internal/drivers/a.go", "package drivers\nfunc init() {}"),
+            ("internal/drivers/b.go", "package drivers\nfunc other() {}"),
+            (
+                "internal/web/server.go",
+                "package web\nimport \"example.com/shop/internal/store\"\n\
+                 type Server struct { store.Base; rows *store.Rows; cache Cache }\n\
+                 func New() *Server { return &Server{} }",
+            ),
+            (
+                "internal/web/run.go",
+                "package web\nimport (\n\"net/http\"\n\"example.com/shop/internal/store\"\n)\n\
+                 func (s *Server) Run(r *http.Request, any Thing) {\n\
+                 rows, err := s.rows.Open()\nrows.Find(store.Paid)\ns.Ping()\ns.helper()\nr.Clean()\nany.Clean()\ns.cache.Sweep() }\n\
+                 func (s *Server) helper() {}",
+            ),
+            ("internal/web/run_test.go", "package web\ntype Cache struct{}\nfunc (c Cache) Sweep() {}"),
+            (
+                "internal/store/rows.go",
+                "package store\ntype Status string\nconst (\nPaid Status = \"paid\"\n)\ntype Rows struct{}\n\
+                 func (r *Rows) Open() (*Rows, error) { return r, nil }\nfunc (r *Rows) Find(s Status) {}\nfunc (r *Rows) Clean() {}",
+            ),
+            (
+                "internal/store/base.go",
+                "package store\ntype Base struct{}\nfunc (b Base) Ping() {}\nfunc (b Base) Find() {}",
+            ),
+        ]);
+        check(
+            &links,
+            &[
+                "cmd/shop/main.go imports internal/drivers/a.go",
+                "cmd/shop/main.go#main uses internal/web/server.go#New",
+                "cmd/shop/main.go#main uses internal/web/run.go#Server.Run",
+                "internal/web/server.go#Server extends internal/store/base.go#Base",
+                "internal/web/server.go#Server uses internal/store/rows.go#Rows",
+                // Its struct is in another file.
+                "internal/web/run.go#Server.Run uses internal/web/server.go#Server",
+                "internal/web/run.go#Server.Run uses internal/store/rows.go#Rows.Open",
+                "internal/web/run.go#Server.Run uses internal/store/rows.go#Rows.Find",
+                "internal/web/run.go#Server.Run uses internal/store/rows.go#Status",
+                "internal/web/run.go#Server.Run uses internal/store/base.go#Base.Ping",
+                "internal/web/run.go#Server.Run uses internal/web/run.go#Server.helper",
+            ],
+            // A request comes from elsewhere, and programs do not see tests.
+            &[
+                "base.go#Base.Find",
+                "main.go imports internal/drivers/b.go",
+                "run_test.go#Cache",
+                "Rows.Clean",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_very_long_chain_of_calls_is_read() {
+        let folder = tempfile::tempdir().unwrap();
+        let write = |name: &str, text: String| fs::write(folder.path().join(name), text).unwrap();
+        write("a.go", format!("package a\nfunc run() {{ a{} }}", ".\nb(1)".repeat(20_000)));
+        write("a.py", format!("import a\ndef run(): return (a{})", "\n.b(1)".repeat(20_000)));
+        let (outline, _) = scan(folder.path()).unwrap();
+        let found: Vec<_> = outline.files.iter().map(|file| (file.lines, file.names.len())).collect();
+        assert_eq!(found, [(20_002, 1), (20_002, 1)]);
     }
 
     #[test]
