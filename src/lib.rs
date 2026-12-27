@@ -3,6 +3,7 @@ pub mod advice;
 pub mod api;
 pub mod auth;
 pub mod clock;
+pub mod compare;
 pub mod config;
 pub mod db;
 pub mod error;

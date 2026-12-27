@@ -16,6 +16,8 @@ mod tickets;
 mod view;
 
 pub use describe::{Described, Description, describe, edit_place, edit_region};
+pub(crate) use folders::group;
+pub(crate) use stand_out::{circles, shortest_round};
 pub use take::{Taken, take};
 pub use tell::{about, overview, progress, search, work};
 pub use tickets::Tickets;
