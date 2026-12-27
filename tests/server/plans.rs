@@ -3,11 +3,11 @@ use serde_json::{Value, json};
 
 use crate::support::Client;
 
-const PLANS: &str = "/api/projects/bus/plans";
+const PLANS: &str = "/api/projects/boat/plans";
 
 /// A plan with three steps, and the numbers of these.
 async fn planned(vera: &mut Client) -> (String, Vec<i64>) {
-    vera.post("/api/projects", json!({ "name": "Bus" })).await.ok();
+    vera.post("/api/projects", json!({ "name": "Boat" })).await.ok();
     let body =
         "Riders lose their place.\n\n- [ ] Keep the last stop\n- [ ] Offer it again\n- [ ] Test it";
     let id = vera
@@ -42,12 +42,12 @@ async fn an_ai_works_through_a_plan_and_the_person_sees_it() {
     let agent = vera.agent().await;
     make_ready(&mut vera, &address).await;
 
-    let start = agent.call("start", json!({ "project": "bus" })).await;
+    let start = agent.call("start", json!({ "project": "boat" })).await;
     assert!(start.contains(&format!("plan {id}, ready, 0 of 3 steps done")), "{start}");
-    let text = agent.call("plan_read", json!({ "project": "bus" })).await;
+    let text = agent.call("plan_read", json!({ "project": "boat" })).await;
     assert!(text.contains(&format!("- [ ] Keep the last stop ⟦{} todo⟧", steps[0])), "{text}");
 
-    let update = |news: Value| json!({ "project": "bus", "plan": id, "steps": news });
+    let update = |news: Value| json!({ "project": "boat", "plan": id, "steps": news });
     let begun = agent.call("plan_update", update(json!([{ "step": steps[0], "state": "doing" }]))).await;
     assert!(begun.contains("0 of 3"), "{begun}");
     let card = &vera.get(PLANS).await.ok().json[0];
@@ -63,7 +63,7 @@ async fn an_ai_works_through_a_plan_and_the_person_sees_it() {
     assert!(told.contains("1 of 3") && told.contains("Test it"), "{told}");
     let waiting = vera.get("/api/waiting").await.ok().json;
     assert_eq!(waiting["blocked"][0]["note"], "The design is missing.");
-    let early = json!({ "project": "bus", "plan": id, "finished": true });
+    let early = json!({ "project": "boat", "plan": id, "finished": true });
     assert!(agent.try_call("plan_update", early).await.unwrap_err().contains("not done"));
 
     // The person clears the way and ticks one off themselves.
@@ -74,7 +74,7 @@ async fn an_ai_works_through_a_plan_and_the_person_sees_it() {
     assert!(agent.call("plan_update", update(last)).await.contains("is done"));
     let plan = vera.get(&address).await.ok().json;
     assert_eq!((&plan["state"], plan["finishedAt"].is_i64()), (&json!("done"), true));
-    let latest = vera.get("/api/activity?project=bus").await.ok().json;
+    let latest = vera.get("/api/activity?project=boat").await.ok().json;
     assert_eq!(latest[0]["action"], "finished-plan");
 }
 
@@ -108,14 +108,14 @@ async fn an_ai_only_suggests_changes_to_the_plan_of_a_person() {
     let agent = vera.agent().await;
     let id = address.rsplit('/').next().unwrap();
     // A draft is not begun by itself, so it has to be asked for.
-    let list = agent.call("plan_read", json!({ "project": "bus" })).await;
+    let list = agent.call("plan_read", json!({ "project": "boat" })).await;
     assert!(list.contains(&format!("plan {id}, draft")) && !list.contains("⟦"), "{list}");
     let number: i64 = id.parse().unwrap();
-    let told = agent.call("plan_read", json!({ "project": "bus", "plan": number })).await;
+    let told = agent.call("plan_read", json!({ "project": "boat", "plan": number })).await;
     let line = told.lines().find(|line| line.contains("Test it")).unwrap();
     // It quotes the line with the state behind it, as it was read.
     let edits = json!([{ "old": line, "new": format!("{line}\n- [ ] Tell the riders") }]);
-    let idea = json!({ "target": "plan", "project": "bus", "which": id, "edits": edits, "reason": "They ask." });
+    let idea = json!({ "target": "plan", "project": "boat", "which": id, "edits": edits, "reason": "They ask." });
     let answer = agent.call("suggest", idea).await;
     assert!(answer.contains("http://avarx.test/suggestions"), "{answer}");
     assert_eq!(states(&vera.get(&address).await.json).len(), 3);
@@ -129,7 +129,7 @@ async fn an_ai_only_suggests_changes_to_the_plan_of_a_person() {
     assert_eq!(plan["steps"][3]["text"], "Tell the riders");
     assert_eq!(vera.post(&accept, json!({ "body": "" })).await.status, StatusCode::NOT_FOUND);
 
-    let new = json!({ "target": "plan", "project": "bus", "title": "Night buses", "body": "- [ ] Count them", "reason": "You asked." });
+    let new = json!({ "target": "plan", "project": "boat", "title": "Night boats", "body": "- [ ] Count them", "reason": "You asked." });
     agent.call("suggest", new).await;
     let open = vera.get("/api/suggestions").await.ok().json;
     vera.post(&format!("/api/suggestions/{}/accept", open[0]["id"]), json!({ "body": open[0]["body"] }))
@@ -142,9 +142,9 @@ async fn an_ai_only_suggests_changes_to_the_plan_of_a_person() {
 #[tokio::test]
 async fn an_ai_drafts_plans_and_nobody_begins_before_a_person_agrees() {
     let mut vera = Client::signed_in().await;
-    vera.post("/api/projects", json!({ "name": "Bus" })).await.ok();
+    vera.post("/api/projects", json!({ "name": "Boat" })).await.ok();
     let agent = vera.agent().await;
-    let write = |plans: Value| json!({ "project": "bus", "plans": plans });
+    let write = |plans: Value| json!({ "project": "boat", "plans": plans });
     let night =
         json!({ "title": "Count night riders", "text": "Nobody knows.\n\n- [x] Ask\n- [ ] Count" });
 
@@ -156,7 +156,7 @@ async fn an_ai_drafts_plans_and_nobody_begins_before_a_person_agrees() {
     let both = json!([night, { "title": "Show delays", "text": "- [ ] Read the feed" }]);
     let told = agent.call("plan_write", write(both)).await;
     assert!(
-        told.contains("Count night riders") && told.contains("http://avarx.test/bus/plans/"),
+        told.contains("Count night riders") && told.contains("http://avarx.test/boat/plans/"),
         "{told}"
     );
     let plans = vera.get(PLANS).await.ok().json;
@@ -168,15 +168,15 @@ async fn an_ai_drafts_plans_and_nobody_begins_before_a_person_agrees() {
     let (night, delays) = (id("Count night riders"), id("Show delays"));
 
     // It tells no AI what to do, and none can start it, not even with a note.
-    let start = agent.call("start", json!({ "project": "bus" })).await;
+    let start = agent.call("start", json!({ "project": "boat" })).await;
     assert!(start.contains(&format!("plan {night}, draft by an AI")), "{start}");
-    let read = agent.call("plan_read", json!({ "project": "bus", "plan": night })).await;
+    let read = agent.call("plan_read", json!({ "project": "boat", "plan": night })).await;
     assert!(read.contains("no person has said yet"), "{read}");
     let address = format!("{PLANS}/{night}");
     let step = steps(&vera.get(&address).await.ok().json)[1];
     for news in [
-        json!({ "project": "bus", "plan": night, "steps": [{ "step": step, "state": "doing" }] }),
-        json!({ "project": "bus", "plan": night, "note": "I begin." }),
+        json!({ "project": "boat", "plan": night, "steps": [{ "step": step, "state": "doing" }] }),
+        json!({ "project": "boat", "plan": night, "note": "I begin." }),
     ] {
         assert!(agent.try_call("plan_update", news).await.unwrap_err().contains("ready"));
     }
@@ -193,7 +193,7 @@ async fn an_ai_drafts_plans_and_nobody_begins_before_a_person_agrees() {
     assert_eq!((&plan["body"], &plan["draftedVia"]), (&json!("- [ ] Count twice"), &json!("")));
     let step = steps(&plan)[0];
     let begin =
-        json!({ "project": "bus", "plan": night, "steps": [{ "step": step, "state": "doing" }] });
+        json!({ "project": "boat", "plan": night, "steps": [{ "step": step, "state": "doing" }] });
     agent.call("plan_update", begin).await;
 
     // From then on, and from the first word a person changes, it is theirs.

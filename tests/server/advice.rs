@@ -4,14 +4,14 @@ use serde_json::{Value, json};
 
 use crate::support::{Agent, Client};
 
-const ADVICE: &str = "/api/projects/bus/advice";
+const ADVICE: &str = "/api/projects/boat/advice";
 
 async fn with_map() -> (Client, Agent) {
     let mut vera = Client::signed_in().await;
     let agent = vera.agent().await;
-    agent.call("start", json!({ "folder": "/code/bus", "create": true, "name": "Bus" })).await;
+    agent.call("start", json!({ "folder": "/code/boat", "create": true, "name": "Boat" })).await;
     let map = json!({
-        "project": "bus",
+        "project": "boat",
         "regions": ["storage | Storage | Keeps everything."],
         "files": [
             "src/db.rs | storage | Database access | Opens the file.",
@@ -27,7 +27,7 @@ fn piece(weight: &str, title: &str) -> Value {
 }
 
 async fn give(agent: &Agent, advice: Value) -> Result<String, String> {
-    agent.try_call("advice_write", json!({ "project": "bus", "advice": advice })).await
+    agent.try_call("advice_write", json!({ "project": "boat", "advice": advice })).await
 }
 
 fn numbers(list: &Value) -> Vec<(i64, String)> {
@@ -46,7 +46,7 @@ async fn advice_gets_a_number_and_says_what_it_is_about() {
     assert!(saved.contains("- advice 2: Keep the data folder out of git"), "{saved}");
     assert!(saved.contains("not marked there: .gitignore"), "{saved}");
     assert!(
-        saved.contains("http://avarx.test/bus/advice") && saved.contains("look into advice 1"),
+        saved.contains("http://avarx.test/boat/advice") && saved.contains("look into advice 1"),
         "{saved}"
     );
 
@@ -59,23 +59,23 @@ async fn advice_gets_a_number_and_says_what_it_is_about() {
         json!([{ "key": "src/db.rs", "title": "Database access" }, { "key": "region:storage", "title": "Storage" }])
     );
     assert_eq!(list[0]["mentions"]["places"], json!(["src/db.rs"]));
-    let latest = &vera.get("/api/activity?project=bus").await.ok().json[0];
+    let latest = &vera.get("/api/activity?project=boat").await.ok().json[0];
     assert_eq!((&latest["action"], &latest["count"]), (&json!("advised"), &json!(2)));
 
     // An AI that begins here hears of what there is to do, and that it has to be asked.
-    let start = agent.call("start", json!({ "project": "bus" })).await;
+    let start = agent.call("start", json!({ "project": "boat" })).await;
     assert!(
         start.contains("when you are asked to") && start.contains("advice 2, worth fixing"),
         "{start}"
     );
     assert!(!start.contains("leans on"), "{start}");
-    let read = agent.call("advice_read", json!({ "project": "bus", "number": 2 })).await;
+    let read = agent.call("advice_read", json!({ "project": "boat", "number": 2 })).await;
     for part in
         ["# Advice 2: Keep", "worth fixing, open", "- src/db.rs (Database access)", "advice_update"]
     {
         assert!(read.contains(part), "{part}: {read}");
     }
-    assert!(agent.try_call("advice_read", json!({ "project": "bus", "number": 9 })).await.is_err());
+    assert!(agent.try_call("advice_read", json!({ "project": "boat", "number": 9 })).await.is_err());
 }
 
 #[tokio::test]
@@ -84,7 +84,7 @@ async fn an_ai_looks_into_it_and_does_not_bring_it_up_again() {
     give(&agent, json!([piece("fix", "One"), piece("improve", "Two")])).await.unwrap();
     let update = async |number: i64, state: &str, note: Option<&str>| {
         let news = json!([{ "number": number, "state": state, "note": note }]);
-        agent.try_call("advice_update", json!({ "project": "bus", "advice": news })).await
+        agent.try_call("advice_update", json!({ "project": "boat", "advice": news })).await
     };
     update(1, "doing", None).await.unwrap();
     assert_eq!(vera.get(ADVICE).await.ok().json[0]["state"], "doing");
@@ -95,12 +95,12 @@ async fn an_ai_looks_into_it_and_does_not_bring_it_up_again() {
     let left = update(2, "dropped", Some("It is on purpose.")).await.unwrap();
     assert!(left.contains("No advice is open"), "{left}");
 
-    let list = agent.call("advice_read", json!({ "project": "bus" })).await;
+    let list = agent.call("advice_read", json!({ "project": "boat" })).await;
     assert!(
         list.contains("Settled") && list.contains("- advice 2, dropped: Two. It is on purpose."),
         "{list}"
     );
-    assert!(!agent.call("start", json!({ "project": "bus" })).await.contains("advice 2"));
+    assert!(!agent.call("start", json!({ "project": "boat" })).await.contains("advice 2"));
     let again =
         give(&agent, json!([piece("improve", "Three"), piece("improve", "two")])).await.unwrap_err();
     assert!(again.contains("advice 2") && again.contains("It is on purpose."), "{again}");

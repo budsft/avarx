@@ -30,7 +30,7 @@ async fn post_scan(agent: &Agent, address: &str, files: &Value) -> crate::suppor
 async fn on_the_same_computer_the_server_is_the_scanner() {
     use axum::{body::Body, http::Request};
     let mut vera = Client::signed_in().await;
-    vera.post("/api/projects", json!({ "name": "Bus" })).await.ok();
+    vera.post("/api/projects", json!({ "name": "Boat" })).await.ok();
     let agent = vera.agent().await;
     let command = async |host: &str| {
         let request = Request::builder()
@@ -38,7 +38,7 @@ async fn on_the_same_computer_the_server_is_the_scanner() {
             .uri("/api/v1/tools/map_scan")
             .header("host", host)
             .header("authorization", format!("Bearer {}", agent.secret))
-            .body(Body::from(json!({ "project": "bus" }).to_string()))
+            .body(Body::from(json!({ "project": "boat" }).to_string()))
             .unwrap();
         let text = crate::support::send(&agent.router, request).await.ok().text();
         text.lines().find(|line| line.starts_with("  ")).unwrap().trim().to_owned()
@@ -80,8 +80,8 @@ fn small_project() -> Value {
 async fn mapped() -> (Client, Agent) {
     let mut vera = Client::signed_in().await;
     let agent = vera.agent().await;
-    agent.call("start", json!({ "folder": "/code/bus", "create": true })).await;
-    let reply = scan(&agent, "bus", small_project()).await;
+    agent.call("start", json!({ "folder": "/code/boat", "create": true })).await;
+    let reply = scan(&agent, "boat", small_project()).await;
     // The link to a file that is not there is left out.
     assert!(reply.contains("4 files, 6 names and 2 links"), "{reply}");
     assert!(reply.contains("4 files are waiting"), "{reply}");
@@ -90,7 +90,7 @@ async fn mapped() -> (Client, Agent) {
 
 fn description() -> Value {
     json!({
-        "project": "bus",
+        "project": "boat",
         "regions": ["server | Server | Answers requests | and stores them.", "app | App | What people see."],
         "files": [
             "src/main.rs | server | Start | Starts the server.",
@@ -107,10 +107,10 @@ fn description() -> Value {
 #[tokio::test]
 async fn an_ai_maps_a_project() {
     let (mut vera, agent) = mapped().await;
-    let map = vera.get("/api/projects/bus/map").await.ok().json;
+    let map = vera.get("/api/projects/boat/map").await.ok().json;
     // Before anybody says something, a folder is as good as a region.
     assert_eq!(map["regions"][0]["origin"], "folder");
-    let work = agent.call("map_work", json!({ "project": "bus" })).await;
+    let work = agent.call("map_work", json!({ "project": "boat" })).await;
     assert!(work.contains("To describe: 4 files"), "{work}");
     assert!(work.contains("- api.rs (80 lines): function router, function save"), "{work}");
     assert!(work.contains("  uses src/db.rs") && work.contains("  used by src/main.rs"), "{work}");
@@ -119,7 +119,7 @@ async fn an_ai_maps_a_project() {
     assert!(saved.contains("Saved: 2 regions, 4 files, 1 names, 1 outside things, 2 links."), "{saved}");
     assert!(saved.contains("Every file has a description"), "{saved}");
 
-    let map = vera.get("/api/projects/bus/map").await.ok().json;
+    let map = vera.get("/api/projects/boat/map").await.ok().json;
     let regions = map["regions"].as_array().unwrap();
     assert_eq!(regions.len(), 2, "the folders are gone: {regions:?}");
     assert_eq!(regions[0]["summary"], "Answers requests | and stores them.");
@@ -150,18 +150,18 @@ async fn an_ai_maps_a_project() {
 async fn a_second_scan_keeps_what_was_said() {
     let (mut vera, agent) = mapped().await;
     agent.call("map_write", description()).await;
-    let before = vera.get("/api/projects/bus/map").await.ok().json;
+    let before = vera.get("/api/projects/boat/map").await.ok().json;
 
     let mut files = small_project();
     files[0]["hash"] = json!("changed");
     files[2]["path"] = json!("src/storage.rs");
     files[1]["links"][0]["to"] = json!("src/storage.rs#Db::write");
     files.as_array_mut().unwrap().push(file("src/jobs.rs", "5", &["run"], json!([])));
-    let reply = scan(&agent, "bus", files).await;
+    let reply = scan(&agent, "boat", files).await;
     assert!(reply.contains("Since the last scan: 1 new, 1 changed, 1 renamed."), "{reply}");
     assert!(reply.contains("2 files are waiting"), "{reply}");
 
-    let map = vera.get("/api/projects/bus/map").await.ok().json;
+    let map = vera.get("/api/projects/boat/map").await.ok().json;
     let find = |map: &Value, key: &str| {
         map["places"].as_array().unwrap().iter().find(|place| place["key"] == key).unwrap().clone()
     };
@@ -178,9 +178,9 @@ async fn a_second_scan_keeps_what_was_said() {
             .any(|link| link[2] == "writes" && link[0] == moved["id"])
     );
 
-    let work = agent.call("map_work", json!({ "project": "bus" })).await;
+    let work = agent.call("map_work", json!({ "project": "boat" })).await;
     assert!(work.contains("changed since: server | Start | Starts the server."), "{work}");
-    let input = json!({ "project": "bus", "files": ["src/main.rs | =", "src/jobs.rs | ="] });
+    let input = json!({ "project": "boat", "files": ["src/main.rs | =", "src/jobs.rs | ="] });
     let saved = agent.call("map_write", input).await;
     assert!(saved.contains("Saved: 1 files.") && saved.contains("it has no description yet"), "{saved}");
 }
@@ -193,9 +193,9 @@ async fn a_region_waits_for_its_files() {
         "app | App | What people see.",
         "spare | Spare | Nothing."
     ]);
-    let first = json!({ "project": "bus", "regions": regions, "files": ["src/api.rs | server | Routes | Knows."] });
+    let first = json!({ "project": "boat", "regions": regions, "files": ["src/api.rs | server | Routes | Knows."] });
     agent.call("map_write", first).await;
-    let map = vera.get("/api/projects/bus/map").await.ok().json;
+    let map = vera.get("/api/projects/boat/map").await.ok().json;
     let names: Vec<_> = map["regions"].as_array().unwrap().iter().map(|region| &region["key"]).collect();
     assert!(names.contains(&&json!("server")) && !names.contains(&&json!("app")), "{names:?}");
 
@@ -204,14 +204,14 @@ async fn a_region_waits_for_its_files() {
         "src/main.rs | server | Start | Starts.",
         "src/db.rs | server | Storage | Keeps.",
     ];
-    let second = agent.call("map_write", json!({ "project": "bus", "files": files })).await;
+    let second = agent.call("map_write", json!({ "project": "boat", "files": files })).await;
     assert!(second.contains("Saved: 3 files."), "{second}");
-    let map = vera.get("/api/projects/bus/map").await.ok().json;
+    let map = vera.get("/api/projects/boat/map").await.ok().json;
     let regions: Vec<_> =
         map["regions"].as_array().unwrap().iter().map(|region| &region["key"]).collect();
     assert_eq!(regions, ["server", "app"]);
     let refused = agent
-        .call("map_write", json!({ "project": "bus", "files": ["src/db.rs | spare | A | B."] }))
+        .call("map_write", json!({ "project": "boat", "files": ["src/db.rs | spare | A | B."] }))
         .await;
     assert!(
         refused.contains("there are: app, server") || refused.contains("there are: server, app"),
@@ -223,7 +223,7 @@ async fn a_region_waits_for_its_files() {
 async fn an_ai_is_told_what_was_wrong() {
     let (_vera, agent) = mapped().await;
     let input = json!({
-        "project": "bus",
+        "project": "boat",
         "regions": ["Server"],
         "files": ["src/other/api.rs | server | Routes | Knows.", "src/api.rs | nowhere | Routes | Knows.",
                   "src/db.rs | nowhere | Storage | Keeps.", "src/api.rs"],
@@ -242,7 +242,7 @@ async fn an_ai_is_told_what_was_wrong() {
         assert!(reply.contains(expected), "{expected} is not in {reply}");
     }
     let unknown =
-        agent.try_call("map_read", json!({ "project": "bus", "about": "src/rooter.rs" })).await;
+        agent.try_call("map_read", json!({ "project": "boat", "about": "src/rooter.rs" })).await;
     assert!(unknown.unwrap_err().contains("there is no"));
 }
 
@@ -250,29 +250,29 @@ async fn an_ai_is_told_what_was_wrong() {
 async fn an_ai_finds_its_way_by_the_map() {
     let (_vera, agent) = mapped().await;
     agent.call("map_write", description()).await;
-    let overview = agent.call("map_read", json!({ "project": "bus" })).await;
+    let overview = agent.call("map_read", json!({ "project": "boat" })).await;
     assert!(
         overview.contains("- server: Server, 4 files.") && overview.contains("outside:sqlite"),
         "{overview}"
     );
     // It must not sound as if nothing had changed in the code since.
     assert!(overview.contains("only another scan tells"), "{overview}");
-    let about = agent.call("map_read", json!({ "project": "bus", "about": "src/api.rs" })).await;
+    let about = agent.call("map_read", json!({ "project": "boat", "about": "src/api.rs" })).await;
     assert!(about.contains("- calls web/app.ts#save POST /save"), "{about}");
     assert!(about.contains("- uses src/db.rs#Db::write"), "{about}");
-    let found = agent.call("map_read", json!({ "project": "bus", "find": "people" })).await;
+    let found = agent.call("map_read", json!({ "project": "boat", "find": "people" })).await;
     assert!(found.contains("web/app.ts"), "{found}");
 }
 
 #[tokio::test]
 async fn a_map_says_what_stands_out() {
     let (_vera, agent) = mapped().await;
-    let overview = async || agent.call("map_read", json!({ "project": "bus" })).await;
+    let overview = async || agent.call("map_read", json!({ "project": "boat" })).await;
     assert!(!overview().await.contains("Stands out"), "folders say nothing about a project");
     agent.call("map_write", description()).await;
     let mut files = small_project();
     files[3]["language"] = json!("typescript");
-    scan(&agent, "bus", files.clone()).await;
+    scan(&agent, "boat", files.clone()).await;
     // The page calls a route, which does not make them depend on each other.
     let fine = overview().await;
     assert!(fine.contains("No circle crosses regions."), "{fine}");
@@ -280,7 +280,7 @@ async fn a_map_says_what_stands_out() {
 
     files[2]["links"] = json!([{ "to": "web/app.ts", "kind": "imports" }]);
     files[3]["links"] = json!([{ "to": "src/api.rs", "kind": "imports" }]);
-    scan(&agent, "bus", files).await;
+    scan(&agent, "boat", files).await;
     let tangled = overview().await;
     assert!(
         tangled.contains("A circle across 2 regions with 3 files.")
@@ -294,24 +294,24 @@ async fn a_map_says_what_stands_out() {
 async fn without_a_scanner_the_ai_lists_the_files() {
     let mut vera = Client::signed_in().await;
     let agent = vera.agent().await;
-    agent.call("start", json!({ "folder": "/code/bus", "create": true })).await;
+    agent.call("start", json!({ "folder": "/code/boat", "create": true })).await;
     agent.call("map_write", description()).await;
-    let map = vera.get("/api/projects/bus/map").await.ok().json;
+    let map = vera.get("/api/projects/boat/map").await.ok().json;
     assert_eq!(map["places"].as_array().unwrap().len(), 5);
 
     // Names are there as soon as they are spoken of.
     let more = json!({
-        "project": "bus",
+        "project": "boat",
         "names": ["`./src/db.rs#Db` | Holds the connection."],
         "links": ["src/api.rs#router > src/db.rs#Db | uses", "src/nowhere.rs#x > src/db.rs | uses"],
     });
     let answer = agent.call("map_write", more).await;
     assert!(answer.contains("1 names, 1 links") && answer.contains("src/nowhere.rs"), "{answer}");
-    let about = agent.call("map_read", json!({ "project": "bus", "about": "src/db.rs#Db" })).await;
+    let about = agent.call("map_read", json!({ "project": "boat", "about": "src/db.rs#Db" })).await;
     assert!(about.starts_with("src/db.rs#Db (type)") && about.contains("src/api.rs#router"), "{about}");
     // A scan knows better.
-    scan(&agent, "bus", json!([file("src/db.rs", "one", &["Db::open"], json!([]))])).await;
-    let map = vera.get("/api/projects/bus/map").await.ok().json;
+    scan(&agent, "boat", json!([file("src/db.rs", "one", &["Db::open"], json!([]))])).await;
+    let map = vera.get("/api/projects/boat/map").await.ok().json;
     assert_eq!(map["names"].as_array().unwrap().len(), 1);
 }
 
@@ -319,12 +319,12 @@ async fn without_a_scanner_the_ai_lists_the_files() {
 async fn a_person_has_the_last_word() {
     let (mut vera, agent) = mapped().await;
     agent.call("map_write", description()).await;
-    let map = vera.get("/api/projects/bus/map").await.ok().json;
+    let map = vera.get("/api/projects/boat/map").await.ok().json;
     let region = &map["regions"][0]["id"];
     let text = json!({ "name": "Backend", "summary": "The part without a face." });
-    vera.put(&format!("/api/projects/bus/map/regions/{region}"), text).await.ok();
-    agent.call("map_write", json!({ "project": "bus", "regions": ["server | Server | Again."] })).await;
-    let map = vera.get("/api/projects/bus/map").await.ok().json;
+    vera.put(&format!("/api/projects/boat/map/regions/{region}"), text).await.ok();
+    agent.call("map_write", json!({ "project": "boat", "regions": ["server | Server | Again."] })).await;
+    let map = vera.get("/api/projects/boat/map").await.ok().json;
     assert_eq!(map["regions"][0]["name"], "Backend");
 }
 

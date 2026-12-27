@@ -19,12 +19,12 @@ test('an AI is connected with a pasted command, and can be cut off again', async
   // The page notices by itself when the AI comes in.
   const headers = { authorization: `Bearer ${secret}` }
   const ai = await playwright.request.newContext({ baseURL: avarx.url, extraHTTPHeaders: headers })
-  const call = () => ai.post('/api/v1/tools/start', { data: { folder: '/code/bus', create: true } })
+  const call = () => ai.post('/api/v1/tools/start', { data: { folder: '/code/boat', create: true } })
   expect((await call()).ok()).toBe(true)
   await expect(page.getByText('last here just now')).toBeVisible()
 
   await page.getByRole('link', { name: 'Projects' }).click()
-  await expect(page.getByRole('heading', { name: 'bus' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'boat' })).toBeVisible()
   await expect(page.getByText('added the project')).toBeVisible()
 
   await page.goto('/settings/connect')

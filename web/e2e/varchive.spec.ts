@@ -3,7 +3,7 @@ import { expect, expectConsole, test } from './test'
 test('a page is written, and what an AI adds meanwhile is not lost', async ({ page, avarx }) => {
   expectConsole('409')
   const agent = await avarx.mapped()
-  await page.goto('/bus')
+  await page.goto('/boat')
   await page.getByRole('link', { name: 'Varchive' }).click()
   await page.getByRole('link', { name: 'New page' }).click()
   await page.getByLabel('Title').fill('Deployment')
@@ -25,7 +25,7 @@ test('a page is written, and what an AI adds meanwhile is not lost', async ({ pa
 
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
   await text.fill('Mine.')
-  await agent.call('varchive_write', { project: 'bus', page: 'Deployment', body: 'From the AI.' })
+  await agent.call('varchive_write', { project: 'boat', page: 'Deployment', body: 'From the AI.' })
   await page.keyboard.press('Control+s')
   const question = page.getByRole('dialog', { name: 'Somebody else has changed this' })
   await expect(question).toContainText('From the AI.')
@@ -41,13 +41,13 @@ test('a page is written, and what an AI adds meanwhile is not lost', async ({ pa
 test('a page and the map lead to each other', async ({ page, avarx }) => {
   test.slow()
   const agent = await avarx.mapped()
-  await page.goto('/bus/varchive')
+  await page.goto('/boat/varchive')
   // It appears while somebody looks at the list.
   await expect(page.getByText('Nothing written yet')).toBeVisible()
-  await agent.call('varchive_write', { project: 'bus', title: 'Storage', body: 'One file.' })
+  await agent.call('varchive_write', { project: 'boat', title: 'Storage', body: 'One file.' })
   await page.getByRole('listitem').getByRole('heading').getByRole('link', { name: 'Storage' }).click()
   await expect(page.locator('.prose')).toHaveText('One file.')
-  await agent.call('varchive_write', { project: 'bus', page: 'Storage', body: 'One file, see @src/db.rs.' })
+  await agent.call('varchive_write', { project: 'boat', page: 'Storage', body: 'One file, see @src/db.rs.' })
   await page.getByRole('link', { name: 'src/db.rs' }).click()
   const details = page.getByRole('complementary', { name: 'Details' })
   await expect(details.getByRole('heading', { name: 'Storage' })).toBeVisible()
@@ -57,11 +57,11 @@ test('a page and the map lead to each other', async ({ page, avarx }) => {
 
 test('links from when it was called wiki still lead to it', async ({ page, avarx }) => {
   const agent = await avarx.mapped()
-  await agent.call('varchive_write', { project: 'bus', title: 'Storage', body: 'One file.' })
-  await page.goto('/bus/wiki/storage')
-  await expect(page).toHaveURL(/\/bus\/varchive\/storage$/)
+  await agent.call('varchive_write', { project: 'boat', title: 'Storage', body: 'One file.' })
+  await page.goto('/boat/wiki/storage')
+  await expect(page).toHaveURL(/\/boat\/varchive\/storage$/)
   await expect(page.locator('.prose')).toHaveText('One file.')
-  await page.goto('/bus/wiki')
-  await expect(page).toHaveURL(/\/bus\/varchive$/)
+  await page.goto('/boat/wiki')
+  await expect(page).toHaveURL(/\/boat\/varchive$/)
   await expect(page.getByRole('listitem').getByRole('link', { name: 'Storage' }).first()).toBeVisible()
 })

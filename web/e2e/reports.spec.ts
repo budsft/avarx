@@ -11,11 +11,11 @@ test('a routine is written, an AI makes the round, and a person settles the rest
   await page.getByRole('button', { name: 'Security alerts' }).click()
   await expect(page.getByLabel('What to do in each project')).toHaveValue(/dependabot\/alerts/)
   await page.getByRole('radio', { name: 'Only some' }).check()
-  await page.getByRole('checkbox', { name: 'Bus' }).check()
+  await page.getByRole('checkbox', { name: 'Boat' }).check()
   await page.getByRole('checkbox', { name: 'Tram' }).check()
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('heading', { name: 'Security alerts' })).toBeVisible()
-  await expect(page.getByText('Every day. Bus and Tram.')).toBeVisible()
+  await expect(page.getByText('Every day. Boat and Tram.')).toBeVisible()
 
   await page.getByRole('link', { name: 'Reports', exact: true }).last().click()
   await expect(page.getByText('Due')).toBeVisible()
@@ -23,7 +23,7 @@ test('a routine is written, an AI makes the round, and a person settles the rest
   const run = Number(/Run (\d+)/.exec(round)?.[1])
   const report = (project: string, state: string, summary: string) =>
     agent.call('routine_report', { run, results: [{ project, state, summary }] })
-  await report('bus', 'fine', 'No open alerts.')
+  await report('boat', 'fine', 'No open alerts.')
   await expect(page.getByText('Under way: 1 of 2 projects')).toBeVisible()
   await report('tram', 'attention', 'Raise Next.js to 17?')
   await expect(page.getByText('Under way')).toBeHidden()

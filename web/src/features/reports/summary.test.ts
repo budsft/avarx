@@ -20,9 +20,9 @@ test('results stand by project, below the run they are from', () => {
     runs: [run(1), run(2), run(3)],
     // Tram was added after the first run, and nobody has looked at it in the last one.
     results: [
-      result(1, 'Bus', 'attention'),
-      result(2, 'Bus', 'fixed'),
-      result(3, 'Bus', 'fine'),
+      result(1, 'Boat', 'attention'),
+      result(2, 'Boat', 'fixed'),
+      result(3, 'Boat', 'fine'),
       result(2, 'Tram', 'fine'),
       result(3, 'Tram', 'waiting'),
     ],
@@ -32,7 +32,7 @@ test('results stand by project, below the run they are from', () => {
     ['attention', 'fixed', 'fine'],
     [null, 'fine', 'waiting'],
   ])
-  expect(rows.map(({ latest }) => latest?.summary)).toEqual(['Bus in 3', 'Tram in 2'])
+  expect(rows.map(({ latest }) => latest?.summary)).toEqual(['Boat in 3', 'Tram in 2'])
   expect(countStates(report.results)).toEqual([
     { state: 'attention', count: 1 },
     { state: 'fixed', count: 1 },

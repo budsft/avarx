@@ -107,7 +107,7 @@ mod tests {
                 stage: Stage::Dark,
                 runs: true,
                 has_picture: false,
-                project: (None, "Bus".into()),
+                project: (None, "Boat".into()),
                 source_path: String::new(),
                 uses: 0,
                 updated_at: 0,

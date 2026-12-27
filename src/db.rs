@@ -194,7 +194,7 @@ mod tests {
         sqlx::raw_sql(
             "INSERT INTO workspaces(id, name, created_at) VALUES (1, 'Home', 0);
              INSERT INTO projects(id, workspace_id, slug, name, created_at, updated_at)
-             VALUES (1, 1, 'bus', 'Bus', 0, 0);
+             VALUES (1, 1, 'boat', 'Boat', 0, 0);
              INSERT INTO pages(id, project_id, slug, title, sensitive, created_at, updated_at)
              VALUES (1, 1, 'a', 'Contracts', 1, 0, 0), (2, 1, 'b', 'Deployment', 0, 0, 0);
              INSERT INTO page_versions(page_id, title, body, at) VALUES (1, 'Sale', '', 0);
