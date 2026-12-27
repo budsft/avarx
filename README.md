@@ -38,6 +38,28 @@ The scanner runs where your code is and sends paths, names and links, but no cod
 | Astro, HTML, CSS | Files, and what they bring in |
 | Java, Kotlin, Swift, Ruby, PHP, C#, C, C++, Vue, Svelte, QML, SQL and more | Files. Your AI still describes them, sorts them into regions and adds the links it knows of. |
 
+## On a pull request
+
+A GitHub Action shows which parts of a project a pull request touches, and what else uses them. It needs no Avarx of your own, and writes nothing if no code has changed.
+
+```yaml
+# .github/workflows/map.yml
+name: Map
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write # for the comment
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: budsft/avarx@v0.1.3
+```
+
+The result is also in the summary of the job. For that alone, add `with: { comment: false }` and leave out the permission to write. Pull requests from forks always get only the summary, because GitHub does not let them write.
+
+For any two folders on your own machine, `avarx compare before after` prints the same.
+
 ## Start
 
 With Docker:
