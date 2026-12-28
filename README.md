@@ -57,7 +57,7 @@ jobs:
   map:
     runs-on: ubuntu-latest
     steps:
-      - uses: budsft/avarx@v0.1.3
+      - uses: budsft/avarx@v0.1.4
 ```
 
 The result is also in the summary of the job. For that alone, add `with: { comment: false }` and leave out the permission to write. Pull requests from forks always get only the summary, because GitHub does not let them write.
