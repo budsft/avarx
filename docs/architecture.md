@@ -56,7 +56,7 @@ Two things follow from the links alone, so nobody has to look for them: circles 
 
 ### What a change touches
 
-`avarx compare` scans two states of a project and says in Markdown what is different and what else uses it. It needs no server and no database, so `action.yml` can run it in a check on a pull request, where nobody's Avarx can be reached. The parts are folders, as on a map that nobody has described yet.
+`avarx compare` scans two states of a project and says in Markdown what is different and what else uses it. It needs no server and no database. The parts are folders, as on a map that nobody has described yet.
 
 A name counts as changed when its own lines have, without those of the names inside of it, and not when it only moved. File names and names in the code come from whoever wrote the pull request. `compare/tell.rs` therefore puts them into code spans, or into numbers for Mermaid, and nowhere else.
 
