@@ -5,7 +5,7 @@ use std::{
     time::Duration,
 };
 
-use avarx::{auth::Role, compare, config::Config, db, scan, state::App};
+use avarx::{auth::Role, config::Config, db, scan, state::App};
 use clap::{Parser, Subcommand};
 use tracing_subscriber::EnvFilter;
 
@@ -50,14 +50,6 @@ enum Command {
         #[arg(long, value_name = "ADDRESS")]
         to: Option<String>,
     },
-    /// Say what a change touches, in Markdown: what is different between two
-    /// folders with the same project, and what else uses it. Needs no server.
-    Compare {
-        /// The project as it was. An empty folder if it is new.
-        before: PathBuf,
-        /// The project as it is now.
-        after: PathBuf,
-    },
 }
 
 #[tokio::main]
@@ -88,12 +80,6 @@ async fn run(command: Command) -> Result<(), String> {
         Command::ResetPassword { username } => reset_password(Config::from_env()?, username).await,
         Command::AddPerson { username, role } => add_person(Config::from_env()?, &username, role).await,
         Command::Scan { folder, to } => send_scan(&folder, to.as_deref()).await,
-        Command::Compare { before, after } => {
-            let text = compare::compare(&before, &after)
-                .map_err(|error| format!("this could not be compared, {error}"))?;
-            println!("{text}");
-            Ok(())
-        }
     }
 }
 

@@ -67,8 +67,7 @@ pub async fn stands_out(app: &App, project: &Project) -> Result<String> {
     let region = |index: usize| files[index].region_id;
     for circle in circles(files.len(), &scanned) {
         let regions: BTreeSet<_> = circle.iter().map(|index| region(*index)).collect();
-        let Some(round) = shortest_round(&circle, &scanned, |from, to| region(from) != region(to))
-        else {
+        let Some(round) = shortest_round(&circle, &scanned, region) else {
             within += 1;
             continue;
         };
@@ -114,7 +113,7 @@ fn is_for_import(file: &File) -> bool {
 
 /// Groups in which every one leads to every other one, by Tarjan's method.
 /// Without recursion, because a chain of files can be long.
-pub fn circles(count: usize, links: &[(usize, usize)]) -> Vec<Vec<usize>> {
+fn circles(count: usize, links: &[(usize, usize)]) -> Vec<Vec<usize>> {
     const NEW: usize = usize::MAX;
     let mut out = vec![Vec::new(); count];
     for (from, to) in links {
@@ -165,12 +164,12 @@ pub fn circles(count: usize, links: &[(usize, usize)]) -> Vec<Vec<usize>> {
     found
 }
 
-/// The shortest way from a file back to itself that takes one of the links that
-/// count, such as one to another region.
-pub fn shortest_round(
+/// The shortest way from a file back to itself that leaves its region, or
+/// nothing if the circle stays in one.
+fn shortest_round<Region: PartialEq>(
     circle: &[usize],
     links: &[(usize, usize)],
-    counts: impl Fn(usize, usize) -> bool,
+    region: impl Fn(usize) -> Region,
 ) -> Option<Vec<usize>> {
     let inside: HashSet<usize> = circle.iter().copied().collect();
     let mut out: HashMap<usize, Vec<usize>> = HashMap::new();
@@ -200,7 +199,9 @@ pub fn shortest_round(
     };
     links
         .iter()
-        .filter(|(from, to)| inside.contains(from) && inside.contains(to) && counts(*from, *to))
+        .filter(|(from, to)| {
+            inside.contains(from) && inside.contains(to) && region(*from) != region(*to)
+        })
         .filter_map(|(from, to)| {
             let mut round = vec![*from];
             round.extend(back(*to, *from)?);
@@ -218,9 +219,9 @@ mod tests {
         // 0 > 1 > 2 > 0 with a short cut 2 > 1, then 3 > 4 > 3, and 5 on its own.
         let links = [(0, 1), (1, 2), (2, 0), (2, 1), (2, 3), (3, 4), (4, 3), (4, 5)];
         assert_eq!(circles(6, &links), [vec![0, 1, 2], vec![3, 4]]);
-        let crosses = |from: usize, to: usize| (from > 1) != (to > 1);
-        assert_eq!(shortest_round(&[0, 1, 2], &links, crosses), Some(vec![1, 2, 1]));
-        assert_eq!(shortest_round(&[3, 4], &links, crosses), None);
+        let region = |index: usize| usize::from(index > 1);
+        assert_eq!(shortest_round(&[0, 1, 2], &links, region), Some(vec![1, 2, 1]));
+        assert_eq!(shortest_round(&[3, 4], &links, region), None);
         assert_eq!(circles(3, &[(0, 1), (1, 2)]), Vec::<Vec<usize>>::new());
     }
 
