@@ -6,13 +6,13 @@ import { queryClient, reportsQuery, waitingQuery } from '~/api/queries'
 import type { Attention, Report, ReportLink, RunResult } from '~/api/types'
 import { Async, Empty, Page, PageHead, Skeleton } from '~/components/shell/page'
 import { Button, buttonVariants } from '~/components/ui/button'
-import { Track } from '~/features/plans/track'
 import { now } from '~/lib/clock'
 import { formatInstant, since } from '~/lib/dates'
 import { notify, notifyError } from '~/lib/notify'
 import { mayEdit } from '~/lib/session'
 import { everyWords, StateMark, states } from './states'
 import { type Row, rowsOf } from './summary'
+import { Track } from './track'
 import { useTitle } from '~/lib/title'
 
 export function ReportsPage() {
@@ -174,12 +174,7 @@ function RoutineReport(props: { report: Report }) {
       </header>
       <Show when={last() && last()!.finishedAt === null}>
         <div class="px-5 pb-4">
-          <Track
-            parts={[
-              { state: 'done', count: done() },
-              { state: 'todo', count: ofLast().length - done() },
-            ]}
-          />
+          <Track done={done()} all={ofLast().length} />
           <p class="figures mt-2 text-[0.8125rem] text-muted">
             {isBrokenOff() ? 'Broken off after' : 'Under way:'} {done()} of {ofLast().length} projects
             {isBrokenOff() ? '. It goes on when you ask for it again.' : ''}

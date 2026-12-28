@@ -32,8 +32,8 @@ test('somebody is invited, joins, gets another role and is removed', async ({ pa
   await guest.getByLabel('Name').fill('mona')
   await guest.getByRole('button', { name: 'Join' }).click()
   await guest.getByRole('link', { name: 'Boat', exact: true }).first().click()
-  await guest.getByRole('link', { name: 'Plans' }).click()
-  await expect(guest.getByRole('link', { name: 'New plan' }).first()).toBeVisible()
+  await guest.getByRole('link', { name: 'Varkeep' }).click()
+  await expect(guest.getByLabel('New task')).toBeVisible()
 
   // The page of the owner hears of all this by itself.
   await expect(page.getByText('mona', { exact: true })).toBeVisible()
@@ -43,7 +43,7 @@ test('somebody is invited, joins, gets another role and is removed', async ({ pa
   // And so does the page of whoever gets another role.
   await page.getByRole('combobox', { name: 'Role of mona' }).click()
   await page.getByRole('option', { name: 'Viewer' }).click()
-  await expect(guest.getByRole('link', { name: 'New plan' })).toHaveCount(0)
+  await expect(guest.getByLabel('New task')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Remove mona' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click()

@@ -8,7 +8,6 @@ pub(crate) mod extract;
 mod guard;
 mod maps;
 mod people;
-mod plans;
 mod projects;
 mod routines;
 mod rules;
@@ -18,6 +17,7 @@ mod suggestions;
 mod v1;
 mod varchive;
 mod vardrobe;
+mod varkeep;
 
 use axum::{
     Json, Router,
@@ -70,13 +70,9 @@ pub fn router(app: AppState) -> Router {
             get(varchive::read).put(varchive::change).delete(varchive::remove),
         )
         .route("/projects/{project}/varchive/{page}/versions", get(varchive::versions))
-        .route("/projects/{project}/plans", get(plans::list).post(plans::add))
-        .route(
-            "/projects/{project}/plans/{plan}",
-            get(plans::read).put(plans::change).delete(plans::remove),
-        )
-        .route("/projects/{project}/plans/{plan}/state", put(plans::set_state))
-        .route("/projects/{project}/plans/{plan}/progress", post(plans::progress))
+        .route("/projects/{project}/varkeep", get(varkeep::list).post(varkeep::add))
+        .route("/projects/{project}/varkeep/{number}", put(varkeep::change).delete(varkeep::remove))
+        .route("/projects/{project}/varkeep/{number}/state", put(varkeep::set_state))
         .route("/projects/{project}/rules", get(rules::read_own).put(rules::save_own))
         .route("/rules", get(rules::read).put(rules::save))
         .route("/skills", get(skills::list).post(skills::add))
@@ -93,6 +89,7 @@ pub fn router(app: AppState) -> Router {
         .route("/vardrobe/{number}", get(vardrobe::read).put(vardrobe::change).delete(vardrobe::remove))
         .route("/vardrobe/{number}/preview", get(vardrobe::preview))
         .route("/vardrobe/{number}/picture", get(vardrobe::picture))
+        .route("/varkeep", get(varkeep::open))
         .route("/events", get(events::follow))
         .fallback(unknown_route)
         .layer(DefaultBodyLimit::max(MAX_BODY))

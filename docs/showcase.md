@@ -22,11 +22,11 @@ A test confirmed it first. Now the titles are replaced, also those from before. 
 
 The other four were a missing way to back up while the server runs, browser tests that overwrote a build in use, an AI that did not know what to do about a missing tool, and two modules that needed each other. The last two pieces are good to know, and nothing to do.
 
-## “Vibeplan that.”
+## “Taskeep those.”
 
-![A plan with the title “Scan Python projects”, six steps with boxes, and one question to decide. Its state is “Draft”.](pictures/vibeplan.webp)
+![The Varkeep with three tasks. Each has a number, a title and a few sentences. An AI has just begun with the third one.](pictures/taskeep.webp)
 
-An idea from a conversation becomes a plan that another AI can carry out next week, without having seen the conversation. It stays a draft until a person has read it and made it ready. Rules, skills and plans steer every AI that is connected, so no AI decides what another one is told.
+Ideas from a conversation become tasks: what is wanted and why, in a few sentences, without a plan. “Do task 3” takes one up, next week or next year. How to do it is planned then, with the code as it is that day.
 
 ## “Vibe-sect this button.”
 

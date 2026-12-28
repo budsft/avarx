@@ -27,10 +27,10 @@ const regions: Record<string, Region> = {
     summary: 'Keeps what was scanned and described, and decides where everything lies.',
     files: /^src\/(map\/|api\/maps|tools\/map)/,
   },
-  plans: {
-    name: 'Plans and advice',
-    summary: 'Holds what a person wants to have done, and what an AI would do about a project.',
-    files: /(^|\/)(plans?|advice)(\.rs|\/)|routes\/\$project\.(plans|advice)|0002_|0004_/,
+  varkeep: {
+    name: 'Varkeep and advice',
+    summary: 'Holds what a person wants to have done one day, and what an AI would do about a project.',
+    files: /(^|\/)(varkeep|advice)(\.rs|\/)|routes\/\$project\.(varkeep|plans|advice)|000[246]_/,
   },
   varchive: {
     name: 'Varchive',
@@ -183,21 +183,18 @@ export function partsOf(paths: string[]) {
   return { parts, last }
 }
 
-/** What an AI drafts when somebody says "vibeplan the scanner for Python". */
-export const plan = {
-  title: 'Scan Python projects',
-  text: `A map of a Python project has its files, but no names in them and no links between them. Afterwards it shows classes, functions and imports, like a Rust or TypeScript project does.
-
-A link that cannot be resolved with certainty is left out, as everywhere in the scanner. Notebooks are not part of this.
-
-- [ ] Add \`tree-sitter-python\` to \`Cargo.toml\`
-- [ ] Read classes, functions and methods in a new \`src/scan/python.rs\`
-- [ ] Resolve \`import a.b\` and \`from . import c\` to files in \`src/scan/resolve.rs\`
-- [ ] Take what a file says about itself from its docstring, in \`src/scan/hints.rs\`
-- [ ] Test it on a package with relative imports and an \`__init__.py\`
-- [ ] Say in the README that Python is read
-
-To decide:
-
-- Should \`__all__\` say what is public? I would only look at a leading underscore first.`,
-}
+/** What an AI puts down when somebody says "taskeep those" about their ideas. */
+export const tasks = [
+  {
+    title: 'Show what changed since the last visit',
+    text: 'Whoever comes back after a week does not know where to look. A mark on the map is enough, and no page of its own.',
+  },
+  {
+    title: 'Let a map be printed',
+    text: 'For a wall in the office. Only the quiet theme, because the others need a dark room.',
+  },
+  {
+    title: 'Scan Java projects',
+    text: 'Their maps have files, but no names in them and no links. A link that is not certain is left out, as everywhere in `src/scan/`.',
+  },
+]

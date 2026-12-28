@@ -12,6 +12,7 @@ import { mayEdit } from '~/lib/session'
 import { plural } from '~/lib/words'
 import { ActivityLine } from './activity-line'
 import { AddProject } from './add-project'
+import { ForLater } from './for-later'
 import { NeedsYou } from './needs-you'
 import { useTitle } from '~/lib/title'
 
@@ -37,9 +38,14 @@ export function HomePage() {
             <Projects />
           </Async>
         </div>
-        <Async problem="The latest changes could not be loaded">
-          <Lately />
-        </Async>
+        <div class="grid min-w-0 content-start gap-12">
+          <Async problem="The tasks could not be loaded">
+            <ForLater />
+          </Async>
+          <Async problem="The latest changes could not be loaded">
+            <Lately />
+          </Async>
+        </div>
       </div>
     </Page>
   )

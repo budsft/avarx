@@ -15,9 +15,9 @@ const sentences: Record<Action, (entry: Activity) => string> = {
   'changed-routine': ({ subject }) => `changed the routine “${subject}”`,
   suggested: ({ subject }) => `suggested “${subject}”`,
   accepted: ({ subject }) => `accepted “${subject}”`,
-  'added-plan': ({ subject }) => `added the plan “${subject}”`,
-  'finished-steps': ({ count, subject }) => `finished ${plural(count, 'step')} of “${subject}”`,
-  'finished-plan': ({ subject }) => `finished the plan “${subject}”`,
+  'added-task': ({ count, subject }) =>
+    `put ${subject ? `“${subject}”` : plural(count, 'task')} into the Varkeep`,
+  'finished-task': ({ subject }) => `finished the task “${subject}”`,
   collected: ({ subject }) => `put “${subject}” into the Vardrobe`,
   'took-piece': ({ subject }) => `took “${subject}” from the Vardrobe`,
   reported: ({ subject }) => `reported on “${subject}”`,

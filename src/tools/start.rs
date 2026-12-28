@@ -9,14 +9,15 @@ use crate::{
     clock::written,
     error::Result,
     map,
-    plans::{self, PlanState},
     projects::{self, Project, Whereabouts},
     routines, rules, skills, varchive,
+    varkeep::{self, TaskState},
 };
 
 /// A Varchive with more pages than this is searched, and not looked through.
 const MAX_TITLES: usize = 40;
 const MAX_ADVICE: usize = 8;
+const MAX_TASKS: usize = 12;
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -118,12 +119,17 @@ async fn found_in(context: &Context<'_>, project: &Project) -> Result<String> {
              `map_read` shows your way."
         ),
     };
-    let plans = plans::list(app, project).await?;
-    let open: Vec<_> = plans.iter().filter(|plan| plan.state != PlanState::Done).collect();
+    let tasks = varkeep::list(app, caller, project).await?;
+    let open: Vec<_> = tasks.iter().filter(|task| task.state != TaskState::Done).collect();
     if !open.is_empty() {
-        text.push_str("\nPlans, to work on when you are asked to. `plan_read` gives you one:\n");
-        for plan in open {
-            let _ = writeln!(text, "{}", super::plan::line(plan));
+        text.push_str(
+            "\nTasks in the Varkeep, to begin with when you are asked to. `varkeep_read` gives you one:\n",
+        );
+        for task in open.iter().take(MAX_TASKS) {
+            let _ = writeln!(text, "{}", task.line());
+        }
+        if open.len() > MAX_TASKS {
+            let _ = writeln!(text, "- and {} more", open.len() - MAX_TASKS);
         }
     }
     let advice = advice::list(app, caller, project).await?;

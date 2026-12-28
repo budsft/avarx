@@ -14,8 +14,7 @@ Avarx is a web app that you host yourself. Your AI fills it in while it works, a
 | “Vibecheck this.” | **Advice on the project:** what is worth fixing, what could be better, and what is good to know. Every piece has a number, so you can say “look into advice 3”. “Vibemap with advice” does both at once. |
 | “Vibedoc it.” | **The Varchive,** a private wiki that your AI writes without asking you anything: how the project works, how to run it, and why it is the way it is. “Vibedoc why there is no cache” writes down a single thing. Pages can be marked as sensitive, and then most AIs do not see them. |
 | “Vibe-sect this button.” | **The Vardrobe,** a collection of interface parts from all your projects. Each has a number, runs on its own, and can be used again: “Use No. 12 here.” |
-| “Vibeplan that.” | **Plans** from what you just talked about, as drafts with steps. No AI begins with one until you have read it and made it ready. |
-| “Do the plan.” | **Your plans,** ticked off step by step while you watch. You write them or have them drafted, and the AI says where it is stuck. |
+| “Taskeep it.” | **The Varkeep,** a list for later. What you just talked about becomes a task in a few sentences, without a plan. Nothing happens until you say “do task 3”, and then you plan it together with the code as it is that day. |
 | “Do my routine.” | **Reports** on work that is the same in many projects, such as a daily look at security alerts. What needs you stands on top. |
 
 **Rules and skills** are written once in Avarx, for all projects or for one, and hold for every AI you connect. An AI can suggest a change to them. You decide.
@@ -26,7 +25,7 @@ Everything comes in three themes: a quiet one in light and dark, **Atlas** with 
 | --- | --- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/pictures/default-dark.webp"><img src="docs/pictures/default.webp" alt="The map as a diagram: coloured regions with a circle for each file"></picture> | <img src="docs/pictures/atlas.webp" alt="The map as painted lands in a dark sea, with bronze medallions for files"> |
 
-[More to look at](docs/showcase.md): what Avarx found in its own code, a plan from a conversation, and a Vardrobe.
+[More to look at](docs/showcase.md): what Avarx found in its own code, ideas that were kept for later, and a Vardrobe.
 
 ## What a map knows
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { isSafeLink, nextItem, parse, parseLine, placeOf, type Token, withSteps } from './markdown'
+import { isSafeLink, nextItem, parse, parseLine, placeOf, type Token } from './markdown'
 
 const inline = (text: string) => {
   const [first] = parse(text) as (Token & { tokens?: Token[] })[]
@@ -36,16 +36,6 @@ test('a place ends where the sentence goes on', () => {
   expect(placeOf('src/db.rs#Db::open:', places)).toEqual(['src/db.rs#Db::open', ':'])
   expect(placeOf('app/(shop)/page.tsx', places)).toEqual(['app/(shop)/page.tsx', ''])
   expect(placeOf('tanstack/solid-router', places)).toBeNull()
-})
-
-test('steps carry their number into the list', () => {
-  const body = 'Why\n\n- [ ] One\n  - [ ] Two'
-  expect(
-    withSteps(body, [
-      { id: 7, line: 2 },
-      { id: 9, line: 3 },
-    ]),
-  ).toBe('Why\n\n- [ ] ⟦7⟧One\n  - [ ] ⟦9⟧Two')
 })
 
 test('a link never runs a script', () => {

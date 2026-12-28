@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 import type { Look, MapView } from '../src/api/types'
 import { root } from '../e2e/paths'
 import { type Agent, type Avarx, expect, expectConsole, test } from '../e2e/test'
-import { opened, partsOf, plan } from './avarx'
+import { opened, partsOf, tasks } from './avarx'
 import { pieces } from './pieces'
 
 const pictures = `${root}docs/pictures/`
@@ -189,13 +189,13 @@ test.describe(() => {
   })
 })
 
-test('a draft from vibeplan', async ({ page, avarx }) => {
+test('the Varkeep', async ({ page, avarx }) => {
   const agent = await begin(avarx, { theme: 'default', mode: 'light', ambience: false })
-  await agent.call('plan_write', { project: 'avarx', plans: [plan] })
-  await page.goto('/avarx/plans')
-  await page.getByRole('link', { name: plan.title }).click()
-  await expect(page.getByText('Drafted just now by Claude')).toBeVisible()
-  await take(page, 'vibeplan')
+  await agent.call('varkeep_write', { project: 'avarx', tasks })
+  await agent.call('varkeep_update', { project: 'avarx', number: 3, state: 'doing' })
+  await page.goto('/avarx/varkeep')
+  await expect(page.getByText('Claude began just now')).toBeVisible()
+  await take(page, 'taskeep')
 })
 
 test('the card that links to the repository show', async ({ page, avarx }) => {

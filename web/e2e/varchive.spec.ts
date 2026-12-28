@@ -10,7 +10,7 @@ test('a page is written, and what an AI adds meanwhile is not lost', async ({ pa
   const text = page.getByRole('textbox', { name: 'Text' })
   await text.fill('Starts in @src/main.rs. Then see [[Backups]].')
   // Leaving would lose it, so there is a question first.
-  await page.getByRole('link', { name: 'Plans' }).click()
+  await page.getByRole('link', { name: 'Varkeep' }).click()
   await page.getByRole('button', { name: 'Go on writing' }).click()
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('heading', { name: 'Deployment' })).toBeVisible()

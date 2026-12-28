@@ -10,7 +10,6 @@ use crate::{
     clock::now_ms,
     error::{Error, Result},
     events::Topic,
-    plans::{self, PlanText},
     projects::{self, Project, Whereabouts},
     routines::{self, Every, RoutineText},
     rules,
@@ -25,15 +24,14 @@ const MAX_OPEN: i64 = 50;
 
 words! {
     /// What can be suggested to.
-    Target { Rules = "rules", Skill = "skill", Plan = "plan", Routine = "routine" }
+    Target { Rules = "rules", Skill = "skill", Routine = "routine" }
 }
 
 /// What an AI sends.
 #[derive(Debug, Default)]
 pub struct Idea<'a> {
     pub project: Option<&'a str>,
-    /// The name of a skill or routine or the number of a plan, or nothing for a
-    /// new one.
+    /// The name of a skill or routine, or nothing for a new one.
     pub which: Option<&'a str>,
     pub title: Option<&'a str>,
     pub body: Option<&'a str>,
@@ -52,7 +50,7 @@ pub struct Suggestion {
     pub target: Target,
     /// Slug and name.
     pub project: Option<(String, String)>,
-    /// The skill, plan or routine it would change, or nothing for a new one.
+    /// The skill or routine it would change, or nothing for a new one.
     pub which: Option<String>,
     pub title: String,
     pub body: String,
@@ -108,28 +106,6 @@ async fn subject(app: &App, caller: &Caller, target: Target, idea: &Idea<'_>) ->
             let current = text.files.into_iter().next().map(|file| file.content).unwrap_or_default();
             Ok(Subject { project, target_id, title: name.to_owned(), current })
         }
-        Target::Plan => {
-            let project = project
-                .ok_or_else(|| Error::bad_request("no_project", "say in which project the plan is"))?;
-            let Some(which) = idea.which else {
-                let title =
-                    title.ok_or_else(|| Error::bad_request("no_title", "a new plan needs a `title`"))?;
-                let title = title.to_owned();
-                return Ok(Subject {
-                    project: Some(project),
-                    target_id: None,
-                    title,
-                    current: String::new(),
-                });
-            };
-            let id = which
-                .trim()
-                .parse()
-                .map_err(|_| Error::bad_request("unknown_plan", "`which` is the number of the plan"))?;
-            let plan = plans::read(app, &project, id).await?;
-            let title = title.map_or(plan.title, ToOwned::to_owned);
-            Ok(Subject { project: Some(project), target_id: Some(id), title, current: plan.body })
-        }
         Target::Routine => {
             let Some(name) = idea.which else {
                 let title = title
@@ -153,18 +129,11 @@ pub async fn suggest(app: &App, caller: &Caller, target: Target, idea: &Idea<'_>
     }
     let subject = subject(app, caller, target, idea).await?;
     let body = match idea.body {
-        Some(body) => plans::untold(body),
+        Some(body) => body.to_owned(),
         None if idea.edits.is_empty() => {
             return Err(Error::bad_request("no_text", "give the whole text as `body`, or `edits`"));
         }
-        None => {
-            let quoted: Vec<Edit> = idea
-                .edits
-                .iter()
-                .map(|edit| Edit { old: plans::untold(&edit.old), new: plans::untold(&edit.new) })
-                .collect();
-            edited(&subject.current, &quoted)?
-        }
+        None => edited(&subject.current, idea.edits)?,
     };
     if body.trim() == subject.current.trim() {
         return Err(Error::bad_request("no_change", "that is what the text says already"));
@@ -277,9 +246,6 @@ pub async fn open(app: &App, caller: &Caller) -> Result<Vec<Suggestion>> {
                   WHERE s.id = ?1 AND f.path = 'SKILL.md'",
             )
             .bind(id),
-            (Target::Plan, Some(id)) => {
-                sqlx::query_as("SELECT body, CAST(id AS TEXT) FROM plans WHERE id = ?1").bind(id)
-            }
             (Target::Routine, Some(id)) => {
                 sqlx::query_as("SELECT body, slug FROM routines WHERE id = ?1").bind(id)
             }
@@ -331,17 +297,6 @@ pub async fn accept(app: &App, caller: &Caller, id: i64, decision: &Decision) ->
             let text = SkillText { project, enabled: true, files: vec![main], updated_at: None };
             skills::store(&mut tx, caller, None, &text).await?;
             Topic::Skills
-        }
-        (Target::Plan, plan_id) => {
-            let project_id = found.project_id.ok_or(Error::Internal)?;
-            let updated_at = sqlx::query_scalar("SELECT updated_at FROM plans WHERE id = ?1")
-                .bind(plan_id)
-                .fetch_optional(&mut *tx)
-                .await?;
-            let (title, body) = (found.title.clone(), decision.body.clone());
-            let text = PlanText { title, body, draft: false, updated_at };
-            plans::store(&mut tx, caller, project_id, plan_id, &text).await?;
-            Topic::Plans
         }
         (Target::Routine, Some(id)) => {
             routines::store_body(&mut tx, caller, id, &decision.body).await?;

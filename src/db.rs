@@ -182,16 +182,24 @@ mod tests {
         titles
     }
 
+    /// A database as it was before a migration, with something in it.
+    async fn before(version: i64, path: &Path, rows: &'static str) {
+        let old = MIGRATIONS.iter().filter(|migration| migration.version < version).cloned().collect();
+        let options = SqliteConnectOptions::new().filename(path).create_if_missing(true);
+        let pool = SqlitePool::connect_with(options).await.unwrap();
+        Migrator::with_migrations(old).run(&pool).await.unwrap();
+        sqlx::raw_sql(rows).execute(&pool).await.unwrap();
+        pool.close().await;
+    }
+
     #[tokio::test]
     async fn an_update_keeps_a_copy_of_how_the_database_was() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("avarx.db");
         let copy = dir.path().join("avarx-before-3.db");
-        let old = MIGRATIONS.iter().filter(|migration| migration.version < 3).cloned().collect();
-        let options = SqliteConnectOptions::new().filename(&path).create_if_missing(true);
-        let pool = SqlitePool::connect_with(options).await.unwrap();
-        Migrator::with_migrations(old).run(&pool).await.unwrap();
-        sqlx::raw_sql(
+        before(
+            3,
+            &path,
             "INSERT INTO workspaces(id, name, created_at) VALUES (1, 'Home', 0);
              INSERT INTO projects(id, workspace_id, slug, name, created_at, updated_at)
              VALUES (1, 1, 'boat', 'Boat', 0, 0);
@@ -202,10 +210,7 @@ mod tests {
              VALUES (1, 1, 'wrote', 'Sale', 0), (1, 1, 'wrote', 'Contracts', 0),
                     (1, 1, 'wrote', 'Deployment', 0), (1, 1, 'added-plan', 'Sale', 0);",
         )
-        .execute(&pool)
-        .await
-        .unwrap();
-        pool.close().await;
+        .await;
 
         Db::open(&path).await.unwrap().close().await;
         let hidden = "a sensitive page";
@@ -216,6 +221,75 @@ mod tests {
         std::fs::remove_file(&copy).unwrap();
         Db::open(&path).await.unwrap().close().await;
         assert!(!copy.exists());
+    }
+
+    #[tokio::test]
+    async fn plans_become_tasks_and_lose_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("avarx.db");
+        before(
+            6,
+            &path,
+            "INSERT INTO workspaces(id, name, created_at) VALUES (1, 'Home', 0);
+             INSERT INTO users(id, username, password_hash, created_at, updated_at)
+             VALUES (1, 'vera', '', 0, 0);
+             INSERT INTO projects(id, workspace_id, slug, name, created_at, updated_at)
+             VALUES (1, 1, 'boat', 'Boat', 0, 0), (2, 1, 'car', 'Car', 0, 0);
+             INSERT INTO plans(id, project_id, title, body, state, created_at, updated_at, updated_by,
+                               finished_at, drafted_via)
+             VALUES (3, 1, 'Remember', 'Why.' || char(10) || char(10) || '- [ ] Test' || char(10)
+                                    || '- [ ] Test it' || char(10) || '- [ ] Ship', 'doing', 1, 2, 1, NULL, ''),
+                    (5, 1, 'Drafted', '- [ ] One', 'draft', 1, 4, 1, NULL, 'Claude'),
+                    (6, 1, 'Ready', '', 'ready', 1, 5, 1, NULL, ''),
+                    (7, 1, 'Finished', '- [ ] One', 'done', 1, 6, 1, 9, '');
+             INSERT INTO steps(plan_id, position, text, state, note, updated_at, updated_by, updated_via)
+             VALUES (3, 0, 'Test', 'done', '', 10, 1, ''),
+                    (3, 1, 'Test it', 'blocked', 'No' || char(10) || 'key.', 11, 1, 'Claude'),
+                    (3, 2, 'Ship', 'todo', '', NULL, NULL, ''),
+                    (5, 0, 'One', 'todo', '', NULL, NULL, ''),
+                    (7, 0, 'One', 'done', '', 8, 1, 'Codex');
+             INSERT INTO plan_notes(plan_id, text, at, user_id) VALUES (3, 'Mona has the key.', 12, 1);
+             INSERT INTO suggestions(workspace_id, project_id, target, title, body, every, created_at)
+             VALUES (1, 1, 'plan', 'Night', '', 'asked', 0), (1, 1, 'rules', 'Rules', '', 'asked', 0);
+             INSERT INTO activity(workspace_id, project_id, action, subject, at)
+             VALUES (1, 1, 'added-plan', 'Remember', 0), (1, 1, 'finished-steps', 'Remember', 0),
+                    (1, 1, 'finished-plan', 'Finished', 0);",
+        )
+        .await;
+
+        let db = Db::open(&path).await.unwrap();
+        type Row = (i64, String, String, String, i64, String);
+        let tasks: Vec<Row> = sqlx::query_as(
+            "SELECT number, body, state, written_via, updated_at, updated_via FROM tasks ORDER BY number",
+        )
+        .fetch_all(&db.read)
+        .await
+        .unwrap();
+        let begun = "Why.\n\n- [x] Test\n- [ ] Test it\n- [ ] Ship\n\nNotes:\n\n- Test it: No key.\n\
+                     - Mona has the key.";
+        let task = |number, body: &str, state: &str, written: &str, at, updated: &str| {
+            (number, body.into(), state.into(), written.into(), at, updated.into())
+        };
+        let expected: [Row; 4] = [
+            task(3, begun, "doing", "", 11, "Claude"),
+            task(5, "- [ ] One", "open", "Claude", 4, "Claude"),
+            task(6, "", "open", "", 5, ""),
+            task(7, "- [x] One", "done", "", 9, "Codex"),
+        ];
+        assert_eq!(tasks, expected);
+        // The next task of a project gets a number that no plan had.
+        let numbers: Vec<i64> = sqlx::query_scalar("SELECT tasks FROM projects ORDER BY id")
+            .fetch_all(&db.read)
+            .await
+            .unwrap();
+        assert_eq!(numbers, [7, 0]);
+        let left: Vec<String> =
+            sqlx::query_scalar("SELECT action FROM activity UNION ALL SELECT target FROM suggestions")
+                .fetch_all(&db.read)
+                .await
+                .unwrap();
+        assert_eq!(left, ["added-task", "finished-task", "rules"]);
+        db.close().await;
     }
 
     #[tokio::test]
