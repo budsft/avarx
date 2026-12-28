@@ -6,12 +6,11 @@ import type {
   Device,
   MapView,
   Offer,
+  OpenTask,
   PageVersion,
   People,
   Piece,
   PieceCard,
-  PlanCard,
-  PlanView,
   Project,
   ProjectCard,
   Report,
@@ -20,6 +19,7 @@ import type {
   SkillCard,
   SkillText,
   Suggestion,
+  Task,
   Token,
   Waiting,
   Varchive,
@@ -99,17 +99,18 @@ export const adviceQuery = (slug: string) =>
     ...asAWhole,
   })
 
-export const plansQuery = (slug: string) =>
+export const varkeepQuery = (slug: string) =>
   queryOptions({
-    queryKey: ['plans', slug],
-    queryFn: ({ signal }) => get<PlanCard[]>(projectPath(slug, 'plans'), signal),
+    queryKey: ['varkeep', slug],
+    queryFn: ({ signal }) => get<Task[]>(projectPath(slug, 'varkeep'), signal),
+    ...asAWhole,
   })
 
-export const planQuery = (slug: string, plan: number) =>
+/** What is not done yet in any project. */
+export const openTasksQuery = () =>
   queryOptions({
-    queryKey: ['plans', slug, plan],
-    queryFn: ({ signal }) => get<PlanView>(projectPath(slug, 'plans', plan), signal),
-    ...asAWhole,
+    queryKey: ['varkeep'],
+    queryFn: ({ signal }) => get<OpenTask[]>('/varkeep', signal),
   })
 
 /** The rules of a project, or without one those for all of them. */

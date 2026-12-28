@@ -39,7 +39,7 @@ impl Caller {
         self.token.as_ref().map_or("", |token| token.name.as_str())
     }
 
-    /// For what describes a project: map, Varchive, Vardrobe, reports and progress.
+    /// For what describes a project: map, advice, Varchive, Vardrobe, tasks and reports.
     pub fn must_write(&self) -> Result<()> {
         if self.role < Role::Editor {
             return Err(Error::Forbidden("your role in this workspace only allows reading"));
@@ -50,12 +50,12 @@ impl Caller {
         Ok(())
     }
 
-    /// For what tells an AI what to do: rules, skills, plans and routines. An
+    /// For what tells an AI what to do: rules, skills and routines. An
     /// AI that could change these could steer every other one, so it cannot.
     pub fn must_steer(&self) -> Result<()> {
         if self.token.is_some() {
             return Err(Error::Forbidden(
-                "only a person can change rules, skills, plans and routines; use `suggest` instead",
+                "only a person can change rules, skills and routines; use `suggest` instead",
             ));
         }
         self.must_write()

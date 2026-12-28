@@ -10,7 +10,7 @@ Avarx holds accounts, tokens and private pages, and its texts steer AIs. So thes
 
 - getting in without an account or an invitation, coming back after being removed, or doing more than a role or token allows
 - reading a page that is marked as sensitive without the right to
-- an AI changing what other AIs are told: rules, skills, routines, or a plan that a person has not made ready
+- an AI changing what other AIs are told: rules, skills, routines, or the text of a task that a person has written
 - code in a piece of the Vardrobe that gets out of its frame
 - a password or token in the log
 

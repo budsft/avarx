@@ -6,8 +6,6 @@ export type { Token, Tokens }
 export type PageToken = { type: 'page'; raw: string; name: string }
 /** `@src/db.rs`, which may be a place on the map, and what follows it. */
 export type PlaceToken = { type: 'place'; raw: string; spelled: string }
-/** The number of a step. See `withSteps`. */
-export type StepToken = { type: 'step'; raw: string; id: number }
 
 const marked = new Marked({
   extensions: [
@@ -33,15 +31,6 @@ const marked = new Marked({
         return raw ? { type: 'place', raw, spelled: raw.slice(1) } : undefined
       },
     },
-    {
-      name: 'step',
-      level: 'inline',
-      start: (text) => text.indexOf('⟦'),
-      tokenizer(text): StepToken | undefined {
-        const [raw, id] = /^⟦(\d+)⟧/.exec(text) ?? []
-        return raw ? { type: 'step', raw, id: Number(id) } : undefined
-      },
-    },
   ],
 })
 
@@ -50,16 +39,6 @@ export const parse = (text: string): Token[] => marked.lexer(text)
 
 /** The parts of a line, in which nothing begins a list or a heading. */
 export const parseLine = (text: string): Token[] => Lexer.lexInline(text, marked.defaults)
-
-/** The text of a plan with the number of each step in it, so that the list items can be told apart. */
-export function withSteps(body: string, steps: { id: number; line: number }[]) {
-  const lines = body.split('\n')
-  for (const { id, line } of steps) {
-    const text = lines[line]
-    if (text !== undefined) lines[line] = text.replace(/\[[ xX]\]\s+/, (box) => `${box}⟦${id}⟧`)
-  }
-  return lines.join('\n')
-}
 
 /**
  * Which place an `@` means: the longest spelling that is on the map, because

@@ -40,7 +40,7 @@ When the person says "look into advice 3", or "implement advice 3":
 2. Read the code it is about. Does it still hold? Was it right in the first place? Is it worth what it costs? Whoever wrote it may have been wrong.
 3. If nothing is to be done, call `advice_update` with `dropped` and the reason. Do not change code for its own sake.
 4. If it is clear, call `advice_update` with `doing` before the first change, so that the person sees it. Do it, check it, and then call it `done` with what you changed and where, and what you could not check.
-5. If it is more than one would expect from a single sentence, such as many files, another behaviour or a decision that is not yours, say what you would do and ask. For a larger piece of work, offer to put it down as a plan, with the skill `vibeplan`.
+5. If it is more than one would expect from a single sentence, such as many files, another behaviour or a decision that is not yours, say what you would do and ask. If they want it later, offer to put it down as a task, with the skill `taskeep`.
 6. Tell the person what came out.
 
 Asked for all of the advice, take `fix` first, then `improve`, one after the other. `know` needs nothing done.

@@ -6,6 +6,7 @@ import { Async } from '~/components/shell/page'
 import { tab, Tabs } from '~/components/shell/tabs'
 import { Button } from '~/components/ui/button'
 import { OpenAdvice } from '~/features/advice/open-advice'
+import { OpenTasks } from '~/features/varkeep/open-tasks'
 import { mayEdit } from '~/lib/session'
 import { ProjectDialog } from './project-dialog'
 
@@ -35,13 +36,16 @@ function Head(props: { slug: string }) {
         <Link to="/$project/varchive" params={{ project: props.slug }} class={tab}>
           Varchive
         </Link>
-        <Link to="/$project/plans" params={{ project: props.slug }} class={tab}>
-          Plans
-        </Link>
         <Link to="/$project/advice" params={{ project: props.slug }} class={tab}>
           Advice
           <Loading>
             <OpenAdvice project={props.slug} />
+          </Loading>
+        </Link>
+        <Link to="/$project/varkeep" params={{ project: props.slug }} class={tab}>
+          Varkeep
+          <Loading>
+            <OpenTasks project={props.slug} />
           </Loading>
         </Link>
         <Link to="/$project/rules" params={{ project: props.slug }} class={tab}>

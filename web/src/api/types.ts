@@ -7,7 +7,7 @@ export type Access = "read" | "write";
 
 export type AccountState = { "state": "setup" } | { "state": "signed-out" } | { "state": "signed-in", username: string, role: Role, workspace: string, };
 
-export type Action = "added-project" | "scanned" | "described" | "wrote" | "changed-rules" | "changed-skill" | "changed-routine" | "suggested" | "accepted" | "added-plan" | "finished-steps" | "finished-plan" | "collected" | "took-piece" | "reported" | "advised" | "followed-advice" | "dropped-advice" | "joined";
+export type Action = "added-project" | "scanned" | "described" | "wrote" | "changed-rules" | "changed-skill" | "changed-routine" | "suggested" | "accepted" | "added-task" | "finished-task" | "collected" | "took-piece" | "reported" | "advised" | "followed-advice" | "dropped-advice" | "joined";
 
 export type Activity = { id: number, 
 /**
@@ -54,15 +54,6 @@ export type Attention = { result: RunResult,
  * Slug and name.
  */
 routine: [string, string], };
-
-/**
- * A step that an AI could not do.
- */
-export type BlockedStep = { id: number, 
-/**
- * Slug and name.
- */
-project: [string, string], plan: number, text: string, note: string, };
 
 /**
  * What the web app needs before it can draw its first screen.
@@ -174,6 +165,15 @@ export type Mode = "system" | "light" | "dark";
 export type Offer = { workspace: string, role: Role, invitedBy: string, expiresAt: number, };
 
 /**
+ * A task on the front page, among those of all projects.
+ */
+export type OpenTask = { 
+/**
+ * Slug and name.
+ */
+project: [string, string], number: number, title: string, state: TaskState, };
+
+/**
  * Where a region, or a link, comes from.
  */
 export type Origin = "folder" | "scan" | "ai" | "person";
@@ -241,65 +241,6 @@ export type PieceKind = "button" | "input" | "dialog" | "menu" | "navigation" | 
  */
 export type PieceText = { name: string, kind: PieceKind, tags: Array<string>, summary: string, howTo: string, stage: Stage, };
 
-export type Plan = { id: number, title: string, state: PlanState, 
-/**
- * The AI whose draft this is, until a person takes it over.
- */
-draftedVia: string, body: string, 
-/**
- * When its text was last changed, and by whom.
- */
-updatedAt: number, who: string | null, finishedAt: number | null, steps: Array<Step>, notes: Array<PlanNote>, };
-
-export type PlanCard = { id: number, title: string, state: PlanState, 
-/**
- * The AI whose draft this is, until a person takes it over.
- */
-draftedVia: string, steps: number, done: number, blocked: number, 
-/**
- * The step somebody is working on.
- */
-doing: string | null, 
-/**
- * When something last happened to it or its steps.
- */
-touchedAt: number, };
-
-export type PlanNote = { id: number, text: string, at: number, who: string | null, via: string, };
-
-export type PlanState = "draft" | "ready" | "doing" | "done";
-
-/**
- * A plan as a person writes it.
- */
-export type PlanText = { title: string, body: string, 
-/**
- * For a new plan: an AI leaves it alone until it is ready.
- */
-draft: boolean, 
-/**
- * `updatedAt` of the plan that was changed, or nothing for a new one.
- */
-updatedAt: number | null, };
-
-/**
- * A plan, and what its text and the notes on it refer to.
- */
-export type PlanView = { mentions: Mentions, id: number, title: string, state: PlanState, 
-/**
- * The AI whose draft this is, until a person takes it over.
- */
-draftedVia: string, body: string, 
-/**
- * When its text was last changed, and by whom.
- */
-updatedAt: number, who: string | null, finishedAt: number | null, steps: Array<Step>, notes: Array<PlanNote>, };
-
-/**
- * What a person ticks off or adds to the notes themselves.
- */
-export type Progress = { step: [number, StepState] | null, note: string | null, };
-
 export type Project = { slug: string, name: string, summary: string, repoUrl: string, commitId: string, scannedAt: number | null, createdAt: number, };
 
 /**
@@ -309,7 +250,7 @@ export type ProjectCard = { files: number, described: number,
 /**
  * Described files that have changed since.
  */
-stale: number, links: number, pages: number, openPlans: number, lastActivityAt: number | null, 
+stale: number, links: number, pages: number, lastActivityAt: number | null, 
 /**
  * The map in small: `[x, y, radius, tone, state]` for each file, where the
  * state is 0 for not described, 1 for described and 2 for changed since.
@@ -420,24 +361,6 @@ export type Stage = "light" | "dark";
  */
 export type State = "unknown" | "described" | "changed";
 
-export type StateChange = { state: PlanState, 
-/**
- * `updatedAt` of the plan as the person sees it.
- */
-updatedAt: number, };
-
-export type Step = { 
-/**
- * Stays the same when other steps are added before it.
- */
-id: number, 
-/**
- * Which line of the body it is, counted from 0.
- */
-line: number, text: string, state: StepState, note: string, updatedAt: number | null, who: string | null, via: string, };
-
-export type StepState = "todo" | "doing" | "done" | "blocked";
-
 /**
  * A suggestion next to the text as it is now.
  */
@@ -447,7 +370,7 @@ export type Suggestion = { id: number, target: Target,
  */
 project: [string, string] | null, 
 /**
- * The skill, plan or routine it would change, or nothing for a new one.
+ * The skill or routine it would change, or nothing for a new one.
  */
 which: string | null, title: string, body: string, current: string, 
 /**
@@ -458,7 +381,38 @@ isOld: boolean, reason: string, createdAt: number, who: string | null, via: stri
 /**
  * What can be suggested to.
  */
-export type Target = "rules" | "skill" | "plan" | "routine";
+export type Target = "rules" | "skill" | "routine";
+
+export type Task = { number: number, title: string, body: string, 
+/**
+ * What the text and the note refer to.
+ */
+mentions: Mentions, state: TaskState, 
+/**
+ * What came out of it, or what is in the way.
+ */
+note: string, 
+/**
+ * When its text last changed, and by whom.
+ */
+writtenAt: number, who: string | null, via: string, updatedAt: number, 
+/**
+ * Who changed its state: a person, and the token they used if it was an AI.
+ */
+updatedBy: [string | null, string], };
+
+export type TaskChange = { state: TaskState, note: string | null, };
+
+export type TaskState = "open" | "doing" | "done";
+
+/**
+ * A task as a person writes it.
+ */
+export type TaskText = { title: string, body: string, 
+/**
+ * `writtenAt` of the task that was changed, or nothing for a new one.
+ */
+writtenAt: number | null, };
 
 export type Theme = "default" | "atlas" | "cyberpunk";
 
@@ -477,7 +431,7 @@ sensitive: boolean, };
 /**
  * What a browser may have on screen that can become old.
  */
-export type Topic = "projects" | "map" | "varchive" | "rules" | "skills" | "suggestions" | "plans" | "vardrobe" | "routines" | "advice" | "tokens" | "people" | "resync" | "connected";
+export type Topic = "projects" | "map" | "varchive" | "rules" | "skills" | "suggestions" | "vardrobe" | "varkeep" | "routines" | "advice" | "tokens" | "people" | "resync" | "connected";
 
 export type Varchive = { pages: Array<PageCard>, 
 /**
@@ -491,7 +445,7 @@ export type Waiting = {
 /**
  * How many suggestions nobody has decided on.
  */
-suggestions: number, blocked: Array<BlockedStep>, 
+suggestions: number, 
 /**
  * What came up in a routine.
  */

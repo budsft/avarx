@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/solid-query'
 import { Link } from '@tanstack/solid-router'
 import { For, Show } from 'solid-js'
 import { waitingQuery } from '~/api/queries'
-import { Phrase } from '~/components/prose'
 import { plural } from '~/lib/words'
 
 const link = 'font-medium outline-none after:absolute after:inset-0'
@@ -11,7 +10,7 @@ const link = 'font-medium outline-none after:absolute after:inset-0'
 /** What stands still until a person says something. */
 export function NeedsYou() {
   const query = useQuery(() => waitingQuery())
-  const count = () => query.data.suggestions + query.data.blocked.length + query.data.attention.length
+  const count = () => query.data.suggestions + query.data.attention.length
   return (
     <Show when={count() > 0}>
       <section aria-labelledby="needs-you" class="panel mb-10 overflow-hidden">
@@ -36,22 +35,6 @@ export function NeedsYou() {
                 </Link>
                 <span class="block text-muted">
                   {entry().routine[1]} <span class="text-faint">{entry().result.project[1]}</span>
-                </span>
-              </Line>
-            )}
-          </For>
-          <For each={query.data.blocked} keyed={(step) => step.id}>
-            {(step) => (
-              <Line icon="icon-[lucide--octagon-pause]">
-                <Link
-                  to="/$project/plans/$plan"
-                  params={{ project: step().project[0], plan: String(step().plan) }}
-                  class={link}
-                >
-                  {step().text}
-                </Link>
-                <span class="block text-muted">
-                  <Phrase text={step().note} /> <span class="text-faint">{step().project[1]}</span>
                 </span>
               </Line>
             )}

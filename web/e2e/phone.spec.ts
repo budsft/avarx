@@ -11,10 +11,12 @@ test('nothing is wider than a phone', async ({ page, avarx }) => {
     project: 'boat',
     advice: [{ weight: 'fix', title: long, text: body, places: ['src/db.rs', 'src/api.rs#router'] }],
   })
-  const plan = await avarx.post<number>('/projects/boat/plans', {
-    title: long,
-    body: `- [ ] ${long}\n  - [ ] ${long}`,
-  })
+  const kept = [
+    { title: long, text: body },
+    { title: `${long}-2`, text: body },
+  ]
+  await agent.call('varkeep_write', { project: 'boat', tasks: kept })
+  await agent.call('varkeep_update', { project: 'boat', number: 1, state: 'done', note: long })
   await avarx.api.put('/api/rules', { data: { body, updatedAt: null } })
   await agent.call('suggest', { target: 'rules', body: `${body}\n\nMore.`, reason: long })
   await agent.call('vardrobe_save', {
@@ -55,10 +57,8 @@ test('nothing is wider than a phone', async ({ page, avarx }) => {
     ['/boat/varchive', 'Varchive – Boat'],
     [`/boat/varchive/${long.slice(0, 60)}`, `${long} – Boat`],
     ['/boat/varchive/new', 'New page'],
-    ['/boat/plans', 'Plans – Boat'],
-    [`/boat/plans/${plan}`, `${long} – Boat`],
-    ['/boat/plans/new', 'New plan'],
     ['/boat/advice', 'Advice – Boat'],
+    ['/boat/varkeep#task-1', 'Varkeep – Boat'],
     ['/boat/rules', 'Rules – Boat'],
     ['/vardrobe', 'Vardrobe'],
     ['/vardrobe/1', `${long.slice(0, 60)} – Vardrobe`],

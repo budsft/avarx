@@ -12,20 +12,19 @@ use crate::{
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Suggest {
-    /// What to change: `rules`, a `skill`, a `plan` or a `routine`.
+    /// What to change: `rules`, a `skill` or a `routine`.
     target: Target,
     /// The short name of the project. Leave it out for rules and skills that are for all projects.
     #[serde(default)]
     project: Option<String>,
-    /// Which skill or routine (its name) or plan (its number) to change. Leave it out for a new one, and
-    /// for rules.
+    /// The name of the skill or routine to change. Leave it out for a new one, and for rules.
     #[serde(default)]
     which: Option<String>,
-    /// The title of a new plan, or the name of a new routine.
+    /// The name of a new routine.
     #[serde(default)]
     title: Option<String>,
-    /// The whole new text: the rules in Markdown, a `SKILL.md` with its head, a plan whose steps are lines
-    /// like `- [ ] Do this`, or what a routine does in each project.
+    /// The whole new text: the rules in Markdown, a `SKILL.md` with its head, or what a
+    /// routine does in each project.
     #[serde(default)]
     body: Option<String>,
     /// Parts to replace in the present text, instead of `body`. Better for small changes.

@@ -29,7 +29,7 @@ export function Welcome(props: { firstRun: boolean }) {
         lead={
           props.firstRun
             ? 'Create your account. The setup code is in the server log, so only someone with access to the server can do this.'
-            : 'Your maps, notes and plans are waiting.'
+            : 'Your maps, notes and tasks are waiting.'
         }
       />
       <form class="mt-8 grid gap-4" onSubmit={(event) => void submit(event)}>

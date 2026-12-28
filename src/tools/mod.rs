@@ -4,13 +4,13 @@
 
 mod advice;
 mod map;
-mod plan;
 mod routine;
 mod skill;
 mod start;
 mod suggest;
 mod varchive;
 mod vardrobe;
+mod varkeep;
 
 use std::sync::{Arc, LazyLock};
 
@@ -77,7 +77,7 @@ tools! {
     "start", "Start in a project", writes: false, start::start as start::Start,
     "Call this first when you begin to work in a project, and before any other Avarx tool. Tells you \
      which project this is, the rules its people want you to follow, the skills they wrote, and what \
-     is waiting: plans, routines, and parts of the map that are out of date.";
+     is waiting: tasks, routines, and parts of the map that are out of date.";
 
     "map_scan", "Scan a project", writes: true, map::scan as map::OfProject,
     "The first step of a map. Gives a command to run in the project's folder. It reads the code there and \
@@ -115,17 +115,17 @@ tools! {
     "Adds or changes a private page in the Varchive. Read the skill `vibedoc` first. Never write a \
      password, key or token on a page.";
 
-    "plan_read", "Read a plan", writes: false, plan::read as plan::Read,
-    "What a person wants to have done in this project, step by step. Read the skill `plan` before you work \
-     on one.";
+    "varkeep_read", "Read the Varkeep", writes: false, varkeep::read as varkeep::Read,
+    "The Varkeep holds tasks that the person wants to have done one day. With a `number`, all of one, such \
+     as when they say \"do task 3\".";
 
-    "plan_write", "Draft plans", writes: true, plan::write as plan::WritePlans,
-    "Writes plans for the person, as drafts that they read and make ready in the browser. Only when they ask \
-     for a plan, and read the skill `vibeplan` first. To change any other plan, use `suggest`.";
+    "varkeep_write", "Put tasks into the Varkeep", writes: true, varkeep::keep as varkeep::Keep,
+    "Puts something down for later, in a few sentences and without a plan. Only when the person asks for it, \
+     and read the skill `taskeep` first. Not for the steps of what you are doing now.";
 
-    "plan_update", "Report on a plan", writes: true, plan::update as plan::Update,
-    "Tells the person how far the work on a plan is: call it when you begin a step, when it is done, and \
-     when something is in the way. They watch this in the browser.";
+    "varkeep_update", "Report on a task", writes: true, varkeep::update as varkeep::Update,
+    "Tells the person that you begin with a task of the Varkeep, what came out of it, or what is in the way. \
+     Also when something else that you did has settled it.";
 
     "routine_start", "Begin a routine", writes: true, routine::start as routine::Start,
     "The same work in many projects, such as a daily look at security alerts. Without `routine` you get \
@@ -148,9 +148,8 @@ tools! {
      `vibesect` first: the code has to run without the project it is from.";
 
     "suggest", "Suggest a change", writes: true, suggest::suggest as suggest::Suggest,
-    "Proposes a change to rules, skills, plans or routines, or a new one of these. You cannot change them \
-     yourself, because they steer every AI. The person sees your text next to the present one and decides. \
-     For a plan that they have asked you for, use `plan_write`.";
+    "Proposes a change to rules, skills or routines, or a new one of these. You cannot change them \
+     yourself, because they steer every AI. The person sees your text next to the present one and decides.";
 
     "skill_read", "Read a skill", writes: false, skill::read as skill::Read,
     "Instructions for a kind of work, such as `vibemap`. Only needed if your program does not list the \

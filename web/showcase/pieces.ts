@@ -15,8 +15,8 @@ export const pieces = [
     kind: 'list',
     stage: 'light',
     tags: ['progress', 'steps', 'pulse'],
-    summary: 'How far a plan is, with one piece for each step. The one being worked on breathes.',
-    source_path: 'web/src/features/plans/track.tsx',
+    summary: 'How far some work is, with one piece for each step. The one being worked on breathes.',
+    source_path: 'web/src/features/reports/track.tsx',
     html: `<div class="plan"><p><b>4 of 7 steps</b> done</p><div class="track"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="doing"></i><i class="blocked"></i><i></i></div></div>`,
     css: `${type}
 .plan { width: 300px } p { margin-bottom: 10px; color: #5a6470; font-size: 14px } b { color: #1b232c; font-weight: 550 }

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/solid-query'
-import { Link, useLocation, useParams } from '@tanstack/solid-router'
-import { createMemo, createSignal, For, onSettled, Show } from 'solid-js'
+import { Link, useParams } from '@tanstack/solid-router'
+import { createMemo, createSignal, For, Show } from 'solid-js'
 import { errorMessage, put, remove } from '~/api/client'
 import { adviceQuery, projectPath, projectQuery, queryClient } from '~/api/queries'
 import type { Advice, AdviceChange, AdvicePlace, AdviceState } from '~/api/types'
@@ -14,6 +14,8 @@ import { formatInstant, since } from '~/lib/dates'
 import { notify, notifyError } from '~/lib/notify'
 import { mayEdit } from '~/lib/session'
 import { useTitle } from '~/lib/title'
+import { createWanted } from '~/lib/wanted'
+import { by } from '~/lib/words'
 import { isSettled, sentence, weights } from './weights'
 
 export function AdvicePage() {
@@ -118,17 +120,13 @@ async function change(project: string, advice: Advice, state: AdviceState, said?
   if (said) notify(said, () => void send({ state: before, note }))
 }
 
-const by = (who: string | null, via: string) => via || who || 'Somebody'
-
 /** One piece of advice, with its number to name it by. */
 function Piece(props: { project: string; advice: Advice }) {
   let item!: HTMLLIElement
-  const location = useLocation()
-  const isWanted = () => location().hash === `advice-${props.advice.number}`
-  // Whoever comes from the map wants to see this one, wherever it is.
-  onSettled(() => {
-    if (isWanted()) item.scrollIntoView({ block: 'center' })
-  })
+  const isWanted = createWanted(
+    () => `advice-${props.advice.number}`,
+    () => item,
+  )
   return (
     <li
       ref={(element) => (item = element)}

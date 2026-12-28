@@ -41,7 +41,6 @@ pub struct ProjectCard {
     pub stale: i64,
     pub links: i64,
     pub pages: i64,
-    pub open_plans: i64,
     pub last_activity_at: Option<i64>,
     /// The map in small: `[x, y, radius, tone, state]` for each file, where the
     /// state is 0 for not described, 1 for described and 2 for changed since.
@@ -105,10 +104,9 @@ pub async fn cards(app: &App, caller: &Caller) -> Result<Vec<ProjectCard>> {
         .bind(project.id)
         .fetch_one(&app.db.read)
         .await?;
-        let (links, pages, open_plans, last_activity_at): (i64, i64, i64, Option<i64>) = sqlx::query_as(
+        let (links, pages, last_activity_at): (i64, i64, Option<i64>) = sqlx::query_as(
             "SELECT (SELECT COUNT(*) FROM links WHERE project_id = ?1),
                     (SELECT COUNT(*) FROM pages WHERE project_id = ?1),
-                    (SELECT COUNT(*) FROM plans WHERE project_id = ?1 AND state IN ('ready', 'doing')),
                     (SELECT MAX(at) FROM activity WHERE project_id = ?1)",
         )
         .bind(project.id)
@@ -135,7 +133,6 @@ pub async fn cards(app: &App, caller: &Caller) -> Result<Vec<ProjectCard>> {
             stale,
             links,
             pages,
-            open_plans,
             last_activity_at,
             sketch,
         });
@@ -301,7 +298,7 @@ pub async fn change(app: &App, caller: &Caller, slug: &str, change: &ProjectChan
     find(app, caller, slug).await
 }
 
-/// Deletes a project with its map, Varchive and plans. Pieces in the Vardrobe stay.
+/// Deletes a project with its map, Varchive and tasks. Pieces in the Vardrobe stay.
 pub async fn remove(app: &App, caller: &Caller, slug: &str) -> Result<()> {
     caller.must_own()?;
     let project = find(app, caller, slug).await?;

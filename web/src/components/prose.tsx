@@ -10,7 +10,6 @@ import {
   parseLine,
   type PlaceToken,
   placeOf,
-  type StepToken,
   type Token,
   type Tokens,
 } from '~/lib/markdown'
@@ -21,8 +20,6 @@ import { Copyable } from './ui/copyable'
 type Place = {
   project?: string
   mentions?: Mentions
-  /** Draws a step of a plan: its text, and what is listed below it. */
-  step?: (id: number, text: JSX.Element, below: JSX.Element) => JSX.Element
 }
 
 const PlaceContext = createContext<() => Place>(() => ({}))
@@ -39,7 +36,7 @@ export function Prose(
   const tokens = createMemo(() => parse(props.text))
   // Out of a path or a link, no letter can be taken.
   const beginsWithWords = () => (tokens()[0] as Tokens.Paragraph | undefined)?.tokens?.[0]?.type === 'text'
-  const place = (): Place => ({ project: props.project, mentions: props.mentions, step: props.step })
+  const place = (): Place => ({ project: props.project, mentions: props.mentions })
   return (
     <PlaceContext value={place}>
       <div class={cn('prose', props.chapter && beginsWithWords() && 'chapter', props.class)}>
@@ -154,8 +151,6 @@ function drawn(token: Token): JSX.Element {
       return <PageLink token={token as unknown as PageToken} />
     case 'place':
       return <PlaceLink token={token as unknown as PlaceToken} />
-    case 'step':
-      return null
     default: {
       const { tokens, raw } = token as Tokens.Generic
       return tokens ? <Parts tokens={tokens} /> : (token as Tokens.Text).text || raw
@@ -173,44 +168,19 @@ function List(props: { list: Tokens.List }) {
 }
 
 function Item(props: { item: Tokens.ListItem }) {
-  const place = useContext(PlaceContext)
-  const split = createMemo(() => {
-    const parts = props.item.tokens.filter(({ type }) => type !== 'checkbox')
-    const [first, ...below] = parts as (Token & { tokens?: Token[] })[]
-    const number = first?.tokens?.find((token) => token.type === 'step') as StepToken | undefined
-    return { parts, first, below, id: number?.id }
-  })
-  const step = () => (split().id === undefined ? undefined : place().step)
   return (
-    <Show
-      when={step()}
-      fallback={
-        <li class={{ 'list-none': props.item.task }}>
-          <Show when={props.item.task}>
-            <input
-              type="checkbox"
-              checked={props.item.checked}
-              disabled
-              class="mr-2 align-[-0.1em]"
-              aria-label="Done"
-            />
-          </Show>
-          <Parts tokens={split().parts} />
-        </li>
-      }
-    >
-      {(draw) => (
-        <>
-          {draw()(
-            split().id!,
-            <Parts tokens={split().first?.tokens} />,
-            <Show when={split().below.length > 0}>
-              <Parts tokens={split().below} />
-            </Show>,
-          )}
-        </>
-      )}
-    </Show>
+    <li class={{ 'list-none': props.item.task }}>
+      <Show when={props.item.task}>
+        <input
+          type="checkbox"
+          checked={props.item.checked}
+          disabled
+          class="mr-2 align-[-0.1em]"
+          aria-label="Done"
+        />
+      </Show>
+      <Parts tokens={props.item.tokens} />
+    </li>
   )
 }
 
