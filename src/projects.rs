@@ -348,6 +348,7 @@ const RESERVED: &[&str] = &[
     "assets",
     "connect",
     "healthz",
+    "join",
     "login",
     "mcp",
     "new",

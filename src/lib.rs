@@ -11,6 +11,7 @@ pub mod events;
 pub mod look;
 pub mod map;
 mod mcp;
+pub mod people;
 pub mod plans;
 pub mod projects;
 pub mod routines;

@@ -5,6 +5,7 @@ mod account;
 mod advice;
 mod agents;
 mod maps;
+mod people;
 mod plans;
 mod projects;
 mod routines;

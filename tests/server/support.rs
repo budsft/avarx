@@ -15,6 +15,7 @@ use axum::{
 };
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
+use tokio::task::JoinHandle;
 use tower::ServiceExt;
 
 pub const SETUP_CODE: &str = "TEST-CODE";
@@ -82,8 +83,7 @@ impl Client {
 
     /// The same person or another one, on another device.
     pub async fn sign_in(&self, username: &str) -> Self {
-        let mut other = self.clone();
-        other.cookie = None;
+        let mut other = self.stranger();
         other.post("/api/login", json!({ "username": username, "password": PASSWORD })).await.ok();
         other
     }
@@ -92,6 +92,24 @@ impl Client {
     pub async fn with_person(&self, username: &str, role: Role) -> Self {
         self.app.accounts.add_person(username, PASSWORD, role).await.unwrap();
         self.sign_in(username).await
+    }
+
+    /// Somebody who has no account yet, at a browser of their own.
+    pub fn stranger(&self) -> Self {
+        Self { cookie: None, ..self.clone() }
+    }
+
+    /// Follows the changes as an open page does, all the time. The task ends when
+    /// the server closes the connection.
+    pub async fn listen(&self) -> JoinHandle<()> {
+        let cookie = self.cookie.as_deref().unwrap();
+        let request = Request::builder().uri("/api/events").header(header::COOKIE, cookie);
+        let response = self.router.clone().oneshot(request.body(Body::empty()).unwrap()).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let mut stream = response.into_body();
+        let first = stream.frame().await.unwrap().unwrap().into_data().unwrap();
+        assert!(String::from_utf8_lossy(&first).contains("connected"));
+        tokio::spawn(async move { while stream.frame().await.is_some() {} })
     }
 
     pub async fn send(&mut self, method: Method, path: &str, body: Option<Value>) -> Reply {

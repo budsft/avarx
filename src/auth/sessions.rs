@@ -1,5 +1,6 @@
 use axum::http::{HeaderMap, HeaderValue, header};
 use serde::Serialize;
+use tokio::sync::watch;
 
 use super::{Caller, Person, Role, digest, random_secret};
 use crate::{
@@ -25,14 +26,15 @@ pub struct Device {
     pub current: bool,
 }
 
-#[derive(Clone)]
 pub struct Sessions {
     db: Db,
+    /// Says that some have ended, for what an open page still listens to.
+    ended: watch::Sender<()>,
 }
 
 impl Sessions {
     pub fn new(db: Db) -> Self {
-        Self { db }
+        Self { db, ended: watch::Sender::new(()) }
     }
 
     /// Starts a session in the person's oldest workspace and returns the
@@ -62,7 +64,9 @@ impl Sessions {
         .execute(&mut *tx)
         .await?;
         if started.rows_affected() == 0 {
-            return Err(Error::Forbidden("this account is not in any workspace"));
+            return Err(Error::Forbidden(
+                "this account is not in a workspace; ask an owner of one for an invitation",
+            ));
         }
         tx.commit().await?;
         Ok(cookie(&token, LIFETIME / 1000, is_https(headers)))
@@ -129,6 +133,7 @@ impl Sessions {
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
+        self.some_ended();
         Ok(())
     }
 
@@ -140,7 +145,37 @@ impl Sessions {
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
+        self.some_ended();
         Ok(())
+    }
+
+    /// To be called after sessions were deleted.
+    pub fn some_ended(&self) {
+        self.ended.send_replace(());
+    }
+
+    /// Waits until this session is gone, whoever ended it.
+    pub async fn until_ended(&self, person: &Person) {
+        let mut news = self.ended.subscribe();
+        // Asked before the first news, because it may have ended just now.
+        while self.exists(person).await {
+            if news.changed().await.is_err() {
+                return;
+            }
+        }
+    }
+
+    async fn exists(&self, person: &Person) -> bool {
+        // SQLite gives the number of a deleted session to a new one.
+        sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM sessions WHERE id = ?1 AND user_id = ?2 AND workspace_id = ?3)",
+        )
+        .bind(person.session_id)
+        .bind(person.user_id)
+        .bind(person.workspace_id)
+        .fetch_one(&self.db.read)
+        .await
+        .unwrap_or(false)
     }
 }
 

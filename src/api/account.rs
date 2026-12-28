@@ -112,7 +112,7 @@ pub async fn log_in(
     }
 }
 
-async fn signed_in(app: &AppState, user_id: i64, headers: &HeaderMap) -> Result<Response> {
+pub async fn signed_in(app: &AppState, user_id: i64, headers: &HeaderMap) -> Result<Response> {
     let cookie = app.sessions.start(user_id, headers).await?;
     Ok((StatusCode::NO_CONTENT, [(header::SET_COOKIE, cookie)]).into_response())
 }

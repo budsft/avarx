@@ -3,6 +3,7 @@
 //! hashes.
 
 mod caller;
+pub(crate) mod members;
 mod password;
 mod sessions;
 mod throttle;
@@ -12,6 +13,7 @@ use std::sync::Mutex;
 
 use rand::{RngExt, distr::slice::Choose};
 use sha2::{Digest, Sha256};
+use sqlx::{Sqlite, Transaction};
 use subtle::ConstantTimeEq;
 
 pub use caller::{Access, Agent, Caller, Person, Role, TokenUse};
@@ -66,39 +68,22 @@ impl Accounts {
         if !bool::from(expected.as_bytes().ct_eq(code.trim().to_ascii_uppercase().as_bytes())) {
             return Err(Error::Forbidden("that setup code is not right"));
         }
-        let username = valid_username(username)?;
-        let hash = self.passwords.hash(password).await?;
-        let now = now_ms();
+        let account = self.prepare(username, password).await?;
         let mut tx = self.db.write().await?;
         // Re-checked inside the write lock, so two setups cannot both win.
-        let created = sqlx::query(
-            "INSERT INTO users(username, password_hash, created_at, updated_at)
-             SELECT ?1, ?2, ?3, ?3 WHERE NOT EXISTS (SELECT 1 FROM users)",
-        )
-        .bind(username)
-        .bind(hash)
-        .bind(now)
-        .execute(&mut *tx)
-        .await?;
-        if created.rows_affected() == 0 {
+        let is_first: bool =
+            sqlx::query_scalar("SELECT NOT EXISTS (SELECT 1 FROM users)").fetch_one(&mut *tx).await?;
+        if !is_first {
             return Err(setup_closed());
         }
-        let user_id = created.last_insert_rowid();
+        let user_id = account.create(&mut tx).await?;
         let workspace_id = sqlx::query("INSERT INTO workspaces(name, created_at) VALUES (?1, ?2)")
-            .bind(username)
-            .bind(now)
+            .bind(account.username)
+            .bind(now_ms())
             .execute(&mut *tx)
             .await?
             .last_insert_rowid();
-        sqlx::query(
-            "INSERT INTO members(workspace_id, user_id, role, created_at) VALUES (?1, ?2, ?3, ?4)",
-        )
-        .bind(workspace_id)
-        .bind(user_id)
-        .bind(Role::Owner)
-        .bind(now)
-        .execute(&mut *tx)
-        .await?;
+        members::give_role(&mut tx, workspace_id, user_id, Role::Owner).await?;
         tx.commit().await?;
         if let Ok(mut code) = self.setup_code.lock() {
             *code = None;
@@ -106,47 +91,34 @@ impl Accounts {
         Ok(user_id)
     }
 
-    /// Creates an account in the first workspace, or gives an existing one
-    /// another role. Used from the command line until there are screens for it.
-    pub async fn add_person(&self, username: &str, password: &str, role: Role) -> Result<()> {
+    /// Checks name and password, and does the slow part of a new account before
+    /// anything is locked.
+    pub(crate) async fn prepare<'a>(&self, username: &'a str, password: &str) -> Result<NewAccount<'a>> {
         let username = valid_username(username)?;
-        let hash = self.passwords.hash(password).await?;
-        let now = now_ms();
+        Ok(NewAccount { username, hash: self.passwords.hash(password).await? })
+    }
+
+    /// Creates an account in the first workspace, or gives an existing one
+    /// another role and password. For the command line.
+    pub async fn add_person(&self, username: &str, password: &str, role: Role) -> Result<()> {
+        let NewAccount { username, hash } = self.prepare(username, password).await?;
         let mut tx = self.db.write().await?;
         let workspace_id: i64 = sqlx::query_scalar("SELECT id FROM workspaces ORDER BY id LIMIT 1")
             .fetch_optional(&mut *tx)
             .await?
             .ok_or_else(|| Error::not_found("no_account", "set up the first account in the browser"))?;
-        sqlx::query(
+        let user_id: i64 = sqlx::query_scalar(
             "INSERT INTO users(username, password_hash, created_at, updated_at) VALUES (?1, ?2, ?3, ?3)
              ON CONFLICT(username) DO UPDATE SET password_hash = excluded.password_hash,
-                                                 updated_at = excluded.updated_at",
+                                                 updated_at = excluded.updated_at
+             RETURNING id",
         )
         .bind(username)
         .bind(hash)
-        .bind(now)
-        .execute(&mut *tx)
-        .await?;
-        sqlx::query(
-            "INSERT INTO members(workspace_id, user_id, role, created_at)
-             SELECT ?1, id, ?2, ?3 FROM users WHERE username = ?4
-             ON CONFLICT(workspace_id, user_id) DO UPDATE SET role = excluded.role",
-        )
-        .bind(workspace_id)
-        .bind(role)
-        .bind(now)
-        .bind(username)
-        .execute(&mut *tx)
-        .await?;
-        let owners: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM members WHERE workspace_id = ?1 AND role = 'owner'",
-        )
-        .bind(workspace_id)
+        .bind(now_ms())
         .fetch_one(&mut *tx)
         .await?;
-        if owners == 0 {
-            return Err(Error::conflict("last_owner", "a workspace needs at least one owner"));
-        }
+        members::give_role(&mut tx, workspace_id, user_id, role).await?;
         tx.commit().await?;
         Ok(())
     }
@@ -203,6 +175,34 @@ impl Accounts {
         sqlx::query("DELETE FROM sessions WHERE user_id = ?1").bind(id).execute(&mut *tx).await?;
         tx.commit().await?;
         Ok(username)
+    }
+}
+
+/// An account that is ready to be created.
+pub(crate) struct NewAccount<'a> {
+    username: &'a str,
+    hash: String,
+}
+
+impl NewAccount<'_> {
+    /// Refused if somebody has the name already.
+    pub(crate) async fn create(&self, tx: &mut Transaction<'static, Sqlite>) -> Result<i64> {
+        let created = sqlx::query(
+            "INSERT INTO users(username, password_hash, created_at, updated_at) VALUES (?1, ?2, ?3, ?3)
+             ON CONFLICT(username) DO NOTHING",
+        )
+        .bind(self.username)
+        .bind(&self.hash)
+        .bind(now_ms())
+        .execute(&mut **tx)
+        .await?;
+        if created.rows_affected() == 0 {
+            return Err(Error::conflict(
+                "name_taken",
+                "that name is taken; choose another one, or enter its password if it is yours",
+            ));
+        }
+        Ok(created.last_insert_rowid())
     }
 }
 

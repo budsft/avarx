@@ -13,21 +13,22 @@ use crate::{
     state::AppState,
 };
 
-/// Browsers reconnect by themselves, which also re-checks the session.
+/// Browsers reconnect by themselves.
 const LIFETIME: Duration = Duration::from_secs(15 * 60);
 
 pub async fn follow(
     State(app): State<AppState>,
     person: Person,
 ) -> Sse<impl Stream<Item = Result<sse::Event, Infallible>>> {
-    let shutdown = app.shutdown.clone();
+    let workspace_id = person.workspace_id;
+    let listener = app.clone();
     let ended = async move {
         tokio::select! {
-            () = shutdown.cancelled() => {}
+            () = listener.shutdown.cancelled() => {}
+            () = listener.sessions.until_ended(&person) => {}
             () = tokio::time::sleep(LIFETIME) => {}
         }
     };
-    let workspace_id = person.workspace_id;
     let plain = move |topic| Event { workspace_id, topic, project: None };
     let (last, receiver) = app.events.subscribe();
     let numbers = app.events.clone();

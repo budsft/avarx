@@ -12,7 +12,7 @@ One program and one SQLite file. The server in Rust has the web app inside of it
 ## The server, `src/`
 
 - **`auth/`** knows accounts, sessions and tokens, and what a `Caller` may do: a person, a workspace, a role, and the token if an AI is calling. Rights are decided there and nowhere else. A token never has more rights than its person.
-- **One module for each thing** people see: `projects`, `map/`, `advice`, `varchive`, `plans`, `rules`, `skills`, `suggestions`, `vardrobe/`, `routines`, and `waiting` for what needs a person. They hold all logic and all queries.
+- **One module for each thing** people see: `people`, `projects`, `map/`, `advice`, `varchive`, `plans`, `rules`, `skills`, `suggestions`, `vardrobe/`, `routines`, and `waiting` for what needs a person. They hold all logic and all queries.
 - **`tools/`** is what an AI can do, one table in `tools/mod.rs`. `mcp.rs` and `api/v1.rs` offer the same table, so a new tool is there for every AI at once. Answers are text that says what to do next.
 - **`api/`** is thin: it finds out who is asking (`extract.rs`), calls a module and answers.
 - **`skills/`** (at the top of the repository) holds the instructions that make an AI good at this. MCP hands them out as skills, next to those that people write themselves. `instructions.md` is what every AI is told when it connects.
@@ -28,10 +28,17 @@ One program and one SQLite file. The server in Rust has the web app inside of it
 | New plans | yes | as a draft |
 | Deleting | yes | no |
 | Sensitive pages | editors and owners | only with a token that allows it |
+| Who is in the workspace | owners | no |
 
 The second line is the important one. These texts steer every AI that is connected, so none of them can change what the others are told. A draft by an AI fits into that because it tells nobody anything: no AI can begin with it until a person has read it and made it ready, and the AI can only write it anew until then.
 
 Nobody saves over something they have not seen: a text goes back to the server with the time it was read at, and is refused if it has changed since. The Varchive also keeps older versions, because an AI writes there without asking.
+
+### Who comes in, and who is out
+
+`people.rs` makes invitations: links to `/join#…` that work once, for 7 days. The secret stands behind the `#`, which a browser never sends, so no proxy has it in its log. The page posts it, and only its hash is stored. Accepting makes a new account, or takes back in somebody who has one.
+
+Every change of who is in a workspace goes through `auth/members.rs`, from the browser and from the command line. It leaves at least one owner, and it leaves nothing to come back with: whoever is removed loses their sessions, tokens and scan addresses at once. The invitations they made end as well, also when they only stop being an owner, because they know the links. Their account and their name on what they wrote stay. An open `/api/events` ends with its session, so a page notices within seconds.
 
 ## The map
 
@@ -67,4 +74,4 @@ Solid 2, TanStack Router and Query, and Tailwind. `features/` has a folder for e
 
 ## Growing
 
-Everything belongs to a workspace, and people are members of one with a role. That is all a team needs from the data. What is missing are the screens: inviting, changing roles, and switching between workspaces.
+Everything belongs to a workspace, and people are members of one with a role. An account can be in several, but there is only one so far. What is missing are the screens to create another one and to switch between them, and mail for a forgotten password.

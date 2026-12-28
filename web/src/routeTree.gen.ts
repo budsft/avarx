@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProjectRouteImport } from './routes/$project'
 import { Route as GuideRouteImport } from './routes/_guide'
+import { Route as JoinRouteImport } from './routes/join'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ProjectIndexRouteImport } from './routes/$project.index'
@@ -26,6 +27,7 @@ import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsAccountRouteImport } from './routes/settings.account'
 import { Route as SettingsConnectRouteImport } from './routes/settings.connect'
 import { Route as SettingsLookRouteImport } from './routes/settings.look'
+import { Route as SettingsPeopleRouteImport } from './routes/settings.people'
 import { Route as VardrobeIndexRouteImport } from './routes/vardrobe.index'
 import { Route as VardrobeNumberRouteImport } from './routes/vardrobe.$number'
 import { Route as ProjectPlansIndexRouteImport } from './routes/$project.plans.index'
@@ -51,6 +53,11 @@ const ProjectRoute = ProjectRouteImport.update({
 } as any)
 const GuideRoute = GuideRouteImport.update({
   id: '/_guide',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinRoute = JoinRouteImport.update({
+  id: '/join',
+  path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportsRoute = ReportsRouteImport.update({
@@ -123,6 +130,11 @@ const SettingsLookRoute = SettingsLookRouteImport.update({
   path: '/look',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsPeopleRoute = SettingsPeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const VardrobeIndexRoute = VardrobeIndexRouteImport.update({
   id: '/vardrobe/',
   path: '/vardrobe/',
@@ -187,6 +199,7 @@ const GuideSkillsNewRoute = GuideSkillsNewRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$project': typeof ProjectRouteWithChildren
+  '/join': typeof JoinRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRouteWithChildren
   '/$project/advice': typeof ProjectAdviceRoute
@@ -199,6 +212,7 @@ export interface FileRoutesByFullPath {
   '/settings/account': typeof SettingsAccountRoute
   '/settings/connect': typeof SettingsConnectRoute
   '/settings/look': typeof SettingsLookRoute
+  '/settings/people': typeof SettingsPeopleRoute
   '/vardrobe/$number': typeof VardrobeNumberRoute
   '/$project/': typeof ProjectIndexRoute
   '/settings/': typeof SettingsIndexRoute
@@ -216,6 +230,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/join': typeof JoinRoute
   '/reports': typeof ReportsRoute
   '/$project/advice': typeof ProjectAdviceRoute
   '/$project/rules': typeof ProjectRulesRoute
@@ -226,6 +241,7 @@ export interface FileRoutesByTo {
   '/settings/account': typeof SettingsAccountRoute
   '/settings/connect': typeof SettingsConnectRoute
   '/settings/look': typeof SettingsLookRoute
+  '/settings/people': typeof SettingsPeopleRoute
   '/vardrobe/$number': typeof VardrobeNumberRoute
   '/$project': typeof ProjectIndexRoute
   '/settings': typeof SettingsIndexRoute
@@ -246,6 +262,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$project': typeof ProjectRouteWithChildren
   '/_guide': typeof GuideRouteWithChildren
+  '/join': typeof JoinRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRouteWithChildren
   '/$project/advice': typeof ProjectAdviceRoute
@@ -258,6 +275,7 @@ export interface FileRoutesById {
   '/settings/account': typeof SettingsAccountRoute
   '/settings/connect': typeof SettingsConnectRoute
   '/settings/look': typeof SettingsLookRoute
+  '/settings/people': typeof SettingsPeopleRoute
   '/vardrobe/$number': typeof VardrobeNumberRoute
   '/$project/': typeof ProjectIndexRoute
   '/settings/': typeof SettingsIndexRoute
@@ -278,6 +296,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$project'
+    | '/join'
     | '/reports'
     | '/settings'
     | '/$project/advice'
@@ -290,6 +309,7 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/connect'
     | '/settings/look'
+    | '/settings/people'
     | '/vardrobe/$number'
     | '/$project/'
     | '/settings/'
@@ -307,6 +327,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/join'
     | '/reports'
     | '/$project/advice'
     | '/$project/rules'
@@ -317,6 +338,7 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/connect'
     | '/settings/look'
+    | '/settings/people'
     | '/vardrobe/$number'
     | '/$project'
     | '/settings'
@@ -336,6 +358,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$project'
     | '/_guide'
+    | '/join'
     | '/reports'
     | '/settings'
     | '/$project/advice'
@@ -348,6 +371,7 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/connect'
     | '/settings/look'
+    | '/settings/people'
     | '/vardrobe/$number'
     | '/$project/'
     | '/settings/'
@@ -368,6 +392,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ProjectRoute: typeof ProjectRouteWithChildren
   GuideRoute: typeof GuideRouteWithChildren
+  JoinRoute: typeof JoinRoute
   ReportsRoute: typeof ReportsRoute
   SettingsRoute: typeof SettingsRouteWithChildren
   RoutinesRoutineRoute: typeof RoutinesRoutineRoute
@@ -397,6 +422,13 @@ declare module '@tanstack/solid-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof GuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join': {
+      id: '/join'
+      path: '/join'
+      fullPath: '/join'
+      preLoaderRoute: typeof JoinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reports': {
@@ -495,6 +527,13 @@ declare module '@tanstack/solid-router' {
       path: '/look'
       fullPath: '/settings/look'
       preLoaderRoute: typeof SettingsLookRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/people': {
+      id: '/settings/people'
+      path: '/people'
+      fullPath: '/settings/people'
+      preLoaderRoute: typeof SettingsPeopleRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/vardrobe/': {
@@ -647,6 +686,7 @@ interface SettingsRouteChildren {
   SettingsAccountRoute: typeof SettingsAccountRoute
   SettingsConnectRoute: typeof SettingsConnectRoute
   SettingsLookRoute: typeof SettingsLookRoute
+  SettingsPeopleRoute: typeof SettingsPeopleRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
 }
 
@@ -654,6 +694,7 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsAccountRoute: SettingsAccountRoute,
   SettingsConnectRoute: SettingsConnectRoute,
   SettingsLookRoute: SettingsLookRoute,
+  SettingsPeopleRoute: SettingsPeopleRoute,
   SettingsIndexRoute: SettingsIndexRoute,
 }
 
@@ -665,6 +706,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ProjectRoute: ProjectRouteWithChildren,
   GuideRoute: GuideRouteWithChildren,
+  JoinRoute: JoinRoute,
   ReportsRoute: ReportsRoute,
   SettingsRoute: SettingsRouteWithChildren,
   RoutinesRoutineRoute: RoutinesRoutineRoute,

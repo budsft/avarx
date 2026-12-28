@@ -22,12 +22,12 @@ test('signing out ends the session in every tab', async ({ page, context }) => {
   expectConsole('401')
   const other = await context.newPage()
   await other.goto('/')
+  await expect(other.getByRole('link', { name: 'Settings' })).toBeVisible()
   await page.goto('/settings/account')
   await page.getByRole('button', { name: 'Sign out', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Sign in to Avarx' })).toBeVisible()
-  await other.getByRole('link', { name: 'Settings' }).click()
-  await other.getByRole('link', { name: 'Account' }).click()
-  await expect(other.getByRole('heading', { name: 'Sign in to Avarx' })).toBeVisible()
+  // The server closes its connection, and refuses it when the browser asks again.
+  await expect(other.getByRole('heading', { name: 'Sign in to Avarx' })).toBeVisible({ timeout: 12_000 })
 })
 
 test('a theme changes the app at once and is there on the next visit', async ({ page }) => {

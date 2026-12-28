@@ -34,6 +34,7 @@ words! {
         Advised = "advised",
         FollowedAdvice = "followed-advice",
         DroppedAdvice = "dropped-advice",
+        Joined = "joined",
     }
 }
 
