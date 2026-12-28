@@ -54,12 +54,6 @@ Python and Go mostly say what a value is: `db: Database`, `store *Store`, `func 
 
 Two things follow from the links alone, so nobody has to look for them: circles between regions, and files that nobody imports. `map/stand_out.rs` works them out, and `map_read` tells them.
 
-### What a change touches
-
-`avarx compare` scans two states of a project and says in Markdown what is different and what else uses it. It needs no server and no database. The parts are folders, as on a map that nobody has described yet.
-
-A name counts as changed when its own lines have, without those of the names inside of it, and not when it only moved. File names and names in the code come from whoever wrote the pull request. `compare/tell.rs` therefore puts them into code spans, or into numbers for Mermaid, and nowhere else.
-
 ### Advice
 
 An AI that has just seen a whole project notices more than fits into its answer. `advice.rs` keeps that in pieces with a number of their own, each with how much it matters and the places it is about, which are marked on the map. Advice is information and no order: an AI begins with a piece only when a person asks for it, looks whether it still holds, and says what came out. What was settled stays, so that nobody brings it up again.
